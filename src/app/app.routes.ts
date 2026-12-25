@@ -16,8 +16,7 @@ export const routes: Routes = [
       {
         path: 'painel',
         title: 'Painel',
-        loadComponent: () => import('./telas/em-construcao/em-construcao').then((m) => m.EmConstrucao),
-        data: { titulo: 'Painel', etapa: 3 },
+        loadComponent: () => import('./telas/painel/painel').then((m) => m.Painel),
       },
       {
         path: 'lancar',
@@ -37,8 +36,7 @@ export const routes: Routes = [
       {
         path: 'projecao',
         title: 'Projeção',
-        loadComponent: () => import('./telas/em-construcao/em-construcao').then((m) => m.EmConstrucao),
-        data: { titulo: 'Projeção', etapa: 3 },
+        loadComponent: () => import('./telas/projecao/projecao').then((m) => m.Projecao),
       },
       {
         path: 'lancar/:id',
@@ -49,6 +47,11 @@ export const routes: Routes = [
         path: 'configuracao',
         title: 'Configuração',
         loadComponent: () => import('./telas/configuracao/configuracao').then((m) => m.Configuracao),
+      },
+      {
+        path: 'orcamento',
+        title: 'Orçamento',
+        loadComponent: () => import('./telas/orcamento/orcamento').then((m) => m.Orcamento),
       },
       {
         path: 'lixeira',

@@ -26,9 +26,9 @@ export async function abrirNavegador(opcoes = {}) {
   const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 }, ...opcoes });
   const pagina = await contexto.newPage();
   const erros = [];
-  pagina.on('pageerror', (e) => erros.push(e.message));
+  pagina.on('pageerror', (e) => erros.push(`${pagina.url()}: ${e.message}`));
   pagina.on('console', (m) => {
-    if (m.type() === 'error' && m.text().includes('ERROR')) erros.push(m.text());
+    if (m.type() === 'error' && m.text().includes('ERROR')) erros.push(`${pagina.url()}: ${m.text().split('\n')[0]}`);
   });
   return { navegador, contexto, pagina, erros };
 }
@@ -59,4 +59,15 @@ export async function capturar(pagina, nome) {
   if (!pasta) return;
   await pagina.waitForTimeout(400);
   await pagina.screenshot({ path: `${pasta}/${nome}.png`, fullPage: true });
+}
+
+/** Repete a leitura até a condição valer (a tela atualiza logo depois da ação). */
+export async function esperarValor(ler, condicao, tempo = 5000) {
+  const fim = Date.now() + tempo;
+  let valor = await ler();
+  while (!condicao(valor) && Date.now() < fim) {
+    await new Promise((r) => setTimeout(r, 100));
+    valor = await ler();
+  }
+  return valor;
 }

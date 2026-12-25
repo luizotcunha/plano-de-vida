@@ -15,7 +15,7 @@ await new Promise((resolver, rejeitar) => {
   });
 });
 
-const teste = spawn('node', ['--test', '--test-concurrency=1', 'e2e/*.test.mjs'], {
+const teste = spawn('node', ['--test', '--test-concurrency=1', process.env.E2E_ARQUIVOS ?? 'e2e/*.test.mjs'], {
   stdio: 'inherit',
   env: { ...process.env, URL_APP: 'http://localhost:4300' },
 });
