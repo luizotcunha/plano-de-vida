@@ -1,0 +1,14 @@
+:host { display: block; }
+.linha {
+  display: grid; gap: 0 12px; align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+.linha .remover { align-self: center; justify-self: end; }
+.grade { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ajuda { color: var(--mat-sys-on-surface-variant); margin: 0 0 12px; }
+.aviso { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); padding: 8px 12px; border-radius: 8px; }
+.erro { color: var(--mat-sys-error); }
+h3 { margin: 16px 0 8px; font: var(--mat-sys-title-small); }
+mat-form-field { width: 100%; }

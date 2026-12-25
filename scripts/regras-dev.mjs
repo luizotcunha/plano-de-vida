@@ -12,7 +12,7 @@ if (!original.includes(linha)) {
 }
 const dev = original.replace(
   linha,
-  `return request.auth.token.email == '${EMAIL_DONO_TESTE}'; // DONO (emulador)`,
+  `return request.auth.token.email == '${EMAIL_DONO_TESTE}' && request.auth.token.email_verified == true; // DONO (emulador)`,
 );
 writeFileSync(
   'firestore.dev.rules',

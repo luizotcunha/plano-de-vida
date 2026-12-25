@@ -1,0 +1,79 @@
+<h1>Cartões</h1>
+
+@for (d of diferencas(); track d.cartaoId + d.fatura) {
+  <p class="aviso" role="alert">
+    A fatura {{ d.fatura | mes }} de {{ nomes().get(d.cartaoId) }} foi paga com {{ d.pago | dinheiro }}, mas as compras somam
+    {{ d.total | dinheiro }} (diferença de {{ d.diferenca | dinheiro }}). Isso acontece quando compras feitas offline chegam depois do pagamento.
+    Para resolver: desfaça o pagamento e pague de novo, ou mova as compras para outra fatura.
+  </p>
+}
+
+@for (c of cartoes(); track c.cartao.id) {
+  <section class="cartao">
+    <h2>{{ c.cartao.nome }} <span class="sub">fecha dia {{ c.cartao.diaFechamento }} · vence dia {{ c.cartao.diaVencimento }}</span></h2>
+
+    <h3>Em aberto</h3>
+    <mat-accordion multi>
+      @for (f of c.emAberto; track f.fatura) {
+        <ng-container *ngTemplateOutlet="fatura; context: { $implicit: f, cartao: c.cartao }" />
+      }
+    </mat-accordion>
+
+    @if (c.pagas.length) {
+      <h3>Pagas</h3>
+      <mat-accordion multi>
+        @for (f of c.pagasVisiveis; track f.fatura) {
+          <ng-container *ngTemplateOutlet="fatura; context: { $implicit: f, cartao: c.cartao }" />
+        }
+      </mat-accordion>
+      @if (c.pagas.length > 6) {
+        <button mat-button (click)="alternarTodas(c.cartao.id)">{{ mostrarTodas()[c.cartao.id] ? 'Mostrar menos' : 'Mostrar todas (' + c.pagas.length + ')' }}</button>
+      }
+    }
+  </section>
+} @empty {
+  <p>Nenhum cartão cadastrado. <a routerLink="/configuracao">Cadastre na configuração</a>.</p>
+}
+
+<ng-template #fatura let-f let-cartao="cartao">
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <span class="mes">{{ f.fatura | mes }}</span>
+        <span class="chip" [class]="f.situacao">{{ f.situacao === 'paga' ? 'Paga' : f.situacao === 'fechada' ? 'Fechada' : 'Aberta' }}</span>
+      </mat-panel-title>
+      <mat-panel-description>
+        <span class="total">{{ f.total | dinheiro }}</span>
+        <span class="vence">vence {{ f.vencimento | data }}</span>
+      </mat-panel-description>
+    </mat-expansion-panel-header>
+
+    <p class="info">
+      Fecha em {{ f.fechamento | data }}.
+      @if (f.pagamento) { Paga em {{ f.pagamento.data | data }} com {{ nomes().get(f.pagamento.contaId) }}. }
+      Despesa conta em <strong>{{ f.mesDaDespesa | mes: true }}</strong>{{ f.pagamento ? '' : ' (previsão: mês do vencimento)' }}.
+    </p>
+
+    <ul class="compras">
+      @for (l of f.compras; track l.id) {
+        <li>
+          <span>{{ l.data | data: true }} · {{ l.descricao || nomes().get(l.categoriaId ?? '') || 'Compra' }}@if (l.totalParcelas) { ({{ l.parcela }}/{{ l.totalParcelas }}) }</span>
+          <span class="valor">{{ l.valor | dinheiro }}</span>
+        </li>
+      } @empty {
+        <li class="vazio">Nenhuma compra nesta fatura.</li>
+      }
+      @if (cartao.faturaInicialMes === f.fatura && cartao.faturaInicial) {
+        <li><span>Fatura em andamento ao começar a usar o app</span><span class="valor">{{ cartao.faturaInicial | dinheiro }}</span></li>
+      }
+    </ul>
+
+    <mat-action-row>
+      @if (f.pagamento) {
+        <button mat-button (click)="desfazer(cartao, f)"><mat-icon>undo</mat-icon> Desfazer pagamento</button>
+      } @else {
+        <button mat-flat-button (click)="pagar(cartao, f)" [disabled]="f.total <= 0"><mat-icon>payments</mat-icon> Pagar {{ f.total | dinheiro }}</button>
+      }
+    </mat-action-row>
+  </mat-expansion-panel>
+</ng-template>

@@ -40,17 +40,34 @@ service cloud.firestore {
     function inteiroNaoNegativo(v) {
       return v is int && v >= 0;
     }
+    function idValido(v) {
+      return v is string && v.size() >= 1 && v.size() <= 100;
+    }
+    function idOuNulo(v) {
+      return v == null || idValido(v);
+    }
+    function textoCurto(v) {
+      return v is string && v.size() <= 40;
+    }
+    // Só os campos do contrato (seção 5) + os comuns.
+    function somente(d, campos) {
+      return d.keys().hasOnly(campos.concat(['criadoEm', 'atualizadoEm', 'excluidoEm']));
+    }
 
-    // Campos comuns: criadoEm (aparelho), atualizadoEm (servidor), excluidoEm.
+    // Campos comuns: criadoEm (aparelho, não muda), atualizadoEm (servidor), excluidoEm.
     function comum(d) {
-      return d.criadoEm is string
+      return textoCurto(d.criadoEm)
         && d.atualizadoEm == request.time
-        && textoOuNulo(opcional(d, 'excluidoEm'));
+        && (opcional(d, 'excluidoEm') == null || textoCurto(d.excluidoEm))
+        && (resource == null || resource.data.get('criadoEm', null) == null
+            || d.criadoEm == resource.data.criadoEm);
     }
 
     // ---------- coleções ----------
     function contaValida(d) {
-      return comum(d) && nomeValido(d.nome) && d.ativa is bool && (
+      return comum(d) && nomeValido(d.nome) && d.ativa is bool
+        && somente(d, ['tipo', 'nome', 'ativa', 'saldoInicial', 'dataSaldo', 'diaFechamento',
+                       'diaVencimento', 'faturaInicial', 'faturaInicialMes']) && (
         (d.tipo == 'conta'
           && d.saldoInicial is int
           && dataValida(d.dataSaldo))
@@ -65,6 +82,7 @@ service cloud.firestore {
 
     function categoriaValida(d) {
       return comum(d) && nomeValido(d.nome)
+        && somente(d, ['nome', 'tipo', 'ordem', 'ativa'])
         && d.tipo in ['entrada', 'saida']
         && d.ordem is int
         && d.ativa is bool;
@@ -75,17 +93,22 @@ service cloud.firestore {
         && d.tipo in ['entrada', 'saida', 'aporte', 'transferencia']
         && dataValida(d.data)
         && d.valor is int
-        && d.contaId is string
+        && idValido(d.contaId)
+        && somente(d, ['tipo', 'data', 'valor', 'contaId', 'contaDestinoId', 'categoriaId',
+                       'destinoAporte', 'metaId', 'descricao', 'grupoId', 'parcela',
+                       'totalParcelas', 'fatura'])
         && (opcional(d, 'fatura') == null || mesValido(d.fatura))
         // valor positivo; negativo (estorno) só em compra de cartão (tem fatura)
         && (d.valor > 0 || (d.valor < 0 && d.tipo == 'saida' && opcional(d, 'fatura') != null))
         && (d.tipo != 'transferencia'
-            || (opcional(d, 'contaDestinoId') is string && d.contaDestinoId != d.contaId))
+            || (idValido(opcional(d, 'contaDestinoId')) && d.contaDestinoId != d.contaId))
         && (d.tipo != 'aporte'
             || opcional(d, 'destinoAporte') in ['reserva', 'meta', 'longoPrazo'])
-        && (opcional(d, 'destinoAporte') != 'meta' || opcional(d, 'metaId') is string)
-        && textoOuNulo(opcional(d, 'categoriaId'))
-        && textoOuNulo(opcional(d, 'grupoId'))
+        && (opcional(d, 'destinoAporte') != 'meta' || idValido(opcional(d, 'metaId')))
+        && idOuNulo(opcional(d, 'contaDestinoId'))
+        && idOuNulo(opcional(d, 'metaId'))
+        && idOuNulo(opcional(d, 'categoriaId'))
+        && idOuNulo(opcional(d, 'grupoId'))
         && (opcional(d, 'descricao') == null
             || (d.descricao is string && d.descricao.size() <= 200))
         && (opcional(d, 'parcela') == null || inteiroEntre(d.parcela, 1, 120))
@@ -94,16 +117,18 @@ service cloud.firestore {
 
     function pagamentoValido(d, docId) {
       return comum(d)
-        && d.cartaoId is string
+        && somente(d, ['cartaoId', 'fatura', 'contaId', 'data', 'valor'])
+        && idValido(d.cartaoId)
         && mesValido(d.fatura)
         && docId == d.cartaoId + '_' + d.fatura
-        && d.contaId is string
+        && idValido(d.contaId)
         && dataValida(d.data)
         && d.valor is int;
     }
 
     function metaValida(d) {
       return comum(d) && nomeValido(d.nome)
+        && somente(d, ['nome', 'valorHoje', 'guardadoInicial', 'prazo'])
         && inteiroNaoNegativo(d.valorHoje)
         && inteiroNaoNegativo(d.guardadoInicial)
         && dataValida(d.prazo);
@@ -111,21 +136,28 @@ service cloud.firestore {
 
     function itemPatrimonioValido(d) {
       return comum(d) && nomeValido(d.nome)
+        && somente(d, ['nome', 'tipo', 'saldo', 'dataSaldo'])
         && d.tipo in ['reserva', 'investimento', 'bem', 'divida']
         && d.saldo is int
         && dataValida(d.dataSaldo);
     }
 
     function historicoValido(d, docId) {
-      return comum(d) && mesValido(docId) && d.mes == docId && d.valor is int;
+      return comum(d) && somente(d, ['mes', 'valor']) && mesValido(docId) && d.mes == docId && d.valor is int;
     }
 
     function orcamentoValido(d, docId) {
-      return comum(d) && docId.matches('^[0-9]{4}$') && d.ano == int(docId) && d.valores is map;
+      return comum(d) && somente(d, ['ano', 'valores'])
+        && docId.matches('^[0-9]{4}$') && d.ano == int(docId)
+        && d.valores is map && d.valores.size() <= 200;
     }
 
     function perfilValido(d) {
       return comum(d)
+        && somente(d, ['versaoDados', 'inicioUso', 'idade', 'anoBase', 'idadeAlvo', 'aporteMensal',
+                       'crescimentoAporte', 'rendaDesejada', 'taxaRetirada', 'mesesReserva',
+                       'pctReserva', 'gastoMedioManual', 'ultimaCopia', 'configuracao',
+                       'cenarios', 'classes'])
         && inteiroEntre(d.versaoDados, 1, 1000)
         && inteiroEntre(d.idade, 0, 120)
         && inteiroEntre(d.idadeAlvo, 0, 120)
@@ -139,12 +171,18 @@ service cloud.firestore {
         && inteiroNaoNegativo(d.gastoMedioManual)
         && dataValida(d.inicioUso)
         && (opcional(d, 'ultimaCopia') == null || dataValida(d.ultimaCopia))
+        && (opcional(d, 'configuracao') == null || (d.configuracao is map
+            && d.configuracao.keys().hasOnly(['passo', 'concluida'])))
         && d.cenarios is map
-        && d.classes is list;
+        && d.cenarios.keys().hasOnly(['pessimista', 'base', 'otimista'])
+        && d.classes is list && d.classes.size() <= 20;
     }
 
     function configAppValida(d) {
-      return comum(d) && d.versaoAndroid is string;
+      return comum(d) && somente(d, ['versaoAndroid', 'observacao'])
+        && d.versaoAndroid is string && d.versaoAndroid.size() <= 20
+        && (opcional(d, 'observacao') == null
+            || (d.observacao is string && d.observacao.size() <= 500));
     }
 
     function valido(colecao, docId, d) {

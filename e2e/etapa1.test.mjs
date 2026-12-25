@@ -2,10 +2,8 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { FIRESTORE, PROJETO, URL_APP } from './util.mjs';
 
-const URL_APP = process.env.URL_APP ?? 'http://localhost:4300';
-const FIRESTORE = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'}`;
-const PROJETO = 'demo-plano-de-vida';
 const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome-stable';
 
 let navegador;

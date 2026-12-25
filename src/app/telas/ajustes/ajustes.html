@@ -16,6 +16,16 @@
 
   <mat-card appearance="outlined">
     <mat-card-header>
+      <mat-card-title>Dados</mat-card-title>
+    </mat-card-header>
+    <mat-card-actions>
+      <a mat-stroked-button routerLink="/configuracao"><mat-icon>tune</mat-icon> Editar configuração</a>
+      <a mat-stroked-button routerLink="/lixeira"><mat-icon>delete</mat-icon> Lixeira</a>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
       <mat-card-title>Sincronização</mat-card-title>
     </mat-card-header>
     <mat-card-content>
@@ -47,6 +57,7 @@
     </mat-card-actions>
   </mat-card>
 
+  @if (emulador) {
   <mat-card appearance="outlined">
     <mat-card-header>
       <mat-card-title>Teste offline (Etapa 1)</mat-card-title>
@@ -67,4 +78,5 @@
       }
     </mat-card-actions>
   </mat-card>
+  }
 </div>

@@ -16,6 +16,7 @@ import { Sincronizacao } from '../core/sincronizacao';
 import {
   Categoria,
   Conta,
+  vencidoNaLixeira,
   ItemPatrimonio,
   Lancamento,
   Meta,
@@ -23,7 +24,7 @@ import {
   Perfil,
 } from '../dominio';
 import { ColecaoSincronizada, DocumentoComId } from './colecao-sincronizada';
-import { MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS } from './colecoes';
+import { COLECOES, MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS } from './colecoes';
 
 type ItemPatrimonioDoc = ItemPatrimonio & DocumentoComId;
 interface HistoricoPatrimonio extends DocumentoComId {
@@ -71,6 +72,27 @@ export class Dados {
   readonly pagamentosFatura = computed(() => this.colecoes()?.pagamentosFatura.ativos() ?? []);
   readonly metas = computed(() => this.colecoes()?.metas.ativos() ?? []);
   readonly patrimonio = computed(() => this.colecoes()?.patrimonio.ativos() ?? []);
+  /** Contas e cartões ativos (não desativados), na ordem de criação. */
+  readonly contasAtivas = computed(() =>
+    this.contas()
+      .filter((c) => c.ativa)
+      .sort((a, b) => (a.criadoEm ?? '').localeCompare(b.criadoEm ?? '')),
+  );
+  readonly cartoes = computed(() => this.contasAtivas().filter((c) => c.tipo === 'cartao'));
+  readonly categoriasAtivas = computed(() =>
+    this.categorias()
+      .filter((c) => c.ativa)
+      .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome)),
+  );
+  /** Nomes por ID (contas, categorias e metas), para exibir e buscar. */
+  readonly nomes = computed(() => {
+    const m = new Map<string, string>();
+    for (const col of ['contas', 'categorias', 'metas'] as const) {
+      for (const d of this.todos(col)) m.set(d.id, (d as unknown as { nome: string }).nome);
+    }
+    return m;
+  });
+  readonly configuracaoConcluida = computed(() => this.perfil()?.configuracao?.concluida ?? false);
   readonly carregado = computed(() => {
     const c = this.colecoes();
     return !!c && Object.values(c).every((col) => col.carregada());
@@ -87,6 +109,28 @@ export class Dados {
       const uid = this.auth.usuario()?.uid ?? null;
       untracked(() => this.trocarUsuario(uid));
     });
+    // Limpeza da lixeira: ao abrir, com internet, apaga de vez o que passou de 30 dias.
+    effect(() => {
+      if (this.carregado() && this.sinc.online() && !this.lixeiraLimpa) {
+        this.lixeiraLimpa = true;
+        untracked(() => this.limparLixeiraVencida());
+      }
+    });
+  }
+
+  private lixeiraLimpa = false;
+
+  /** Apaga de vez os itens com mais de 30 dias na lixeira. Retorna quantos. */
+  limparLixeiraVencida(): number {
+    const agora = this.relogio.agoraMs();
+    const ops: OperacaoLote[] = [];
+    for (const colecao of COLECOES) {
+      for (const d of this.todos(colecao)) {
+        if (vencidoNaLixeira(d, agora)) ops.push({ tipo: 'apagarDeVez', colecao, id: d.id });
+      }
+    }
+    if (ops.length && !this.versaoMaisNova()) this.lote(ops);
+    return ops.length;
   }
 
   private ativas: { uid: string; cols: Colecoes } | null = null;
@@ -95,6 +139,7 @@ export class Dados {
     if (this.ativas?.uid === uid) return;
     if (this.ativas) for (const c of Object.values(this.ativas.cols)) c.parar();
     this.ativas = null;
+    this.lixeiraLimpa = false;
     if (!uid) {
       this.colecoes.set(null);
       return;
@@ -203,6 +248,30 @@ export class Dados {
       this.enviar(batch.commit());
     }
     return ids;
+  }
+
+  /**
+   * Salva uma lista editada na tela: cria as linhas novas (ID gerado no
+   * aparelho ao adicionar a linha), atualiza só as que mudaram e manda
+   * para a lixeira as que foram removidas.
+   */
+  salvarLista(colecao: NomeColecao, linhas: { id: string; dados: Record<string, unknown> }[]): void {
+    const col = this.colecao(colecao);
+    const ops: OperacaoLote[] = [];
+    const mantidos = new Set(linhas.map((l) => l.id));
+    for (const l of linhas) {
+      const atual = col.obter(l.id) as (Record<string, unknown> & { excluidoEm?: string | null }) | undefined;
+      if (!atual) {
+        ops.push({ tipo: 'criar', colecao, id: l.id, dados: l.dados });
+        continue;
+      }
+      const mudou = Object.entries(l.dados).some(
+        ([k, v]) => JSON.stringify(atual[k] ?? null) !== JSON.stringify(v ?? null),
+      );
+      if (mudou) ops.push({ tipo: 'atualizar', colecao, id: l.id, dados: l.dados });
+    }
+    for (const d of col.ativos()) if (!mantidos.has(d.id)) ops.push({ tipo: 'excluir', colecao, id: d.id });
+    if (ops.length) this.lote(ops);
   }
 
   /** Grava um documento com ID fixo (ex.: perfil, pagamento de fatura). */

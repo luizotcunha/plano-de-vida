@@ -73,3 +73,22 @@ describe('dividirProporcional', () => {
     expect(partes.slice(0, 4)).toEqual([10523, 10523, 10523, 10523]);
   });
 });
+
+import { formatarDinheiroEdicao, formatarPercentual, lerPercentual } from './dinheiro';
+
+describe('percentuais', () => {
+  it('lê e formata', () => {
+    expect(lerPercentual('4,5')).toBe(450);
+    expect(lerPercentual('4.5%')).toBe(450);
+    expect(lerPercentual('-2')).toBe(-200);
+    expect(lerPercentual('8,25')).toBe(825);
+    expect(lerPercentual('abc')).toBeNull();
+    expect(lerPercentual('1,234')).toBeNull();
+    expect(formatarPercentual(450)).toBe('4,5');
+    expect(formatarPercentual(-200)).toBe('-2');
+  });
+  it('formata dinheiro para edição', () => {
+    expect(formatarDinheiroEdicao(123456)).toBe('1.234,56');
+    expect(formatarDinheiroEdicao(-50)).toBe('-0,50');
+  });
+});

@@ -9,3 +9,6 @@ export * from './patrimonio';
 export * from './aportes';
 export * from './projecao';
 export * from './lancamentos';
+export * from './operacoes';
+export * from './lixeira';
+export * from './padroes';

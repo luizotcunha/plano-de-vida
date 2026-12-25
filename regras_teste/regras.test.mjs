@@ -245,3 +245,27 @@ describe('formato das outras coleções', () => {
     await assertSucceeds(gravar('config', 'app', { ...comum(), versaoAndroid: '0.1.0' }));
   });
 });
+
+describe('auditoria: campos extras, tamanhos e criadoEm', () => {
+  const gravar = (colecao, id, dados) => setDoc(doc(dbDono(), caminho(DONO, colecao, id)), dados);
+
+  it('recusa campos fora do contrato', async () => {
+    await assertFails(gravar('lancamentos', 'l1', lancamento({ lixo: 'x' })));
+    await assertFails(gravar('metas', 'm1', { ...comum(), nome: 'A', valorHoje: 1, guardadoInicial: 0, prazo: '2027-01-01', extra: 1 }));
+  });
+
+  it('recusa IDs e textos grandes demais', async () => {
+    await assertFails(gravar('lancamentos', 'l1', lancamento({ contaId: 'x'.repeat(101) })));
+    await assertFails(gravar('lancamentos', 'l2', lancamento({ descricao: 'x'.repeat(201) })));
+    await assertFails(gravar('lancamentos', 'l3', { ...lancamento(), criadoEm: 'x'.repeat(41) }));
+    await assertFails(gravar('config', 'app', { ...comum(), versaoAndroid: 'x'.repeat(21) }));
+  });
+
+  it('criadoEm não pode mudar depois de criado', async () => {
+    await assertSucceeds(gravar('lancamentos', 'l1', lancamento()));
+    const ref = doc(dbDono(), caminho(DONO, 'lancamentos', 'l1'));
+    await assertFails(updateDoc(ref, { criadoEm: '2020-01-01T00:00:00.000Z', atualizadoEm: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { descricao: 'ok', atualizadoEm: serverTimestamp() }));
+  });
+});
+
