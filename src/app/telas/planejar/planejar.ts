@@ -82,7 +82,7 @@ export class Planejar {
 
   protected readonly ferramentas: Atalho[] = [
     { rota: '/importar', titulo: 'Importar extrato', icone: 'upload_file', descricao: 'OFX ou CSV do banco, sem duplicar' },
-    { rota: '/calculadoras', titulo: 'Calculadoras', icone: 'calculate', descricao: 'Dívidas, financiar ou juntar, 52 semanas' },
+    { rota: '/calculadoras', titulo: 'Calculadoras', icone: 'calculate', descricao: 'Aportes mensais, investimentos, independência, dívidas e mais' },
     { rota: '/regras', titulo: 'Regras de categoria', icone: 'rule', descricao: 'Categoria automática pela descrição' },
   ];
 }

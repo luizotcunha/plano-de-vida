@@ -1,130 +1,84 @@
-import { Component, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
-import { applyEach, form, FormField, max, min, required } from '@angular/forms/signals';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatTabsModule } from '@angular/material/tabs';
-import { Relogio } from '../../core/relogio';
-import { Dados } from '../../dados/dados';
-import { desafio52Semanas, financiarOuJuntar, simularDividas } from '../../dominio';
-import { CampoDinheiro, CampoPercentual } from '../../ui/campos';
-import { DataPipe, DinheiroPipe } from '../../ui/formatos';
-import { numeroValido } from '../../ui/validacoes';
+import { RouterLink } from '@angular/router';
+import { CalcAportes } from './calc-aportes';
+import { CalcAvista } from './calc-avista';
+import { CalcDesafio } from './calc-desafio';
+import { CalcDividas } from './calc-dividas';
+import { CalcFinanciar } from './calc-financiar';
+import { CalcIndependencia } from './calc-independencia';
+import { CalcInvestimentos } from './calc-investimentos';
+import { CalcPoder } from './calc-poder';
+import { CalcReserva } from './calc-reserva';
 
-interface LinhaDivida {
-  nome: string;
-  saldo: number;
-  jurosMensal: number;
-  parcelaMinima: number;
+interface ItemCalc {
+  id: string;
+  titulo: string;
+  descricao: string;
+  icone: string;
 }
 
+const LISTA: ItemCalc[] = [
+  { id: 'aportes', titulo: 'Aportes mensais', descricao: 'Quanto vou ter, quanto aportar ou em quanto tempo', icone: 'savings' },
+  { id: 'investimentos', titulo: 'Comparar investimentos', descricao: 'CDB, LCI/LCA e poupança com IR', icone: 'compare_arrows' },
+  { id: 'independencia', titulo: 'Independência financeira', descricao: 'Quanto preciso para viver de renda', icone: 'beach_access' },
+  { id: 'reserva', titulo: 'Reserva de emergência', descricao: 'Ideal, quanto falta e em quanto tempo', icone: 'health_and_safety' },
+  { id: 'avista', titulo: 'À vista ou parcelado', descricao: 'Vale o desconto ou parcelar e aplicar?', icone: 'shopping_cart' },
+  { id: 'financiar', titulo: 'Financiar ou juntar', descricao: 'Juros do financiamento x guardar antes', icone: 'real_estate_agent' },
+  { id: 'dividas', titulo: 'Quitar dívidas', descricao: 'Avalanche x bola de neve', icone: 'credit_score' },
+  { id: 'poder', titulo: 'Poder de compra', descricao: 'O efeito da inflação no seu dinheiro', icone: 'price_change' },
+  { id: 'desafio', titulo: 'Desafio 52 semanas', descricao: 'Guardar um pouco mais a cada semana', icone: 'calendar_month' },
+];
+
+/** Menu de calculadoras; ?c=<id> abre uma delas. */
 @Component({
   selector: 'app-calculadoras',
-  imports: [FormField, MatButtonModule, MatCardModule, MatCheckboxModule, MatIconModule, MatInputModule, MatTabsModule, CampoDinheiro, CampoPercentual, DinheiroPipe, DataPipe],
-  templateUrl: './calculadoras.html',
-  styleUrl: './calculadoras.scss',
+  imports: [RouterLink, MatIconModule, CalcAportes, CalcAvista, CalcDesafio, CalcDividas, CalcFinanciar, CalcIndependencia, CalcInvestimentos, CalcPoder, CalcReserva],
+  template: `
+    <nav class="menu" [class.compacto]="!!atual()" aria-label="Calculadoras">
+      @for (c of lista; track c.id) {
+        <a class="item" [routerLink]="[]" [queryParams]="{ c: c.id }" [class.ativo]="atual()?.id === c.id" [attr.aria-current]="atual()?.id === c.id ? 'page' : null">
+          <span class="icone"><mat-icon aria-hidden="true">{{ c.icone }}</mat-icon></span>
+          <span class="texto"><strong>{{ c.titulo }}</strong>@if (!atual()) { <span class="descricao">{{ c.descricao }}</span> }</span>
+        </a>
+      }
+    </nav>
+    @if (atual(); as a) {
+      <section class="calc">
+        <h2>{{ a.titulo }}</h2>
+        @switch (a.id) {
+          @case ('aportes') { <app-calc-aportes /> }
+          @case ('investimentos') { <app-calc-investimentos /> }
+          @case ('independencia') { <app-calc-independencia /> }
+          @case ('reserva') { <app-calc-reserva /> }
+          @case ('avista') { <app-calc-avista /> }
+          @case ('financiar') { <app-calc-financiar /> }
+          @case ('dividas') { <app-calc-dividas /> }
+          @case ('poder') { <app-calc-poder /> }
+          @case ('desafio') { <app-calc-desafio /> }
+        }
+      </section>
+    }
+  `,
+  styles: `
+    .menu { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
+    .item { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; text-decoration: none; }
+    .item:hover { background: var(--mat-sys-surface-container); }
+    .item.ativo { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+    .texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .descricao { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    // Com uma calculadora aberta, o menu vira uma faixa rolável de botões.
+    .menu.compacto { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; scrollbar-width: thin; }
+    .menu.compacto .item { flex: none; padding: 8px 14px 8px 8px; border-radius: 999px; }
+    .menu.compacto .icone { width: 32px; height: 32px; border-radius: 50%; }
+    .menu.compacto strong { font: var(--mat-sys-label-large); white-space: nowrap; }
+    .calc h2 { font: var(--mat-sys-title-large); margin: 8px 0 8px; }
+  `,
 })
 export class Calculadoras {
-  private readonly dados = inject(Dados);
-  private readonly relogio = inject(Relogio);
-  private readonly snack = inject(MatSnackBar);
-
-  // ---------------------------------------------------- dívidas
-  /** Começa com as dívidas cadastradas no patrimônio (juros a preencher). */
-  protected readonly dividas = linkedSignal({
-    source: this.dados.carregado,
-    computation: () =>
-      untracked(() => {
-        const doPatrimonio = this.dados.patrimonio().filter((i) => i.tipo === 'divida');
-        const linhas: LinhaDivida[] = doPatrimonio.map((i) => ({ nome: i.nome, saldo: i.saldo, jurosMensal: 0, parcelaMinima: 0 }));
-        return { extra: 0, linhas: linhas.length ? linhas : [{ nome: 'Dívida 1', saldo: 0, jurosMensal: 0, parcelaMinima: 0 }] };
-      }),
-  });
-  protected readonly fDividas = form(this.dividas, (s) => {
-    numeroValido(s.extra);
-    min(s.extra, 0);
-    applyEach(s.linhas, (l) => {
-      required(l.nome);
-      numeroValido(l.saldo);
-      min(l.saldo, 0);
-      numeroValido(l.jurosMensal, 'Percentual inválido');
-      min(l.jurosMensal, 0);
-      numeroValido(l.parcelaMinima);
-      min(l.parcelaMinima, 0);
-    });
-  });
-  protected readonly resultadoDividas = computed(() => {
-    if (this.fDividas().invalid()) return null;
-    const { linhas, extra } = this.dividas();
-    if (!linhas.some((l) => l.saldo > 0)) return null;
-    const avalanche = simularDividas(linhas, extra, 'avalanche');
-    const bolaDeNeve = simularDividas(linhas, extra, 'bolaDeNeve');
-    return { avalanche, bolaDeNeve, lista: [avalanche, bolaDeNeve] };
-  });
-
-  protected adicionarDivida(): void {
-    this.dividas.update((d) => ({ ...d, linhas: [...d.linhas, { nome: `Dívida ${d.linhas.length + 1}`, saldo: 0, jurosMensal: 0, parcelaMinima: 0 }] }));
-  }
-  protected removerDivida(i: number): void {
-    this.dividas.update((d) => ({ ...d, linhas: d.linhas.filter((_, j) => j !== i) }));
-  }
-
-  protected tempo(meses: number): string {
-    if (!Number.isFinite(meses)) return 'nunca (a parcela não cobre os juros)';
-    const anos = Math.floor(meses / 12);
-    const resto = meses % 12;
-    return [anos ? `${anos} ano(s)` : '', resto ? `${resto} mês(es)` : ''].filter(Boolean).join(' e ') || '0 meses';
-  }
-
-  // ---------------------------------------------------- financiar x juntar
-  private readonly financiamento = signal({
-    valorBem: 5000000,
-    entrada: 1000000,
-    jurosFinanciamento: 150,
-    prazoMeses: 48,
-    rendimentoMensal: 80,
-  });
-  protected readonly fFin = form(this.financiamento, (s) => {
-    for (const c of [s.valorBem, s.entrada]) {
-      numeroValido(c);
-      min(c, 0);
-    }
-    numeroValido(s.jurosFinanciamento, 'Percentual inválido');
-    numeroValido(s.rendimentoMensal, 'Percentual inválido');
-    min(s.prazoMeses, 1);
-    max(s.prazoMeses, 480);
-  });
-  protected readonly resultadoFin = computed(() => {
-    if (this.fFin().invalid()) return null;
-    const v = this.financiamento();
-    if (v.valorBem <= v.entrada) return null;
-    return financiarOuJuntar({ ...v, prazoMeses: Math.trunc(v.prazoMeses) });
-  });
-
-  // ---------------------------------------------------- 52 semanas
-  private readonly desafio = signal({ valorInicial: 500, incremento: 500, invertido: false, inicio: this.relogio.hoje() });
-  protected readonly fDesafio = form(this.desafio, (s) => {
-    numeroValido(s.valorInicial);
-    min(s.valorInicial, 1);
-    numeroValido(s.incremento);
-    min(s.incremento, 0);
-    required(s.inicio);
-  });
-  protected readonly resultadoDesafio = computed(() => (this.fDesafio().invalid() ? null : desafio52Semanas(this.desafio())));
-
-  /** Cria uma meta com o total do desafio e prazo na última semana. */
-  protected criarMetaDesafio(): void {
-    const r = this.resultadoDesafio();
-    if (!r) return;
-    this.dados.criar('metas', {
-      nome: 'Desafio 52 semanas',
-      valorHoje: r.total,
-      guardadoInicial: 0,
-      prazo: r.semanas[51].data,
-    });
-    this.snack.open('Meta "Desafio 52 semanas" criada. Registre cada semana como aporte para a meta.', undefined, { duration: 5000 });
-  }
+  /** Calculadora aberta (query param ?c=). */
+  readonly c = input<string>();
+  protected readonly lista = LISTA;
+  protected readonly atual = computed(() => LISTA.find((x) => x.id === this.c()) ?? null);
 }

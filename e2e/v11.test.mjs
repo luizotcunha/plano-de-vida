@@ -136,16 +136,50 @@ describe('v1.1', () => {
     assert.equal(ajustes.length, 1);
   });
 
-  it('calculadoras: dívidas, financiar x juntar e desafio 52 semanas', async () => {
+  it('calculadoras: menu, aportes mensais e as demais', async () => {
     await p().goto(`${URL_APP}/calculadoras`);
+    await p().getByRole('link', { name: /Aportes mensais/ }).click();
+    // Quanto vou ter: R$ 1.000/mês, 12% a.a., 10 anos, sem inicial nem aumento -> ~R$ 221.930
+    await preencher(p(), 'Valor inicial (R$)', '0');
+    await preencher(p(), 'Aporte por mês (R$)', '1.000,00');
+    await preencher(p(), 'Rendimento ao ano (%)', '12');
+    await preencher(p(), 'Prazo (anos)', '10');
+    await preencher(p(), 'Aumento do aporte por ano (%)', '0');
+    const final = p().locator('.numero').filter({ hasText: 'Valor final' }).locator('strong').first();
+    const txt = await esperarValor(async () => (await final.textContent()).replace(/\u00a0/g, ' '), (t) => /221\.9\d\d/.test(t));
+    assert.match(txt, /221\.9\d\d/);
+    // Quanto aportar para R$ 100.000 em 5 anos
+    await p().getByRole('radio', { name: 'Quanto aportar' }).click();
+    await preencher(p(), 'Quero chegar a (R$)', '100.000,00');
+    await preencher(p(), 'Prazo (anos)', '5');
+    await p().getByText('Aporte necessário por mês').waitFor();
+    // Em quanto tempo
+    await p().getByRole('radio', { name: 'Em quanto tempo' }).click();
+    await p().getByText('Tempo até chegar').waitFor();
+
+    await p().goto(`${URL_APP}/calculadoras?c=investimentos`);
+    await p().locator('table tbody tr').first().waitFor();
+    assert.equal(await p().locator('table tbody tr').count(), 3); // computador: tabela
+    assert.match(await p().locator('table tbody tr').first().textContent(), /melhor/);
+    await p().goto(`${URL_APP}/calculadoras?c=avista`);
+    await p().getByText(/Melhor à vista|Melhor parcelado|Tanto faz/).waitFor();
+    await p().goto(`${URL_APP}/calculadoras?c=independencia`);
+    await p().getByText('Patrimônio necessário').waitFor();
+    await p().goto(`${URL_APP}/calculadoras?c=reserva`);
+    await p().getByText('Reserva ideal').waitFor();
+    await p().goto(`${URL_APP}/calculadoras?c=poder`);
+    await p().getByText('Perda de poder de compra').waitFor();
+    await p().goto(`${URL_APP}/calculadoras?c=financiar`);
+    await p().getByText('Juntando a mesma parcela').waitFor();
+
+    await p().goto(`${URL_APP}/calculadoras?c=dividas`);
     await preencher(p(), 'Saldo devedor (R$)', '5.000,00');
     await preencher(p(), 'Juros ao mês (%)', '12');
     await preencher(p(), 'Parcela mínima (R$)', '500,00');
     await p().getByText(/Quita em/).first().waitFor();
-    await p().getByRole('tab', { name: 'Financiar ou juntar' }).click();
-    await p().getByText('Juntando a mesma parcela').waitFor();
-    await p().getByRole('tab', { name: 'Desafio 52 semanas' }).click();
-    await esperarValor(async () => (await p().locator('.total').textContent()).replace(/ /g, ' '), (t) => t.includes('R$ 6.890,00'));
+
+    await p().goto(`${URL_APP}/calculadoras?c=desafio`);
+    await esperarValor(async () => (await p().locator('.total').textContent()).replace(/\u00a0/g, ' '), (t) => t.includes('R$ 6.890,00'));
     await p().getByRole('button', { name: 'Criar meta com este valor' }).click();
     const metas = await esperarValor(() => documentosNoEmulador('metas'), (d) => d.length === 1);
     assert.equal(metas[0].campos.valorHoje.integerValue, '689000');

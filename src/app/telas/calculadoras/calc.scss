@@ -1,0 +1,22 @@
+:host { display: block; }
+.ajuda { color: var(--mat-sys-on-surface-variant); margin-top: 0; }
+.campos { display: grid; gap: 4px 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: center; }
+.campos mat-form-field { width: 100%; }
+.resultado { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 16px 0; }
+.numero { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+.numero.destaque { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.numero strong { font: var(--mat-sys-headline-small); }
+.numero .rotulo { font: var(--mat-sys-label-large); opacity: 0.9; }
+.numero .sub { font: var(--mat-sys-body-small); opacity: 0.85; }
+.comparacao { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 12px; }
+.bloco { padding: 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+.bloco h3 { margin: 0 0 8px; font: var(--mat-sys-title-medium); }
+.nota { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.veredito { padding: 12px 16px; border-radius: var(--raio); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-body-large); }
+.tabela { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.tabela th, .tabela td { padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); text-align: left; }
+.tabela th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rolagem { overflow-x: auto; max-height: 420px; }
+.modos { margin-bottom: 16px; }
+@media (max-width: 599px) { .modos { width: 100%; mat-button-toggle { flex: 1; } } }

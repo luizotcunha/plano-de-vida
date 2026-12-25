@@ -3,7 +3,9 @@ account_circle
 add
 add_card
 backup
+beach_access
 calculate
+calendar_month
 cartao
 celebration
 check_circle
@@ -13,8 +15,10 @@ close
 cloud_done
 cloud_off
 cloud_upload
+compare_arrows
 content_copy
 credit_card
+credit_score
 delete
 delete_forever
 directions_car
@@ -28,6 +32,7 @@ expand_more
 favorite
 flag
 grid_on
+health_and_safety
 home
 insights
 lock
@@ -37,8 +42,10 @@ offline
 payments
 pendente
 pets
+price_change
 query_stats
 radio_button_unchecked
+real_estate_agent
 receipt_long
 restaurant
 restore_from_trash
@@ -49,6 +56,7 @@ school
 search
 settings
 shopping_bag
+shopping_cart
 subscriptions
 swap_horiz
 sync
