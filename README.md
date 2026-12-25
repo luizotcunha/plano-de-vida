@@ -1,59 +1,31 @@
-# PlanoDeVida
+# Plano de Vida
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Controle financeiro pessoal: web (computador) e Android, funcionando
+offline. Angular + Firebase (plano gratuito). O plano completo está em
+`Plano - app Plano de Vida.txt`.
 
-## Development server
+## Comandos
 
-To start a local development server, run:
+| Comando | O que faz |
+|---|---|
+| `npm run emulador` | Sobe o emulador do Firebase (Auth + Firestore) em http://localhost:4000, guardando os dados em `emulator-data/` |
+| `npm start` | Abre o app em http://localhost:4200 usando o emulador. Login: e-mail `dono@teste.local` |
+| `npm test` | Testes das regras de cálculo (`src/app/dominio`) |
+| `npm run test:regras` | Testes das regras de segurança do Firestore (sobe o emulador sozinho) |
+| `npm run e2e` | Testes de ponta a ponta no Chrome (offline, sincronização, outro usuário) |
+| `npm run verificar` | Tudo acima + build. Rodar antes de cada commit |
+| `npm run build` | Build de produção em `dist/` |
 
-```bash
-ng serve
-```
+## Estrutura
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- `src/app/dominio/` regras de cálculo puras (sem Angular nem Firebase)
+- `src/app/core/` login, Firebase, sincronização, relógio
+- `src/app/dados/` leitura e gravação no Firestore (sincronização incremental)
+- `src/app/telas/` telas
+- `src/app/ui/` componentes comuns
+- `firestore.rules` regras de segurança; `regras_teste/` seus testes
+- `e2e/` testes de ponta a ponta
 
-## Code scaffolding
+## Requisitos
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Node 26, npm, JDK 21 e Google Chrome.
