@@ -5,7 +5,8 @@
   width: 248px; border: 0; border-radius: 0;
   background: var(--mat-sys-surface-container-low);
   display: flex; flex-direction: column;
-  padding: 16px 12px;
+  // Celular/tablet com a tela de borda a borda: não ficar atrás da barra de status.
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
 }
 ::ng-deep .lateral .mat-drawer-inner-container { display: flex; flex-direction: column; }
@@ -28,7 +29,10 @@
 .barra {
   position: sticky; top: 0; z-index: 2;
   display: flex; align-items: center; gap: 4px;
-  height: 64px; padding: 0 16px 0 24px;
+  // A barra cresce para baixo da barra de status (relógio) do Android.
+  box-sizing: border-box;
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
   backdrop-filter: blur(8px);
 }
@@ -43,14 +47,16 @@
 
 // ---------- conteúdo ----------
 .pagina { padding: 8px 24px 48px; max-width: 1120px; margin: 0 auto; box-sizing: border-box; }
-.pagina.celular { padding: 4px 16px 104px; }
+.pagina.celular {
+  padding: 4px calc(16px + env(safe-area-inset-right, 0px)) calc(104px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+}
 .carregando { display: grid; gap: 12px; }
 
 // ---------- barra inferior (celular) ----------
 .inferior {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
   display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
-  height: 72px; padding-bottom: env(safe-area-inset-bottom);
+  height: 72px; padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--mat-sys-surface-container);
   a {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;

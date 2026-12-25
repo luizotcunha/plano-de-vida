@@ -93,3 +93,6 @@ h1.titulo-pagina {
 @media (prefers-reduced-motion: reduce) {
   .esqueleto { animation: none; }
 }
+
+// Tela de borda a borda no Android: a gaveta de baixo não fica atrás da barra de navegação.
+.mat-bottom-sheet-container { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
