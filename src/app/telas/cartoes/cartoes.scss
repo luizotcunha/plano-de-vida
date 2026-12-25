@@ -16,3 +16,17 @@ mat-panel-description { justify-content: space-between; gap: 8px; }
 .vazio { color: var(--mat-sys-on-surface-variant); }
 .aviso { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); padding: 8px 12px; border-radius: 8px; }
 @media (max-width: 599px) { .vence { display: none; } }
+
+.plastico {
+  display: grid; gap: 4px; padding: 20px 24px; margin-bottom: 8px; border-radius: 24px; max-width: 460px;
+  // Cores fixas (iguais no claro e no escuro) para manter o contraste.
+  background: linear-gradient(135deg, #1f5fbf 0%, #0b2a5c 100%);
+  color: #ffffff;
+  .plastico-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .nome { font: var(--mat-sys-title-medium); }
+  .rotulo { font: var(--mat-sys-label-large); opacity: 0.9; }
+  .total { font: var(--mat-sys-display-small); font-weight: 500; }
+  .datas { font: var(--mat-sys-body-medium); opacity: 0.95; }
+  .dias { font: var(--mat-sys-body-small); opacity: 0.8; margin-top: 8px; }
+  .pagar { justify-self: start; margin-top: 8px; --mat-button-filled-container-color: #ffffff; --mat-button-filled-label-text-color: #0b2a5c; }
+}

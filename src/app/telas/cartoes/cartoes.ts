@@ -20,13 +20,14 @@ import {
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { Valor } from '../../ui/valor';
 import { DadosPagamento, PagarFatura, ResultadoPagamento } from './pagar-fatura';
 
 const PAGAS_VISIVEIS = 6;
 
 @Component({
   selector: 'app-cartoes',
-  imports: [NgTemplateOutlet, MatButtonModule, MatExpansionModule, MatIconModule, RouterLink, DinheiroPipe, MesPipe, DataPipe],
+  imports: [NgTemplateOutlet, Valor, MatButtonModule, MatExpansionModule, MatIconModule, RouterLink, DinheiroPipe, MesPipe, DataPipe],
   templateUrl: './cartoes.html',
   styleUrl: './cartoes.scss',
 })
@@ -53,7 +54,18 @@ export class Cartoes {
       }));
       const emAberto = faturas.filter((f) => f.situacao !== 'paga');
       const pagas = faturas.filter((f) => f.situacao === 'paga').reverse();
-      return { cartao, emAberto, pagas, pagasVisiveis: todas[cartao.id] ? pagas : pagas.slice(0, PAGAS_VISIVEIS) };
+      const atual = emAberto[0] ?? null;
+      const hojeMs = Date.parse(hoje);
+      const dias = (d: string) => Math.round((Date.parse(d) - hojeMs) / 86_400_000);
+      return {
+        cartao,
+        atual,
+        diasFechar: atual ? dias(atual.fechamento) : null,
+        diasVencer: atual ? dias(atual.vencimento) : null,
+        emAberto,
+        pagas,
+        pagasVisiveis: todas[cartao.id] ? pagas : pagas.slice(0, PAGAS_VISIVEIS),
+      };
     });
   });
 

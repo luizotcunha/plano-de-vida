@@ -255,8 +255,9 @@ export class Dados {
     return docId;
   }
 
-  atualizar(colecao: NomeColecao, id: string, dados: Record<string, unknown>): void {
-    this.lote([{ tipo: 'atualizar', colecao, id, dados }]);
+  /** Atualiza campos; a promessa termina quando está salvo no aparelho. */
+  atualizar(colecao: NomeColecao, id: string, dados: Record<string, unknown>): Promise<void> {
+    return this.gravarLote([{ tipo: 'atualizar', colecao, id, dados }]).noAparelho;
   }
 
   /** Manda para a lixeira. */

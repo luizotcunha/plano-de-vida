@@ -1,157 +1,115 @@
-<h1>Ajustes</h1>
-
-<div class="grade">
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Conta</mat-card-title>
-      <mat-card-subtitle>{{ auth.usuario()?.email }}</mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <p class="muted">Versão {{ versao }}@if (emulador) { · emulador }</p>
-    </mat-card-content>
-    <mat-card-actions>
+<div class="colunas">
+  <section class="bloco">
+    <h2>Conta</h2>
+    <div class="linha">
+      <mat-icon aria-hidden="true">account_circle</mat-icon>
+      <span class="texto"><strong>{{ auth.usuario()?.email }}</strong><span class="sub">Versão {{ versao }}@if (emulador) { · emulador }</span></span>
       <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
-    </mat-card-actions>
-  </mat-card>
+    </div>
+  </section>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Dados</mat-card-title>
-    </mat-card-header>
-    <mat-card-actions>
-      <a mat-stroked-button routerLink="/configuracao"><mat-icon>tune</mat-icon> Editar configuração</a>
-      <a mat-stroked-button routerLink="/orcamento"><mat-icon>table_chart</mat-icon> Orçamento</a>
-      <a mat-stroked-button routerLink="/lixeira"><mat-icon>delete</mat-icon> Lixeira</a>
-    </mat-card-actions>
-  </mat-card>
+  <section class="bloco">
+    <h2>Configuração</h2>
+    <a class="linha clicavel" routerLink="/configuracao"><mat-icon aria-hidden="true">tune</mat-icon><span class="texto"><strong>Editar configuração</strong><span class="sub">Contas, cartões, categorias, perfil, metas, patrimônio</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <a class="linha clicavel" routerLink="/orcamento"><mat-icon aria-hidden="true">table_chart</mat-icon><span class="texto"><strong>Orçamento</strong><span class="sub">Previsto por categoria em cada mês</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <a class="linha clicavel" routerLink="/lixeira"><mat-icon aria-hidden="true">delete</mat-icon><span class="texto"><strong>Lixeira</strong><span class="sub">Itens excluídos ficam 30 dias</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+  </section>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Ferramentas</mat-card-title>
-    </mat-card-header>
-    <mat-card-actions>
-      <a mat-stroked-button routerLink="/previsao"><mat-icon>query_stats</mat-icon> Previsão de saldo</a>
-      <a mat-stroked-button routerLink="/recorrencias"><mat-icon>event_repeat</mat-icon> Contas fixas</a>
-      <a mat-stroked-button routerLink="/regras"><mat-icon>rule</mat-icon> Regras de categoria</a>
-      <a mat-stroked-button routerLink="/importar"><mat-icon>upload_file</mat-icon> Importar extrato</a>
-      <a mat-stroked-button routerLink="/calculadoras"><mat-icon>calculate</mat-icon> Calculadoras</a>
-    </mat-card-actions>
-  </mat-card>
-
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Lembretes de vencimento</mat-card-title>
-      <mat-card-subtitle>Notificação no celular antes do vencimento da fatura</mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      @if (lembretes.disponivel) {
-        <mat-slide-toggle [checked]="lembretes.preferencias().ativo" (change)="lembretes.alterar({ ativo: $event.checked })">Ativar lembretes neste celular</mat-slide-toggle>
-        @if (lembretes.preferencias().ativo) {
-          <div style="display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:12px">
-            <mat-form-field subscriptSizing="dynamic" style="width:140px">
-              <mat-label>Dias antes</mat-label>
-              <input matInput type="number" inputmode="numeric" [value]="lembretes.preferencias().diasAntes" (change)="alterarDiasAntes($any($event.target).value)" />
-            </mat-form-field>
-            <mat-form-field subscriptSizing="dynamic" style="width:140px">
-              <mat-label>Horário</mat-label>
-              <input matInput type="time" [value]="lembretes.preferencias().hora" (change)="lembretes.alterar({ hora: $any($event.target).value || '09:00' })" />
-            </mat-form-field>
-            <mat-slide-toggle [checked]="lembretes.preferencias().incluirContasFixas" (change)="lembretes.alterar({ incluirContasFixas: $event.checked })">Lembrar também das contas fixas</mat-slide-toggle>
-          </div>
-          <p class="muted">{{ lembretes.agendados() }} lembrete(s) agendado(s) para os próximos 2 meses.</p>
+  <section class="bloco">
+    <h2>Automação</h2>
+    <a class="linha clicavel" routerLink="/recorrencias"><mat-icon aria-hidden="true">event_repeat</mat-icon><span class="texto"><strong>Contas fixas</strong><span class="sub">Lançadas sozinhas todo mês</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <a class="linha clicavel" routerLink="/regras"><mat-icon aria-hidden="true">rule</mat-icon><span class="texto"><strong>Regras de categoria</strong><span class="sub">Categoria automática pela descrição</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <a class="linha clicavel" routerLink="/importar"><mat-icon aria-hidden="true">upload_file</mat-icon><span class="texto"><strong>Importar extrato</strong><span class="sub">OFX ou CSV do banco</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <div class="linha alta">
+      <mat-icon aria-hidden="true">notifications</mat-icon>
+      <span class="texto">
+        <strong>Lembretes de vencimento</strong>
+        @if (lembretes.disponivel) {
+          <span class="sub">Notificação antes do vencimento da fatura</span>
+        } @else {
+          <span class="sub">Disponível no app Android (o navegador não agenda notificações sem servidor).</span>
         }
-        @if (lembretes.erro(); as e) { <p class="erro">{{ e }}</p> }
-      } @else {
-        <p class="muted">Disponível no app Android (o navegador não agenda notificações sem servidor).</p>
+      </span>
+      @if (lembretes.disponivel) {
+        <mat-slide-toggle [checked]="lembretes.preferencias().ativo" (change)="lembretes.alterar({ ativo: $event.checked })" aria-label="Ativar lembretes neste celular" />
       }
-    </mat-card-content>
-  </mat-card>
+    </div>
+    @if (lembretes.disponivel && lembretes.preferencias().ativo) {
+      <div class="sub-opcoes">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Dias antes</mat-label>
+          <input matInput type="number" inputmode="numeric" [value]="lembretes.preferencias().diasAntes" (change)="alterarDiasAntes($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Horário</mat-label>
+          <input matInput type="time" [value]="lembretes.preferencias().hora" (change)="lembretes.alterar({ hora: $any($event.target).value || '09:00' })" />
+        </mat-form-field>
+        <mat-slide-toggle [checked]="lembretes.preferencias().incluirContasFixas" (change)="lembretes.alterar({ incluirContasFixas: $event.checked })">Lembrar também das contas fixas</mat-slide-toggle>
+        <span class="sub">{{ lembretes.agendados() }} lembrete(s) agendado(s) para os próximos 2 meses.</span>
+      </div>
+    }
+    @if (lembretes.erro(); as e) { <p class="erro">{{ e }}</p> }
+  </section>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Cópia e exportação</mat-card-title>
-      <mat-card-subtitle>
-        @if (dados.perfil()?.ultimaCopia; as d) { Última cópia em {{ d | data }} } @else { Nenhuma cópia baixada ainda }
-      </mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <p class="muted">A cópia (JSON) guarda tudo, inclusive a lixeira, e serve para restaurar. O Excel é só para consultar.</p>
-      @if (copiaEscolhida(); as c) {
-        <div class="restaurar" role="alert">
-          <p><strong>{{ c.nome }}</strong>: {{ c.total }} registros, cópia de {{ c.copia.dataCopia.slice(0, 10) | data }}.</p>
-          <p>Restaurar <strong>apaga todos os dados atuais</strong> e grava os do arquivo. Antes, o app baixa uma cópia do estado atual. Exige internet.</p>
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>Digite {{ PALAVRA }} para confirmar</mat-label>
-            <input matInput [formField]="confirmacaoForm.texto" autocomplete="off" />
-          </mat-form-field>
-          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
-            <button mat-flat-button (click)="restaurar()" [disabled]="ocupado() || !confirmado()">Restaurar</button>
-            <button mat-button (click)="copiaEscolhida.set(null)">Cancelar</button>
-          </div>
-        </div>
-      }
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-stroked-button (click)="baixarCopia()" [disabled]="!dados.carregado()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
-      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.carregado()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
-      <input #arquivo type="file" accept="application/json,.json" (change)="escolherArquivo($event)" aria-label="Arquivo de cópia" />
+  <section class="bloco">
+    <h2>Cópia e exportação</h2>
+    <p class="sub">
+      @if (dados.perfil()?.ultimaCopia; as d) { Última cópia em {{ d | data }}. } @else { Nenhuma cópia baixada ainda. }
+      A cópia (JSON) guarda tudo e serve para restaurar; o Excel é para consultar.
+    </p>
+    <div class="botoes">
+      <button mat-flat-button (click)="baixarCopia()" [disabled]="!dados.carregado()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
       <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado() || !dados.carregado()"><mat-icon>grid_on</mat-icon> Exportar Excel</button>
-    </mat-card-actions>
-  </mat-card>
+      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.carregado()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
+      <input #arquivo type="file" accept="application/json,.json" (change)="escolherArquivo($event)" aria-label="Arquivo de cópia" hidden />
+    </div>
+    @if (copiaEscolhida(); as c) {
+      <div class="restaurar" role="alert">
+        <p><strong>{{ c.nome }}</strong>: {{ c.total }} registros, cópia de {{ c.copia.dataCopia.slice(0, 10) | data }}.</p>
+        <p>Restaurar <strong>apaga todos os dados atuais</strong> e grava os do arquivo. Antes, o app baixa uma cópia do estado atual. Exige internet.</p>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Digite {{ PALAVRA }} para confirmar</mat-label>
+          <input matInput [formField]="confirmacaoForm.texto" autocomplete="off" />
+        </mat-form-field>
+        <div class="botoes">
+          <button mat-flat-button class="perigo" (click)="restaurar()" [disabled]="ocupado() || !confirmado()">Restaurar</button>
+          <button mat-button (click)="copiaEscolhida.set(null)">Cancelar</button>
+        </div>
+      </div>
+    }
+  </section>
 
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Sincronização</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <mat-list>
-        <mat-list-item>
-          <span matListItemTitle>Estado</span>
-          <span matListItemLine>
-            @switch (sinc.estado()) {
-              @case ('offline') { Sem internet }
-              @case ('pendente') { Pendente de envio }
-              @default { Sincronizado }
-            }
-          </span>
-        </mat-list-item>
-        <mat-list-item>
-          <span matListItemTitle>Leituras do servidor hoje (aprox.)</span>
-          <span matListItemLine>{{ leituras.hoje() | number }} de {{ limiteLeituras | number }} por dia (plano gratuito)</span>
-        </mat-list-item>
-      </mat-list>
-      @for (erro of sinc.erros(); track $index) {
-        <p class="erro">{{ erro }}</p>
-      }
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-stroked-button (click)="dados.recarregarTudo()"><mat-icon>sync</mat-icon> Recarregar tudo</button>
-      @if (sinc.erros().length) {
-        <button mat-button (click)="sinc.limparErros()">Limpar avisos</button>
-      }
-    </mat-card-actions>
-  </mat-card>
+  <section class="bloco">
+    <h2>Sincronização</h2>
+    <div class="linha">
+      <mat-icon aria-hidden="true">{{ sinc.estado() === 'offline' ? 'cloud_off' : sinc.estado() === 'pendente' ? 'cloud_upload' : 'cloud_done' }}</mat-icon>
+      <span class="texto">
+        <strong>
+          @switch (sinc.estado()) {
+            @case ('offline') { Sem internet }
+            @case ('pendente') { Pendente de envio }
+            @default { Sincronizado }
+          }
+        </strong>
+        <span class="sub">{{ leituras.hoje() | number }} de {{ limiteLeituras | number }} por dia (plano gratuito) · leituras do servidor hoje (aprox.)</span>
+      </span>
+      <button mat-button (click)="dados.recarregarTudo()"><mat-icon>sync</mat-icon> Recarregar tudo</button>
+    </div>
+    @for (erro of sinc.erros(); track $index) { <p class="erro">{{ erro }}</p> }
+    @if (sinc.erros().length) { <button mat-button (click)="sinc.limparErros()">Limpar avisos</button> }
+  </section>
 
   @if (emulador) {
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Teste offline (Etapa 1)</mat-card-title>
-      <mat-card-subtitle>Cria um registro de teste para conferir a sincronização</mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <p>{{ registrosTeste().length }} registro(s) de teste.</p>
+    <section class="bloco">
+      <h2>Teste offline (Etapa 1)</h2>
+      <p class="sub">Cria um registro de teste para conferir a sincronização · {{ registrosTeste().length }} registro(s) de teste.</p>
       <ul>
-        @for (r of registrosTeste(); track r.id) {
-          <li>{{ r.nome }}</li>
-        }
+        @for (r of registrosTeste(); track r.id) { <li>{{ r.nome }}</li> }
       </ul>
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-flat-button (click)="criarRegistroTeste()"><mat-icon>add</mat-icon> Criar registro de teste</button>
-      @if (registrosTeste().length) {
-        <button mat-button (click)="excluirRegistrosTeste()">Apagar registros de teste</button>
-      }
-    </mat-card-actions>
-  </mat-card>
+      <div class="botoes">
+        <button mat-stroked-button (click)="criarRegistroTeste()"><mat-icon>add</mat-icon> Criar registro de teste</button>
+        @if (registrosTeste().length) { <button mat-button (click)="excluirRegistrosTeste()">Apagar registros de teste</button> }
+      </div>
+    </section>
   }
 </div>

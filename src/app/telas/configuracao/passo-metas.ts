@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, output, untracked } from '@angular/core';
+import { Component, inject, input, linkedSignal, output, untracked } from '@angular/core';
 import { applyEach, form, FormField, maxLength, min, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,7 +36,7 @@ interface LinhaMeta {
       @if (f().invalid() && f().touched()) { <p class="erro">Confira os campos destacados.</p> }
       <div class="acoes">
         <button mat-stroked-button type="button" (click)="adicionar()"><mat-icon>add</mat-icon> Meta</button>
-        <button mat-flat-button type="submit">Salvar e concluir</button>
+        <button mat-flat-button type="submit">{{ rotuloSalvar() }}</button>
       </div>
     </form>
   `,
@@ -44,6 +44,7 @@ interface LinhaMeta {
 export class PassoMetas {
   private readonly dados = inject(Dados);
   readonly salvo = output<void>();
+  readonly rotuloSalvar = input('Salvar e continuar');
 
   protected readonly modelo = linkedSignal({
     source: this.dados.carregado,

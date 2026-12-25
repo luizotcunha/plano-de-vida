@@ -1,39 +1,95 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Tema do Plano de Vida: Material 3 com paleta própria (azul do ícone +
+// verde de destaque), claro e escuro, visual limpo (sem contornos).
 @use '@angular/material' as mat;
+@use './theme-colors' as cores;
 
 html {
   height: 100%;
+  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: cores.$primary-palette,
+        tertiary: cores.$tertiary-palette,
       ),
       typography: Roboto,
       density: 0,
     )
   );
+
+  // Cartões sem contorno, com fundo levemente destacado e cantos maiores.
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-low),
+      outlined-outline-width: 0,
+      outlined-container-shape: 16px,
+      elevated-container-shape: 16px,
+    )
+  );
+  @include mat.expansion-overrides(
+    (
+      container-shape: 16px,
+      container-background-color: var(--mat-sys-surface-container-low),
+    )
+  );
+  @include mat.dialog-overrides((container-shape: 20px));
+  @include mat.bottom-sheet-overrides((container-shape: 20px));
+  @include mat.form-field-overrides(
+    (
+      filled-container-color: var(--mat-sys-surface-container-high),
+    )
+  );
+
+  // Cores com significado (texto sobre fundo da página).
+  --cor-entrada: #1b7f4b;
+  --cor-alerta: var(--mat-sys-error);
+  --cor-suave: var(--mat-sys-on-surface-variant);
+  --raio: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    --cor-entrada: #6fd3a0;
+  }
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light dark;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
-/* You can add global styles to this file, and also import other style files */
+
+// ---------- utilitários globais ----------
+.positivo { color: var(--cor-entrada); }
+.negativo, .alerta-texto { color: var(--cor-alerta); }
+.suave { color: var(--cor-suave); }
+.num { font-variant-numeric: tabular-nums; }
+
+h1.titulo-pagina {
+  font: var(--mat-sys-headline-small);
+  margin: 4px 0 16px;
+}
+
+// Foco visível ao navegar pelo teclado.
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// Esqueleto de carregamento.
+.esqueleto {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--mat-sys-surface-container) 0%, var(--mat-sys-surface-container-high) 50%, var(--mat-sys-surface-container) 100%);
+  background-size: 200% 100%;
+  animation: esqueleto 1.4s ease-in-out infinite;
+}
+@keyframes esqueleto {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+}

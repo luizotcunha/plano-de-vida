@@ -14,6 +14,11 @@ DESTINO = 'public/fonts/material-symbols-outlined.woff2'
 
 nomes = [l.strip() for l in open('public/fonts/icones.txt') if l.strip()]
 fonte = TTFont(ORIGEM)
+existentes = set(fonte.getGlyphOrder())
+ignorados = [n for n in nomes if n not in existentes]
+if ignorados:
+    print('Não são ícones (ignorados):', ', '.join(ignorados))
+nomes = [n for n in nomes if n in existentes]
 fonte = instancer.instantiateVariableFont(fonte, {'FILL': 0, 'GRAD': 0, 'opsz': 24, 'wght': 400})
 
 opcoes = subset.Options()

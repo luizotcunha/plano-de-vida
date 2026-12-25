@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatChipsModule } from '@angular/material/chips';
+import { IconeCategoria } from '../../ui/categoria-visual';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
@@ -71,6 +73,8 @@ interface ModeloLancamento {
     MatInputModule,
     MatSelectModule,
     MatAutocompleteModule,
+    MatChipsModule,
+    IconeCategoria,
     CampoDinheiro,
     MesPipe,
     DinheiroPipe,
@@ -156,6 +160,37 @@ export class Lancar {
     const tipo = this.modelo().tipo;
     return this.dados.categoriasAtivas().filter((c) => c.tipo === tipo);
   });
+  /** Uso de cada categoria nos últimos 90 dias (as mais usadas aparecem primeiro). */
+  private readonly usoCategorias = computed(() => {
+    const limite = new Date(Date.parse(this.relogio.hoje()) - 90 * 86_400_000).toISOString().slice(0, 10);
+    const uso = new Map<string, number>();
+    for (const l of this.dados.lancamentos()) {
+      if (l.categoriaId && l.data >= limite) uso.set(l.categoriaId, (uso.get(l.categoriaId) ?? 0) + 1);
+    }
+    return uso;
+  });
+  protected readonly todasCategorias = signal(false);
+  private static readonly VISIVEIS = 8;
+  /** Categorias em botões: as mais usadas primeiro; a escolhida sempre aparece. */
+  protected readonly categoriasVisiveis = computed(() => {
+    const uso = this.usoCategorias();
+    const lista = [...this.categoriasDoTipo()].sort((a, b) => (uso.get(b.id) ?? 0) - (uso.get(a.id) ?? 0) || a.ordem - b.ordem);
+    if (this.todasCategorias() || lista.length <= Lancar.VISIVEIS + 1) return lista;
+    const visiveis = lista.slice(0, Lancar.VISIVEIS);
+    const escolhida = lista.find((c) => c.id === this.modelo().categoriaId);
+    if (escolhida && !visiveis.includes(escolhida)) visiveis.push(escolhida);
+    return visiveis;
+  });
+  protected readonly temMaisCategorias = computed(() => !this.todasCategorias() && this.categoriasDoTipo().length > this.categoriasVisiveis().length);
+  protected readonly maisOpcoes = signal(false);
+  /** Hoje / Ontem / outra data. */
+  protected readonly datas = computed(() => {
+    const hoje = this.relogio.hoje();
+    const ontem = new Date(Date.parse(hoje) - 86_400_000).toISOString().slice(0, 10);
+    const atual = this.modelo().data;
+    return { hoje, ontem, outra: atual !== hoje && atual !== ontem };
+  });
+  protected readonly escolhendoData = signal(false);
   protected readonly metas = this.dados.metas;
   protected readonly cartaoSelecionado = computed<Cartao | undefined>(() => {
     const c = this.dados.contas().find((x) => x.id === this.modelo().contaId);
@@ -253,6 +288,34 @@ export class Lancar {
 
   protected aoEscolherCategoria(): void {
     this.categoriaManual = true;
+  }
+
+  protected escolherCategoria(id: string | null): void {
+    if (!id) return;
+    this.categoriaManual = true;
+    this.modelo.update((m) => ({ ...m, categoriaId: id }));
+  }
+
+  protected escolherConta(id: string | null): void {
+    if (id) this.modelo.update((m) => ({ ...m, contaId: id }));
+  }
+
+  protected escolherDestino(id: string | null): void {
+    if (id) this.modelo.update((m) => ({ ...m, contaDestinoId: id }));
+  }
+
+  protected escolherDestinoAporte(d: DestinoAporte | null): void {
+    if (d) this.modelo.update((m) => ({ ...m, destinoAporte: d }));
+  }
+
+  protected escolherData(opcao: 'hoje' | 'ontem' | 'outra'): void {
+    if (opcao === 'outra') {
+      this.escolhendoData.set(true);
+      return;
+    }
+    this.escolhendoData.set(false);
+    const d = this.datas();
+    this.modelo.update((m) => ({ ...m, data: opcao === 'hoje' ? d.hoje : d.ontem }));
   }
 
   protected readonly nomeSugestao = computed(() => {

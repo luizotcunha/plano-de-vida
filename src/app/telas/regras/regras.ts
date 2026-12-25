@@ -19,7 +19,6 @@ interface Linha {
   imports: [FormField, MatButtonModule, MatIconModule, MatInputModule, MatSelectModule],
   styleUrl: '../configuracao/estilos.scss',
   template: `
-    <h1>Regras de categoria</h1>
     <p class="ajuda">
       Quando a descrição de um lançamento (ou de um extrato importado) contém o texto, a categoria é escolhida sozinha.
       Sem regra, o app sugere pela categoria que você mais usou para a mesma descrição. Maiúsculas e acentos não importam.
