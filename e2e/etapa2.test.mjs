@@ -63,7 +63,7 @@ describe('Etapa 2', () => {
     await p().getByLabel('Valor (R$)').fill('300,00');
     await escolherOpcao(p(), 'Conta', 'Cartão');
     await escolherOpcao(p(), 'Categoria', 'Alimentação');
-    await preencher(p(), 'Parcelas', '3');
+    await escolherOpcao(p(), 'Parcelas', '3x');
     await p().getByLabel('Descrição (opcional)').fill('Mercado parcelado');
     await capturar(p(), 'lancar');
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();

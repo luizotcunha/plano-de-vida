@@ -2,6 +2,7 @@ account_balance
 account_circle
 add
 add_card
+add_shopping_cart
 android
 backup
 beach_access

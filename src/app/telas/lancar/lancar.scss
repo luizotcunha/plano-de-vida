@@ -45,3 +45,12 @@
 .aviso { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); padding: 8px 12px; border-radius: 12px; }
 .ajuda { color: var(--mat-sys-on-surface-variant); }
 .link { background: none; border: 0; padding: 0; color: var(--mat-sys-primary); cursor: pointer; font: inherit; text-decoration: underline; }
+
+// Parcelado no cartão
+.parcelas { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.modo-valor { align-self: flex-start; }
+.previa-parcelas { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px;
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.previa-parcelas .dica { color: inherit; opacity: 0.9; }
+.aviso-parcela { font: var(--mat-sys-body-small); color: var(--mat-sys-on-tertiary-container); background: var(--mat-sys-tertiary-container); padding: 6px 10px; border-radius: 10px; }
+.centro { text-align: center; margin: -4px 0 4px; }

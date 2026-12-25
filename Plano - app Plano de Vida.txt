@@ -156,6 +156,8 @@ contas
   cartao: diaFechamento, diaVencimento, faturaInicial (valor da fatura
           já em andamento quando o app começou a ser usado),
           faturaInicialMes (AAAA-MM da fatura em que ela entra)
+          limite (v1.7, opcional; centavos) - limite disponível = limite menos
+          tudo o que está em faturas não pagas, inclusive parcelas futuras
 
 categorias
   nome, tipo (entrada | saida), ordem, ativa

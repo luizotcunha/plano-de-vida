@@ -1,0 +1,94 @@
+// Cartão (v1.7): parcelado com valor da parcela, compra já em andamento, limite e parcelamentos.
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, limparBanco, preencher, URL_APP } from './util.mjs';
+
+let b;
+const p = () => b.pagina;
+
+before(async () => {
+  await limparBanco();
+  b = await abrirNavegador();
+  // 20/12/2026: cartão fecha dia 3 e vence dia 10 -> compra de hoje vai para a fatura de jan/2027.
+  await p().clock.setFixedTime(new Date('2026-12-20T12:00:00'));
+});
+after(async () => b?.navegador.close());
+
+const parcelasDo = async (descricao) =>
+  (await documentosNoEmulador('lancamentos'))
+    .filter((l) => l.campos.descricao?.stringValue === descricao)
+    .map((l) => ({ parcela: Number(l.campos.parcela.integerValue), total: Number(l.campos.totalParcelas.integerValue), fatura: l.campos.fatura.stringValue, valor: Number(l.campos.valor.integerValue) }))
+    .sort((a, b) => a.parcela - b.parcela);
+
+describe('Cartão', () => {
+  it('configura com limite de R$ 5.000', async () => {
+    await entrarComo(p(), 'dono@teste.local', '/configuracao');
+    const contas = p().locator('app-passo-contas');
+    await preencher(contas, 'Dia do fechamento', '3');
+    await preencher(contas, 'Dia do vencimento', '10');
+    await preencher(contas, 'Limite (R$, opcional)', '5.000,00');
+    await contas.getByRole('button', { name: 'Salvar e continuar' }).click();
+    await p().locator('app-passo-categorias').getByRole('button', { name: 'Salvar e continuar' }).click();
+    await p().locator('app-passo-perfil').getByRole('button', { name: 'Salvar e continuar' }).click();
+    await p().getByRole('button', { name: 'Concluir agora' }).click();
+    await p().waitForURL('**/painel');
+    const cartao = await esperarValor(async () => (await documentosNoEmulador('contas')).find((c) => c.campos.tipo.stringValue === 'cartao'), (c) => !!c?.campos.limite);
+    assert.equal(cartao.campos.limite.integerValue, '500000');
+  });
+
+  it('"Nova compra" no cartão: 10x informando o valor da parcela', async () => {
+    await p().goto(`${URL_APP}/cartoes`);
+    await p().getByRole('link', { name: 'Nova compra' }).click();
+    await p().waitForURL(/\/lancar\?conta=/);
+    await p().getByLabel('Valor (R$)').fill('99,90');
+    await escolherOpcao(p(), 'Categoria', 'Compras');
+    await p().getByLabel('Descrição (opcional)').fill('Geladeira');
+    await escolherOpcao(p(), 'Parcelas', '10x');
+    await p().getByRole('radio', { name: 'Valor da parcela' }).click();
+    const previa = p().locator('.previa-parcelas');
+    await previa.getByText(/10x de R\$\s99,90/).waitFor();
+    await previa.getByText(/compra de R\$\s999,00/).waitFor();
+    await previa.getByText(/parcela 1 na fatura de jan\/2027.*última \(10\) em out\/2027/).waitFor();
+    await capturar(p(), 'v17-lancar-parcelado');
+    await p().getByRole('button', { name: 'Lançar', exact: true }).click();
+    await p().getByText('10 lançamentos criados.').waitFor();
+    const ps = await esperarValor(() => parcelasDo('Geladeira'), (x) => x.length === 10);
+    assert.ok(ps.every((x) => x.valor === 9990 && x.total === 10));
+    assert.deepEqual([ps[0].fatura, ps[9].fatura], ['2027-01', '2027-10']);
+  });
+
+  it('compra já em andamento: parcela 4 de 6 em diante', async () => {
+    await p().goto(`${URL_APP}/lancar`);
+    await escolherOpcao(p(), 'Conta', 'Cartão');
+    await p().getByLabel('Valor (R$)').fill('600,00');
+    await escolherOpcao(p(), 'Categoria', 'Compras');
+    await p().getByLabel('Descrição (opcional)').fill('Celular');
+    await escolherOpcao(p(), 'Parcelas', '6x');
+    await p().getByText('Compra já em andamento').click();
+    await preencher(p(), 'Próxima parcela', '4');
+    await p().locator('.previa-parcelas').getByText(/Lança 3 parcela\(s\) \(R\$\s300,00\)/).waitFor();
+    await p().getByRole('button', { name: 'Lançar', exact: true }).click();
+    await p().getByText('3 lançamentos criados.').waitFor();
+    const ps = await esperarValor(() => parcelasDo('Celular'), (x) => x.length === 3);
+    assert.deepEqual(ps.map((x) => [x.parcela, x.fatura, x.valor]), [[4, '2027-01', 10000], [5, '2027-02', 10000], [6, '2027-03', 10000]]);
+  });
+
+  it('Cartões: limite disponível, próximas faturas e parcelamentos em andamento', async () => {
+    await p().goto(`${URL_APP}/cartoes`);
+    const limite = p().locator('.bloco').filter({ hasText: 'Limite disponível' });
+    // 999,00 + 300,00 = 1.299,00 usados -> 3.701,00 disponíveis
+    await limite.getByText(/R\$\s1\.299,00 usados de R\$\s5\.000,00/).waitFor();
+    assert.match((await limite.locator('strong').textContent()).replace(/ /g, ' '), /3\.701,00/);
+    const proximas = p().getByRole('list', { name: 'Próximas faturas' });
+    assert.equal(await proximas.locator('li').count(), 6);
+    const parc = p().getByRole('list', { name: 'Parcelamentos em andamento' });
+    await parc.getByText('Geladeira').waitFor();
+    await parc.getByText(/0\/10 pagas · 10x de R\$\s99,90 · até out\/2027/).waitFor();
+    await parc.getByText(/3\/6 pagas · 3x de R\$\s100,00 · até mar\/2027/).waitFor();
+    await capturar(p(), 'v17-cartoes');
+  });
+
+  it('nenhum erro do Angular', () => {
+    assert.deepEqual(b.erros, []);
+  });
+});

@@ -14,12 +14,15 @@ import {
   comprasDaFatura,
   diferencasEmFaturasPagas,
   idPagamentoFatura,
+  limiteDisponivel,
+  parcelamentosEmAndamento,
   resumoDasFaturas,
   ResumoFatura,
   validarPagamento,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { IconeCategoria } from '../../ui/categoria-visual';
 import { Valor } from '../../ui/valor';
 import { DadosPagamento, PagarFatura, ResultadoPagamento } from './pagar-fatura';
 
@@ -27,7 +30,7 @@ const PAGAS_VISIVEIS = 6;
 
 @Component({
   selector: 'app-cartoes',
-  imports: [NgTemplateOutlet, Valor, MatButtonModule, MatExpansionModule, MatIconModule, RouterLink, DinheiroPipe, MesPipe, DataPipe],
+  imports: [NgTemplateOutlet, Valor, IconeCategoria, MatButtonModule, MatExpansionModule, MatIconModule, RouterLink, DinheiroPipe, MesPipe, DataPipe],
   templateUrl: './cartoes.html',
   styleUrl: './cartoes.scss',
 })
@@ -57,9 +60,17 @@ export class Cartoes {
       const atual = emAberto[0] ?? null;
       const hojeMs = Date.parse(hoje);
       const dias = (d: string) => Math.round((Date.parse(d) - hojeMs) / 86_400_000);
+      const proximas = emAberto.slice(0, 6);
+      const maior = Math.max(1, ...proximas.map((f) => f.total));
+      const parcelamentos = parcelamentosEmAndamento(cartao.id, lanc, pag);
       return {
         cartao,
         atual,
+        limite: limiteDisponivel(cartao, lanc, pag, hoje),
+        proximas: proximas.map((f) => ({ fatura: f.fatura, total: f.total, largura: Math.max(2, Math.round((Math.max(0, f.total) / maior) * 100)) })),
+        aPagar: emAberto.reduce((soma, f) => soma + f.total, 0),
+        parcelamentos,
+        restanteParcelado: parcelamentos.reduce((soma, x) => soma + x.valorRestante, 0),
         diasFechar: atual ? dias(atual.fechamento) : null,
         diasVencer: atual ? dias(atual.vencimento) : null,
         emAberto,

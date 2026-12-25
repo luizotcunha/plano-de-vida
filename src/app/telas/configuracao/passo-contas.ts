@@ -23,6 +23,7 @@ interface LinhaConta {
   diaVencimento: number;
   faturaInicial: number;
   faturaInicialMes: string;
+  limite: number;
 }
 
 @Component({
@@ -48,6 +49,7 @@ interface LinhaConta {
           } @else {
             <mat-form-field><mat-label>Dia do fechamento</mat-label><input matInput type="number" inputmode="numeric" [formField]="linha.diaFechamento" /></mat-form-field>
             <mat-form-field><mat-label>Dia do vencimento</mat-label><input matInput type="number" inputmode="numeric" [formField]="linha.diaVencimento" /></mat-form-field>
+            <mat-form-field><mat-label>Limite (R$, opcional)</mat-label><input matInput appDinheiro [formField]="linha.limite" /></mat-form-field>
             <mat-form-field><mat-label>Fatura em andamento (R$)</mat-label><input matInput appDinheiro [formField]="linha.faturaInicial" /></mat-form-field>
             <mat-form-field>
               <mat-label>Vencimento dessa fatura</mat-label>
@@ -94,6 +96,8 @@ export class PassoContas {
       numeroValido(l.saldoInicial);
       numeroValido(l.faturaInicial);
       min(l.faturaInicial, 0);
+      numeroValido(l.limite);
+      min(l.limite, 0);
       for (const dia of [l.diaFechamento, l.diaVencimento]) {
         min(dia, 1);
         max(dia, 31);
@@ -130,6 +134,7 @@ export class PassoContas {
       diaVencimento: venc,
       faturaInicial: cartao?.faturaInicial ?? 0,
       faturaInicialMes: cartao?.faturaInicialMes ?? faturaDaCompra(hoje, fech, venc),
+      limite: cartao?.limite ?? 0,
     };
   }
 
@@ -155,6 +160,7 @@ export class PassoContas {
                 diaVencimento: Math.trunc(v.diaVencimento),
                 faturaInicial: v.faturaInicial,
                 faturaInicialMes: v.faturaInicial !== 0 ? v.faturaInicialMes : null,
+                limite: v.limite > 0 ? v.limite : null,
               };
         return { id: v.id, dados };
       });

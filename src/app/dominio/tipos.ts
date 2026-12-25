@@ -79,6 +79,8 @@ export interface Cartao extends DocumentoBase {
   faturaInicial: Centavos;
   /** Fatura (mês do vencimento) em que faturaInicial entra. */
   faturaInicialMes: MesISO | null;
+  /** Limite do cartão (opcional). */
+  limite?: Centavos | null;
 }
 
 export type Conta = ContaCorrente | Cartao;

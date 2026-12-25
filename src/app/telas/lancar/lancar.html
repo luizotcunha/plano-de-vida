@@ -17,8 +17,11 @@
 
   <label class="valor-grande" [class.entrada]="modelo().tipo === 'entrada'">
     <span class="moeda">R$</span>
-    <input appDinheiro [vazioQuandoZero]="true" [formField]="f.valor" autofocus placeholder="0,00" aria-label="Valor (R$)" />
+    <input appDinheiro [vazioQuandoZero]="true" [formField]="f.valor" autofocus placeholder="0,00" [attr.aria-label]="mostrarParcelas() && modelo().parcelas > 1 && modelo().valorDaParcela ? 'Valor de cada parcela (R$)' : 'Valor (R$)'" />
   </label>
+  @if (mostrarParcelas() && modelo().parcelas > 1) {
+    <p class="dica centro">{{ modelo().valorDaParcela ? 'Valor de cada parcela' : 'Valor total da compra' }}</p>
+  }
   @if (f.valor().touched() && f.valor().errors().length) { <p class="erro centro">{{ f.valor().errors()[0].message }}</p> }
 
   <mat-form-field class="cheio" subscriptSizing="dynamic">
@@ -111,14 +114,56 @@
     </mat-form-field>
   }
 
-  @if (cartaoSelecionado() && modelo().tipo === 'saida' && mostrarParcelas()) {
-    <div class="linha-parcelas">
-      <mat-form-field class="pequeno" subscriptSizing="dynamic">
-        <mat-label>Parcelas</mat-label>
-        <input matInput type="number" inputmode="numeric" [formField]="f.parcelas" />
-      </mat-form-field>
-      @if (valorParcela(); as vp) { <span class="dica">{{ modelo().parcelas }}x de ~{{ vp | dinheiro }}</span> }
-      <span class="dica">Fatura {{ fatura() | mes }}</span>
+  @if (mostrarParcelas()) {
+    <div class="grupo parcelas">
+      <span class="rotulo">Pagamento</span>
+      <mat-chip-listbox aria-label="Parcelas" [value]="opcaoParcelas()" (change)="escolherParcelas($event.value)" [hideSingleSelectionIndicator]="true">
+        @for (n of opcoesParcelas; track n) { <mat-chip-option [value]="n">{{ n === 1 ? 'À vista' : n + 'x' }}</mat-chip-option> }
+        <mat-chip-option value="outro">Outro</mat-chip-option>
+      </mat-chip-listbox>
+      @if (opcaoParcelas() === 'outro') {
+        <mat-form-field class="pequeno" subscriptSizing="dynamic">
+          <mat-label>Parcelas</mat-label>
+          <input matInput type="number" inputmode="numeric" [formField]="f.parcelas" />
+        </mat-form-field>
+      }
+      @if (modelo().parcelas > 1) {
+        <mat-button-toggle-group class="modo-valor" [value]="modelo().valorDaParcela" (change)="modelo.update(m => ({ ...m, valorDaParcela: $event.value }))" aria-label="O valor digitado é" [hideSingleSelectionIndicator]="true">
+          <mat-button-toggle [value]="false">Valor total</mat-button-toggle>
+          <mat-button-toggle [value]="true">Valor da parcela</mat-button-toggle>
+        </mat-button-toggle-group>
+        <div class="linha-parcelas">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ emAndamento() ? 'Fatura da parcela ' + modelo().parcelaInicial : 'Fatura da 1ª parcela' }}</mat-label>
+            <mat-select [value]="fatura()" (valueChange)="escolherFatura($event)">
+              @for (op of opcoesFatura(); track op) { <mat-option [value]="op">{{ op | mes }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-checkbox [checked]="emAndamento()" (change)="emAndamento.set($event.checked)">Compra já em andamento</mat-checkbox>
+          @if (emAndamento()) {
+            <mat-form-field class="pequeno" subscriptSizing="dynamic">
+              <mat-label>Próxima parcela</mat-label>
+              <input matInput type="number" inputmode="numeric" [formField]="f.parcelaInicial" />
+              <span matTextSuffix>&nbsp;de {{ modelo().parcelas }}</span>
+            </mat-form-field>
+          }
+        </div>
+        @if (previaParcelas(); as p) {
+          <div class="previa-parcelas" role="status">
+            <strong>{{ modelo().parcelas }}x de {{ valorParcela() | dinheiro }}</strong> · compra de {{ p.totalCompra | dinheiro }}
+            <span class="dica">
+              @if (p.lancadas < modelo().parcelas) { Lança {{ p.lancadas }} parcela(s) ({{ p.totalLancado | dinheiro }}): }
+              parcela {{ p.primeira.parcela }} na fatura de {{ p.primeira.fatura | mes }}@if (p.lancadas > 1) {, última ({{ p.ultima.parcela }}) em {{ p.ultima.fatura | mes }}}.
+              Cada parcela conta na fatura e no mês dela (orçamento, previsão e saldo).
+            </span>
+            @if (p.avisoFaturaInicial) {
+              <span class="aviso-parcela">A fatura em andamento informada na configuração já pode incluir esta parcela. Se incluir, escolha a fatura seguinte.</span>
+            }
+          </div>
+        }
+      } @else {
+        <span class="dica">Fatura de {{ fatura() | mes }}</span>
+      }
     </div>
   }
 
