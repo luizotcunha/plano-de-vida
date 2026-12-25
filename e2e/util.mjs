@@ -71,3 +71,19 @@ export async function esperarValor(ler, condicao, tempo = 5000) {
   }
   return valor;
 }
+
+/** Escolhe um botão (chip) num grupo de opções (Categoria, Conta, Data...). */
+export async function escolherOpcao(escopo, grupo, nome) {
+  await escopo.getByRole('listbox', { name: grupo }).getByRole('option', { name: nome, exact: true }).click();
+}
+
+/** Texto da opção escolhida num grupo de botões. */
+export async function opcaoEscolhida(escopo, grupo) {
+  const opcao = escopo.getByRole('listbox', { name: grupo }).getByRole('option', { selected: true }).first();
+  // texto sem os nomes dos ícones
+  return opcao.evaluate((el) => {
+    const c = el.cloneNode(true);
+    c.querySelectorAll('mat-icon, app-icone-categoria').forEach((i) => i.remove());
+    return (c.textContent ?? '').trim();
+  });
+}

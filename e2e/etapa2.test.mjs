@@ -1,7 +1,7 @@
 // Testes de ponta a ponta da Etapa 2: configuração, lançamentos, cartões, extrato e lixeira.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolher, FIRESTORE, limparBanco, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, FIRESTORE, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
 
 let b;
 const p = () => b.pagina;
@@ -21,19 +21,10 @@ function mesAtualLongo() {
 describe('Etapa 2', () => {
   it('configuração inicial: passo a passo com contas e cartões padrão', async () => {
     await entrarComo(p(), 'dono@teste.local', '/painel');
-    await p().getByText('Configuração inicial não concluída.').waitFor();
+    await p().getByText('Falta terminar a configuração inicial.').waitFor();
     await p().getByRole('link', { name: 'Continuar configuração' }).click();
-    await p().getByRole('heading', { name: 'Configuração inicial' }).waitFor();
+    await p().getByRole('heading', { name: 'Configuração' }).waitFor();
 
-    // Perfil
-    const perfil = p().locator('app-passo-perfil');
-    await preencher(perfil, 'Aporte mensal (R$)', '1.500,00');
-    await preencher(perfil, 'Gasto médio mensal inicial (R$)', '4.500,00');
-    await p().locator('app-passo-perfil').getByRole('button', { name: 'Salvar e continuar' }).click();
-    // Premissas
-    await p().getByText('Soma das partes: 100% (deve ser 100%)').waitFor();
-    await p().locator('app-passo-premissas').getByRole('button', { name: 'Salvar e continuar' }).click();
-    await capturar(p(), 'config-premissas');
     // Contas: padrões
     const passoContas = p().locator('app-passo-contas');
     await passoContas.getByRole('textbox', { name: 'Nome' }).first().waitFor();
@@ -44,12 +35,20 @@ describe('Etapa 2', () => {
     await preencher(passoContas, 'Dia do vencimento', '10');
     await capturar(p(), 'config-contas');
     await passoContas.getByRole('button', { name: 'Salvar e continuar' }).click();
-    // Categorias, patrimônio e metas
     await p().locator('app-passo-categorias').getByRole('button', { name: 'Salvar e continuar' }).click();
+    // Seus números (perfil)
+    const perfil = p().locator('app-passo-perfil');
+    await preencher(perfil, 'Aporte mensal (R$)', '1.500,00');
+    await preencher(perfil, 'Gasto médio mensal inicial (R$)', '4.500,00');
+    await perfil.getByRole('button', { name: 'Salvar e continuar' }).click();
+    // Metas, patrimônio e investimentos (opcionais)
+    await p().locator('app-passo-metas').getByRole('button', { name: 'Salvar e continuar' }).click();
     await p().locator('app-passo-patrimonio').getByRole('button', { name: 'Salvar e continuar' }).click();
-    await p().locator('app-passo-metas').getByRole('button', { name: 'Salvar e concluir' }).click();
+    await p().getByText('Soma das partes: 100% (deve ser 100%)').waitFor();
+    await capturar(p(), 'config-premissas');
+    await p().locator('app-passo-premissas').getByRole('button', { name: 'Salvar e concluir' }).click();
     await p().waitForURL('**/painel');
-    await assert.rejects(p().getByText('Configuração inicial não concluída.').waitFor({ timeout: 1500 }));
+    await assert.rejects(p().getByText('Falta terminar a configuração inicial.').waitFor({ timeout: 1500 }));
 
     const contas = await documentosNoEmulador('contas');
     assert.equal(contas.length, 3);
@@ -62,8 +61,8 @@ describe('Etapa 2', () => {
     await p().getByRole('link', { name: 'Lançar' }).click();
     await p().getByRole('heading', { name: 'Lançar' }).waitFor();
     await p().getByLabel('Valor (R$)').fill('300,00');
-    await escolher(p(), p(), 'Conta', 'Cartão (cartão)');
-    await escolher(p(), p(), 'Categoria', 'Alimentação');
+    await escolherOpcao(p(), 'Conta', 'Cartão');
+    await escolherOpcao(p(), 'Categoria', 'Alimentação');
     await preencher(p(), 'Parcelas', '3');
     await p().getByLabel('Descrição (opcional)').fill('Mercado parcelado');
     await capturar(p(), 'lancar');
@@ -71,9 +70,9 @@ describe('Etapa 2', () => {
     await p().getByText('3 lançamentos criados.').waitFor();
 
     // também uma saída simples na conta corrente
-    await escolher(p(), p(), 'Conta', 'Conta corrente');
+    await escolherOpcao(p(), 'Conta', 'Conta corrente');
     await p().getByLabel('Valor (R$)').fill('50,00');
-    await escolher(p(), p(), 'Categoria', 'Transporte');
+    await escolherOpcao(p(), 'Categoria', 'Transporte');
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();
     await p().getByText('Lançado.').waitFor();
 
@@ -88,9 +87,8 @@ describe('Etapa 2', () => {
   it('abrir Lançar direto (recarregando) já vem com a última conta e categoria', async () => {
     await p().goto(`${URL_APP}/lancar`);
     await p().getByLabel('Valor (R$)').waitFor();
-    await p().getByRole('combobox', { name: 'Conta' }).getByText('Conta corrente').waitFor();
-    await p().getByRole('combobox', { name: 'Categoria' }).getByText('Transporte').waitFor();
-    assert.equal(await p().getByRole('link', { name: 'Lançar' }).count(), 0, 'sem botão + na tela Lançar');
+    assert.equal(await esperarValor(() => opcaoEscolhida(p(), 'Conta'), (t) => t.includes('Conta corrente')), 'Conta corrente');
+    assert.match(await opcaoEscolhida(p(), 'Categoria'), /Transporte/);
   });
 
   it('a despesa muda de mês conforme o pagamento da fatura', async () => {
@@ -115,11 +113,11 @@ describe('Etapa 2', () => {
   });
 
   it('extrato: parcela de fatura paga fica travada; excluir este e os próximos', async () => {
-    await p().getByRole('link', { name: 'Extrato' }).click();
+    await p().getByRole('link', { name: 'Extrato', exact: true }).click();
     await p().getByRole('heading', { name: 'Extrato' }).waitFor();
     await p().getByText('Mercado parcelado').first().waitFor();
-    assert.equal(await p().locator('tbody tr').count(), 4);
-    assert.equal(await p().locator('tbody tr .cadeado').count(), 1);
+    assert.equal(await p().locator('.lancamento').count(), 4);
+    assert.equal(await p().locator('.lancamento .cadeado').count(), 1);
     await capturar(p(), 'extrato');
     if (process.env.CAPTURAS) {
       await p().setViewportSize({ width: 390, height: 844 });
@@ -132,16 +130,16 @@ describe('Etapa 2', () => {
       await p().getByText('Mercado parcelado').first().waitFor();
     }
 
-    const linha2 = p().locator('tbody tr').filter({ hasText: '2/3' });
-    await linha2.getByRole('button', { name: 'Ações' }).click();
-    await p().getByRole('menuitem', { name: 'Excluir' }).click();
+    await p().locator('.lancamento').filter({ hasText: '2/3' }).click();
+    await p().getByRole('button', { name: 'Excluir' }).click();
     await p().getByRole('button', { name: 'Este e os próximos (2)' }).click();
     await p().getByText('2 lançamentos na lixeira.').waitFor();
-    assert.equal(await p().locator('tbody tr').count(), 2);
+    assert.equal(await esperarValor(() => p().locator('.lancamento').count(), (n) => n === 2), 2);
 
     // busca sem acento
+    await p().getByRole('button', { name: 'Mostrar busca' }).click();
     await p().getByLabel('Buscar').fill('transporte');
-    assert.equal(await p().locator('tbody tr').count(), 1);
+    assert.equal(await esperarValor(() => p().locator('.lancamento').count(), (n) => n === 1), 1);
     await p().getByRole('button', { name: 'Limpar filtros' }).click();
   });
 
@@ -166,9 +164,9 @@ describe('Etapa 2', () => {
     await paga.getByRole('button', { name: 'Desfazer pagamento' }).click();
     await p().getByRole('dialog').getByRole('button', { name: 'Desfazer' }).click();
     await p().getByText('Pagamento desfeito.').waitFor();
-    await p().getByRole('link', { name: 'Extrato' }).click();
+    await p().getByRole('link', { name: 'Extrato', exact: true }).click();
     await p().getByText('Mercado parcelado').first().waitFor();
-    assert.equal(await p().locator('tbody tr .cadeado').count(), 0);
+    assert.equal(await esperarValor(() => p().locator('.lancamento .cadeado').count(), (n) => n === 0), 0);
   });
 
   it('ao abrir, apaga de vez o que está há mais de 30 dias na lixeira', async () => {

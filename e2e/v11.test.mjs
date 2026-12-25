@@ -2,7 +2,7 @@
 // importação de extrato, conferência de saldo, calculadoras e lembretes.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, esperarValor, limparBanco, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
 
 let b;
 const p = () => b.pagina;
@@ -18,30 +18,22 @@ after(async () => b?.navegador.close());
 async function lancar({ valor, categoria, descricao, conta }) {
   await p().goto(`${URL_APP}/lancar`);
   await p().getByLabel('Valor (R$)').fill(valor);
-  if (conta) {
-    await p().getByRole('combobox', { name: 'Conta' }).click();
-    await p().getByRole('option', { name: conta, exact: true }).click();
-  }
+  if (conta) await escolherOpcao(p(), 'Conta', conta);
   if (descricao) await p().getByLabel('Descrição (opcional)').fill(descricao);
-  if (categoria) {
-    await p().getByRole('combobox', { name: 'Categoria' }).click();
-    await p().getByRole('option', { name: categoria, exact: true }).click();
-  }
+  if (categoria) await escolherOpcao(p(), 'Categoria', categoria);
 }
 
 describe('v1.1', () => {
   it('configuração rápida (padrões)', async () => {
     await entrarComo(p(), 'dono@teste.local', '/configuracao');
-    await p().locator('app-passo-perfil').getByRole('button', { name: 'Salvar e continuar' }).click();
-    await p().locator('app-passo-premissas').getByRole('button', { name: 'Salvar e continuar' }).click();
     const contas = p().locator('app-passo-contas');
     await contas.getByLabel('Saldo (R$)').first().fill('2.000,00');
     await preencher(contas, 'Dia do fechamento', '3');
     await preencher(contas, 'Dia do vencimento', '10');
     await contas.getByRole('button', { name: 'Salvar e continuar' }).click();
     await p().locator('app-passo-categorias').getByRole('button', { name: 'Salvar e continuar' }).click();
-    await p().locator('app-passo-patrimonio').getByRole('button', { name: 'Salvar e continuar' }).click();
-    await p().locator('app-passo-metas').getByRole('button', { name: 'Salvar e concluir' }).click();
+    await p().locator('app-passo-perfil').getByRole('button', { name: 'Salvar e continuar' }).click();
+    await p().getByRole('button', { name: 'Concluir agora' }).click();
     await p().waitForURL('**/painel');
     // versão do formato dos dados atualizada no perfil
     const perfil = await esperarValor(async () => (await documentosNoEmulador('config')).find((d) => d.caminho.endsWith('/perfil')), (d) => d?.campos.versaoDados.integerValue === '2', 15000);
@@ -59,8 +51,7 @@ describe('v1.1', () => {
     await p().getByText('Regras salvas.').waitFor();
 
     await lancar({ valor: '25,00', descricao: 'UBER centro' });
-    await esperarValor(() => p().getByRole('combobox', { name: 'Categoria' }).textContent(), (t) => t.includes('Transporte'));
-    assert.match(await p().getByRole('combobox', { name: 'Categoria' }).textContent(), /Transporte/);
+    assert.match(await esperarValor(() => opcaoEscolhida(p(), 'Categoria').catch(() => ''), (t) => t.includes('Transporte')), /Transporte/);
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();
     await p().getByText('Lançado.').waitFor();
 
@@ -69,12 +60,12 @@ describe('v1.1', () => {
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();
     await p().getByText('Lançado.').waitFor();
     await lancar({ valor: '9,00', descricao: 'Padaria Pão Bom' });
-    await esperarValor(() => p().getByRole('combobox', { name: 'Categoria' }).textContent(), (t) => t.includes('Alimentação'));
-    assert.match(await p().getByRole('combobox', { name: 'Categoria' }).textContent(), /Alimentação/);
+    assert.match(await esperarValor(() => opcaoEscolhida(p(), 'Categoria').catch(() => ''), (t) => t.includes('Alimentação')), /Alimentação/);
   });
 
   it('conta fixa: "sem data para acabar" gera o lançamento do mês com ID fixo', async () => {
     await lancar({ valor: '1.500,00', descricao: 'Aluguel', categoria: 'Moradia', conta: 'Conta corrente' });
+    await p().getByRole('button', { name: 'Mais opções' }).click();
     await p().getByText('Repetir todo mês').click();
     await p().getByText('Sem data para acabar (conta fixa)').click();
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();

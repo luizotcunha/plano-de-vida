@@ -50,13 +50,13 @@ describe('Etapa 4 - PWA', () => {
     await semear(uid);
 
     await p().goto(`${URL_PWA}/painel`);
-    await p().getByRole('heading', { name: 'Painel' }).waitFor();
+    await p().getByRole('heading', { name: 'Início' }).waitFor();
     // service worker ativo e controlando a página, com os arquivos em cache
     await p().evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
     await p().reload();
-    await p().getByRole('heading', { name: 'Painel' }).waitFor();
+    await p().getByRole('heading', { name: 'Início' }).waitFor();
     assert.equal(await p().evaluate(() => !!navigator.serviceWorker.controller), true, 'página controlada pelo SW');
     await esperarValor(
       () => p().evaluate(async () => (await caches.keys()).length),
@@ -68,15 +68,14 @@ describe('Etapa 4 - PWA', () => {
     // sem internet: recarrega e o app abre
     await b.contexto.setOffline(true);
     await p().reload();
-    await p().getByRole('heading', { name: 'Painel' }).waitFor({ timeout: 15000 });
+    await p().getByRole('heading', { name: 'Início' }).waitFor({ timeout: 15000 });
     await p().getByRole('status').getByText('Sem internet').waitFor();
     await capturar(p(), 'pwa-offline');
 
     // lança sem internet
     await p().getByRole('link', { name: 'Lançar' }).click();
     await p().getByLabel('Valor (R$)').fill('12,34');
-    await p().getByRole('combobox', { name: 'Categoria' }).click();
-    await p().getByRole('option', { name: 'Alimentação', exact: true }).click();
+    await p().getByRole('listbox', { name: 'Categoria' }).getByRole('option', { name: 'Alimentação', exact: true }).click();
     await p().getByLabel('Descrição (opcional)').fill('Lançado sem internet');
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();
     await p().getByText('Lançado.').waitFor();
