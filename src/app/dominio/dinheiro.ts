@@ -90,3 +90,20 @@ export function dividirProporcional(total: Centavos, pesos: number[]): Centavos[
   partes[partes.length - 1] += diferenca;
   return partes;
 }
+
+/** Lê percentual digitado ("4,5" ou "4.5" ou "-2") em pontos-base (450). */
+export function lerPercentual(texto: string): PontosBase | null {
+  const t = texto.replace('%', '').replace(/\s/g, '').replace(',', '.');
+  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return null;
+  return arredondar(Number(t) * 100);
+}
+
+/** Formata pontos-base como percentual ("4,5"). */
+export function formatarPercentual(pb: PontosBase): string {
+  return (pb / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+}
+
+/** Formata centavos para edição ("1.234,56"), sem "R$". */
+export function formatarDinheiroEdicao(centavos: Centavos): string {
+  return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
