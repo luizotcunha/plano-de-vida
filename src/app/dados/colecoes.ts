@@ -1,5 +1,6 @@
 /** Versão do formato dos dados (seção 5). Aumentar ao mudar o contrato. */
-export const VERSAO_DADOS = 1;
+// 2 = v1.1: lançamento "ajuste", recorrências, regras de categoria e importação.
+export const VERSAO_DADOS = 2;
 
 /** Coleções em usuarios/{uid}/... */
 export const COLECOES = [
@@ -12,6 +13,8 @@ export const COLECOES = [
   'patrimonio',
   'historicoPatrimonio',
   'orcamentos',
+  'regras',
+  'recorrencias',
 ] as const;
 
 export type NomeColecao = (typeof COLECOES)[number];

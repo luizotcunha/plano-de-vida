@@ -90,16 +90,19 @@ service cloud.firestore {
 
     function lancamentoValido(d) {
       return comum(d)
-        && d.tipo in ['entrada', 'saida', 'aporte', 'transferencia']
+        && d.tipo in ['entrada', 'saida', 'aporte', 'transferencia', 'ajuste']
         && dataValida(d.data)
         && d.valor is int
         && idValido(d.contaId)
         && somente(d, ['tipo', 'data', 'valor', 'contaId', 'contaDestinoId', 'categoriaId',
                        'destinoAporte', 'metaId', 'descricao', 'grupoId', 'parcela',
-                       'totalParcelas', 'fatura'])
+                       'totalParcelas', 'fatura', 'recorrenciaId', 'importadoId'])
         && (opcional(d, 'fatura') == null || mesValido(d.fatura))
-        // valor positivo; negativo (estorno) só em compra de cartão (tem fatura)
-        && (d.valor > 0 || (d.valor < 0 && d.tipo == 'saida' && opcional(d, 'fatura') != null))
+        // valor positivo; negativo só em estorno de cartão (tem fatura) ou ajuste
+        && (d.valor > 0
+            || (d.valor < 0 && d.tipo == 'saida' && opcional(d, 'fatura') != null)
+            || (d.valor != 0 && d.tipo == 'ajuste'))
+        && (d.tipo != 'ajuste' || opcional(d, 'fatura') == null)
         && (d.tipo != 'transferencia'
             || (idValido(opcional(d, 'contaDestinoId')) && d.contaDestinoId != d.contaId))
         && (d.tipo != 'aporte'
@@ -109,6 +112,8 @@ service cloud.firestore {
         && idOuNulo(opcional(d, 'metaId'))
         && idOuNulo(opcional(d, 'categoriaId'))
         && idOuNulo(opcional(d, 'grupoId'))
+        && idOuNulo(opcional(d, 'recorrenciaId'))
+        && idOuNulo(opcional(d, 'importadoId'))
         && (opcional(d, 'descricao') == null
             || (d.descricao is string && d.descricao.size() <= 200))
         && (opcional(d, 'parcela') == null || inteiroEntre(d.parcela, 1, 120))
@@ -178,6 +183,32 @@ service cloud.firestore {
         && d.classes is list && d.classes.size() <= 20;
     }
 
+    function regraValida(d) {
+      return comum(d) && somente(d, ['contem', 'categoriaId', 'tipo'])
+        && d.contem is string && d.contem.size() >= 1 && d.contem.size() <= 80
+        && idValido(d.categoriaId)
+        && d.tipo in ['entrada', 'saida'];
+    }
+
+    function recorrenciaValida(d) {
+      return comum(d)
+        && somente(d, ['descricao', 'tipo', 'valor', 'contaId', 'categoriaId', 'destinoAporte',
+                       'metaId', 'dia', 'inicio', 'fim', 'ultimoMesGerado', 'ativa'])
+        && nomeValido(d.descricao)
+        && d.tipo in ['entrada', 'saida', 'aporte']
+        && d.valor is int && d.valor > 0
+        && idValido(d.contaId)
+        && idOuNulo(opcional(d, 'categoriaId'))
+        && idOuNulo(opcional(d, 'metaId'))
+        && (opcional(d, 'destinoAporte') == null || d.destinoAporte in ['reserva', 'meta', 'longoPrazo'])
+        && (d.tipo != 'aporte' || opcional(d, 'destinoAporte') != null)
+        && inteiroEntre(d.dia, 1, 31)
+        && mesValido(d.inicio)
+        && (opcional(d, 'fim') == null || mesValido(d.fim))
+        && (opcional(d, 'ultimoMesGerado') == null || mesValido(d.ultimoMesGerado))
+        && d.ativa is bool;
+    }
+
     function configAppValida(d) {
       return comum(d) && somente(d, ['versaoAndroid', 'observacao'])
         && d.versaoAndroid is string && d.versaoAndroid.size() <= 20
@@ -194,6 +225,8 @@ service cloud.firestore {
         || (colecao == 'patrimonio' && itemPatrimonioValido(d))
         || (colecao == 'historicoPatrimonio' && historicoValido(d, docId))
         || (colecao == 'orcamentos' && orcamentoValido(d, docId))
+        || (colecao == 'regras' && regraValida(d))
+        || (colecao == 'recorrencias' && recorrenciaValida(d))
         || (colecao == 'config' && docId == 'perfil' && perfilValido(d))
         || (colecao == 'config' && docId == 'app' && configAppValida(d));
     }

@@ -27,6 +27,48 @@
 
   <mat-card appearance="outlined">
     <mat-card-header>
+      <mat-card-title>Ferramentas</mat-card-title>
+    </mat-card-header>
+    <mat-card-actions>
+      <a mat-stroked-button routerLink="/previsao"><mat-icon>query_stats</mat-icon> Previsão de saldo</a>
+      <a mat-stroked-button routerLink="/recorrencias"><mat-icon>event_repeat</mat-icon> Contas fixas</a>
+      <a mat-stroked-button routerLink="/regras"><mat-icon>rule</mat-icon> Regras de categoria</a>
+      <a mat-stroked-button routerLink="/importar"><mat-icon>upload_file</mat-icon> Importar extrato</a>
+      <a mat-stroked-button routerLink="/calculadoras"><mat-icon>calculate</mat-icon> Calculadoras</a>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Lembretes de vencimento</mat-card-title>
+      <mat-card-subtitle>Notificação no celular antes do vencimento da fatura</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (lembretes.disponivel) {
+        <mat-slide-toggle [checked]="lembretes.preferencias().ativo" (change)="lembretes.alterar({ ativo: $event.checked })">Ativar lembretes neste celular</mat-slide-toggle>
+        @if (lembretes.preferencias().ativo) {
+          <div style="display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:12px">
+            <mat-form-field subscriptSizing="dynamic" style="width:140px">
+              <mat-label>Dias antes</mat-label>
+              <input matInput type="number" inputmode="numeric" [value]="lembretes.preferencias().diasAntes" (change)="alterarDiasAntes($any($event.target).value)" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic" style="width:140px">
+              <mat-label>Horário</mat-label>
+              <input matInput type="time" [value]="lembretes.preferencias().hora" (change)="lembretes.alterar({ hora: $any($event.target).value || '09:00' })" />
+            </mat-form-field>
+            <mat-slide-toggle [checked]="lembretes.preferencias().incluirContasFixas" (change)="lembretes.alterar({ incluirContasFixas: $event.checked })">Lembrar também das contas fixas</mat-slide-toggle>
+          </div>
+          <p class="muted">{{ lembretes.agendados() }} lembrete(s) agendado(s) para os próximos 2 meses.</p>
+        }
+        @if (lembretes.erro(); as e) { <p class="erro">{{ e }}</p> }
+      } @else {
+        <p class="muted">Disponível no app Android (o navegador não agenda notificações sem servidor).</p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
       <mat-card-title>Cópia e exportação</mat-card-title>
       <mat-card-subtitle>
         @if (dados.perfil()?.ultimaCopia; as d) { Última cópia em {{ d | data }} } @else { Nenhuma cópia baixada ainda }

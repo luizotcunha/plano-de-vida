@@ -81,7 +81,7 @@ export class Extrato {
       travado: compraTravada(l, pagamentos),
       rotulo: this.rotuloTipo(l),
       detalhe: this.detalhe(l),
-      valor: l.tipo === 'entrada' ? l.valor : -l.valor,
+      valor: l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor,
     }));
   });
   private readonly filtroAtivo = computed(() => {
@@ -104,12 +104,15 @@ export class Extrato {
         return 'Aporte';
       case 'transferencia':
         return 'Transferência';
+      case 'ajuste':
+        return 'Ajuste de saldo';
     }
   }
 
   private detalhe(l: Lancamento): string {
     const n = this.nomes();
     if (l.tipo === 'transferencia') return `${n.get(l.contaId) ?? '?'} → ${n.get(l.contaDestinoId ?? '') ?? '?'}`;
+    if (l.tipo === 'ajuste') return `${n.get(l.contaId) ?? '?'} · conferência com o banco`;
     if (l.tipo === 'aporte') {
       const destino = l.destinoAporte === 'meta' ? `Meta: ${n.get(l.metaId ?? '') ?? '?'}` : l.destinoAporte === 'reserva' ? 'Reserva' : 'Longo prazo';
       return `${n.get(l.contaId) ?? '?'} · ${destino}`;

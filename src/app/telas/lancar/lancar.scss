@@ -11,3 +11,4 @@
 .ajuda { color: var(--mat-sys-on-surface-variant); }
 mat-form-field { width: 100%; }
 @media (max-width: 599px) { .tipos { width: 100%; mat-button-toggle { flex: 1; } } }
+.link { background: none; border: 0; padding: 0; color: var(--mat-sys-primary); cursor: pointer; font: inherit; text-decoration: underline; }

@@ -1,6 +1,6 @@
 {
   "name": "plano-de-vida",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -34,6 +34,7 @@
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
     "@fontsource/roboto": "^5.3.1",
     "firebase": "^13.5.1",

@@ -3,7 +3,7 @@ import { ativo, Centavos, ContaCorrente, DataISO, Lancamento, PagamentoFatura } 
 /**
  * Saldo de uma conta (calculado, nunca gravado):
  *   saldo inicial + entradas - saídas - aportes - transferências enviadas
- *   + transferências recebidas - faturas pagas
+ *   + transferências recebidas - faturas pagas + ajustes (com sinal)
  * Considera só movimentos de dataSaldo (inclusive) até hoje (inclusive).
  * O saldo inicial é o saldo no começo do dia dataSaldo.
  */
@@ -24,6 +24,9 @@ export function saldoDaConta(
       case 'saida':
       case 'aporte':
         if (l.contaId === conta.id) saldo -= l.valor;
+        break;
+      case 'ajuste':
+        if (l.contaId === conta.id) saldo += l.valor; // com sinal
         break;
       case 'transferencia':
         if (l.contaId === conta.id) saldo -= l.valor;

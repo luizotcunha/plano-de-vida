@@ -19,7 +19,7 @@ import { Arquivos } from './arquivos';
 import { Relogio } from './relogio';
 
 const FORMATO_REAIS = '#,##0.00';
-const TIPOS: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', aporte: 'Aporte', transferencia: 'Transferência' };
+const TIPOS: Record<string, string> = { entrada: 'Entrada', saida: 'Saída', aporte: 'Aporte', transferencia: 'Transferência', ajuste: 'Ajuste de saldo' };
 
 /** Exportar Excel, baixar cópia (JSON) e ler cópia para restaurar. */
 @Injectable({ providedIn: 'root' })
@@ -65,7 +65,7 @@ export class Exportacao {
         nomes.get(l.contaDestinoId ?? '') ?? '',
         l.fatura ?? '',
         l.totalParcelas ? `${l.parcela}/${l.totalParcelas}` : '',
-        reais(l.tipo === 'entrada' ? l.valor : -l.valor),
+        reais(l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor),
       ]);
 
     const meses = new Set<string>(lancamentos.map((l) => mesDaData(l.data)));

@@ -6,6 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
@@ -15,7 +16,11 @@ import {
   Cartao,
   compraTravada,
   dataValida,
+  descricoesFrequentes,
   DestinoAporte,
+  mesDaData,
+  normalizar,
+  sugerirCategoria,
   faturaPaga,
   faturaSugerida,
   Lancamento,
@@ -50,6 +55,8 @@ interface ModeloLancamento {
   descricao: string;
   repetir: boolean;
   repetirMeses: number;
+  /** Repetir sem data para acabar: cria uma conta fixa (recorrência). */
+  semFim: boolean;
 }
 
 @Component({
@@ -63,6 +70,7 @@ interface ModeloLancamento {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatAutocompleteModule,
     CampoDinheiro,
     MesPipe,
     DinheiroPipe,
@@ -113,7 +121,16 @@ export class Lancar {
         // Dados terminaram de carregar com o formulário já em uso: mantém o
         // que foi digitado e só completa conta e categoria se estiverem vazias.
         const atual = anterior.value;
-        return { ...atual, contaId: atual.contaId || novo.contaId, categoriaId: atual.categoriaId || novo.categoriaId };
+        // Descrição digitada antes de carregar: aplica agora a categoria sugerida.
+        const sugerida =
+          atual.descricao && (atual.tipo === 'entrada' || atual.tipo === 'saida')
+            ? sugerirCategoria(atual.descricao, atual.tipo, this.dados.regras(), this.dados.lancamentos())?.categoriaId
+            : undefined;
+        return {
+          ...atual,
+          contaId: atual.contaId || novo.contaId,
+          categoriaId: atual.categoriaId || sugerida || novo.categoriaId,
+        };
       }),
   });
 
@@ -197,6 +214,58 @@ export class Lancar {
   });
   protected readonly mostrarRepetir = computed(() => !this.editando() && this.modelo().parcelas <= 1);
 
+  /** A categoria foi escolhida pelo usuário (então não troca sozinha). */
+  private categoriaManual = false;
+  /** Categoria sugerida pela descrição (regras e histórico). */
+  protected readonly sugestao = computed(() => {
+    const v = this.modelo();
+    if (v.tipo !== 'entrada' && v.tipo !== 'saida') return null;
+    return sugerirCategoria(v.descricao, v.tipo, this.dados.regras(), this.dados.lancamentos());
+  });
+  private readonly todasDescricoes = computed(() => descricoesFrequentes(this.dados.lancamentos()));
+  /** Descrições já usadas que combinam com o que foi digitado. */
+  protected readonly descricoesSugeridas = computed(() => {
+    const t = normalizar(this.modelo().descricao);
+    if (t.length < 2) return [];
+    return this.todasDescricoes().filter((d) => normalizar(d).includes(t) && normalizar(d) !== t).slice(0, 6);
+  });
+
+  /** Ao digitar a descrição: aplica a categoria sugerida, se o usuário não escolheu outra. */
+  /** Usa o texto do próprio campo (não depende da ordem dos eventos do formulário). */
+  protected aoMudarDescricao(texto: string): void {
+    this.aplicarSugestaoSeLivre(texto);
+  }
+
+  private aplicarSugestaoSeLivre(texto: string): void {
+    if (this.categoriaManual) return;
+    const tipo = this.modelo().tipo;
+    if (tipo !== 'entrada' && tipo !== 'saida') return;
+    const s = sugerirCategoria(texto, tipo, this.dados.regras(), this.dados.lancamentos());
+    if (s && this.categoriasDoTipo().some((c) => c.id === s.categoriaId)) {
+      this.modelo.update((m) => ({ ...m, categoriaId: s.categoriaId }));
+    }
+  }
+
+  protected escolherDescricao(texto: string): void {
+    this.modelo.update((m) => ({ ...m, descricao: texto }));
+    this.aplicarSugestaoSeLivre(texto);
+  }
+
+  protected aoEscolherCategoria(): void {
+    this.categoriaManual = true;
+  }
+
+  protected readonly nomeSugestao = computed(() => {
+    const s = this.sugestao();
+    if (!s || s.categoriaId === this.modelo().categoriaId) return null;
+    return this.dados.nomes().get(s.categoriaId) ?? null;
+  });
+
+  protected aplicarSugestao(): void {
+    const s = this.sugestao();
+    if (s) this.modelo.update((m) => ({ ...m, categoriaId: s.categoriaId }));
+  }
+
   private modeloNovo(tipo: TipoLancamento, base?: ModeloLancamento): ModeloLancamento {
     const u = lerLocal<Ultimos>(`ultimo:${tipo}`) ?? {};
     const contas = this.dados.contasAtivas().filter((c) => tipo === 'saida' || c.tipo === 'conta');
@@ -215,6 +284,7 @@ export class Lancar {
       descricao: base?.descricao ?? '',
       repetir: false,
       repetirMeses: 2,
+      semFim: false,
     };
   }
 
@@ -233,6 +303,7 @@ export class Lancar {
       descricao: l.descricao ?? '',
       repetir: false,
       repetirMeses: 2,
+      semFim: false,
     };
   }
 
@@ -284,6 +355,11 @@ export class Lancar {
       const itens = montarLancamentos(novo, this.dados.contas(), () => this.dados.novoId('lancamentos'), (cartao, data) =>
         faturaSugerida(cartao, data, pagamentos),
       );
+      const v = this.modelo();
+      if (!this.editando() && v.repetir && v.semFim && novo.tipo !== 'transferencia') {
+        this.criarRecorrencia(novo);
+        return;
+      }
       const id = this.id();
       if (id) {
         // Só este lançamento: mantém grupo e parcela originais.
@@ -303,10 +379,40 @@ export class Lancar {
         this.snack.open(msg, 'Ver extrato', { duration: 3000 }).onAction().subscribe(() => void this.router.navigateByUrl('/extrato')),
       );
       // Pronto para o próximo: mantém tipo, conta, categoria e data.
-      this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', estorno: false, parcelas: 1, repetir: false }));
+      this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', estorno: false, parcelas: 1, repetir: false, semFim: false }));
+      this.categoriaManual = false;
       this.f().reset();
     } catch (e) {
       this.erros.set([(e as Error).message]);
     }
+  }
+
+  /** "Repetir sem data para acabar": cria a conta fixa; o lançamento do mês é gerado na hora. */
+  private criarRecorrencia(novo: NovoLancamento): void {
+    const dados: Record<string, unknown> = {
+      descricao: (novo.descricao ?? '').trim() || (this.dados.nomes().get(novo.categoriaId ?? '') ?? 'Conta fixa'),
+      tipo: novo.tipo,
+      valor: novo.valor,
+      contaId: novo.contaId,
+      categoriaId: novo.tipo === 'aporte' ? null : (novo.categoriaId ?? null),
+      destinoAporte: novo.tipo === 'aporte' ? (novo.destinoAporte ?? null) : null,
+      metaId: novo.tipo === 'aporte' && novo.destinoAporte === 'meta' ? (novo.metaId ?? null) : null,
+      dia: Number(novo.data.slice(8, 10)),
+      inicio: mesDaData(novo.data),
+      fim: null,
+      ultimoMesGerado: null,
+      ativa: true,
+    };
+    const { noAparelho } = this.dados.loteSalvoNoAparelho([{ tipo: 'criar', colecao: 'recorrencias', dados }]);
+    gravarLocal(`ultimo:${novo.tipo}`, { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
+    void noAparelho.then(() =>
+      this.snack
+        .open('Conta fixa criada: repete todo mês.', 'Ver contas fixas', { duration: 4000 })
+        .onAction()
+        .subscribe(() => void this.router.navigateByUrl('/recorrencias')),
+    );
+    this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', repetir: false, semFim: false }));
+    this.categoriaManual = false;
+    this.f().reset();
   }
 }

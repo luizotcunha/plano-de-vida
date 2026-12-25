@@ -3,13 +3,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { firstValueFrom } from 'rxjs';
+import { ConferirSaldo, DadosConferencia } from './conferir-saldo';
 import { RouterLink } from '@angular/router';
 import { Exportacao } from '../../core/exportacao';
 import { Android } from '../../core/android';
 import { VERSAO_APP } from '../../versao';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
-import { mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
+import { ContaCorrente, lancamentoDeAjuste, mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
 
@@ -105,6 +109,27 @@ export class Painel {
         if (atual?.valor !== valor) this.dados.definir('historicoPatrimonio', mes, { mes, valor });
       });
     });
+  }
+
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+  protected readonly previsao = this.visao.previsao;
+  protected readonly proximosMeses = computed(() => this.previsao().meses.slice(0, 3));
+
+  /** Conferir o saldo com o banco e criar o ajuste da diferença. */
+  protected async conferir(conta: ContaCorrente, saldoApp: number): Promise<void> {
+    const ref = this.dialog.open<ConferirSaldo, DadosConferencia, number>(ConferirSaldo, {
+      data: { nome: conta.nome, saldoApp },
+      maxWidth: '480px',
+      width: '100%',
+    });
+    const saldoBanco = await firstValueFrom(ref.afterClosed());
+    if (saldoBanco === undefined) return;
+    const ajuste = lancamentoDeAjuste(conta.id, saldoApp, saldoBanco, this.visao.hoje());
+    if (!ajuste) return;
+    const { noAparelho } = this.dados.loteSalvoNoAparelho([{ tipo: 'criar', colecao: 'lancamentos', dados: { ...ajuste } }]);
+    await noAparelho;
+    this.snack.open(`Saldo de ${conta.nome} ajustado.`, undefined, { duration: 3000 });
   }
 
   protected baixarCopia(): void {

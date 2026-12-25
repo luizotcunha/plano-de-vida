@@ -43,7 +43,13 @@
     <mat-card-content>
       <ul class="lista">
         @for (s of visao.saldos(); track s.conta.id) {
-          <li><span>{{ s.conta.nome }}</span><span class="valor" [class.negativo]="s.saldo < 0">{{ s.saldo | dinheiro }}</span></li>
+          <li>
+            <span>{{ s.conta.nome }}</span>
+            <span class="valor" [class.negativo]="s.saldo < 0">
+              {{ s.saldo | dinheiro }}
+              <button mat-button class="conferir" (click)="conferir(s.conta, s.saldo)" [attr.aria-label]="'Conferir saldo de ' + s.conta.nome">Conferir</button>
+            </span>
+          </li>
         }
         <li class="total"><span>Total nas contas</span><span class="valor">{{ visao.totalContas() | dinheiro }}</span></li>
         <li class="total">
@@ -54,6 +60,22 @@
         </li>
       </ul>
     </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Previsão</mat-card-title>
+      <mat-card-subtitle>Seguro para gastar até {{ previsao().seguroParaGastar.ate | data: true }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="seguro" [class.negativo]="previsao().seguroParaGastar.valor < 0">{{ previsao().seguroParaGastar.valor | dinheiro }}</div>
+      <ul class="lista">
+        @for (m of proximosMeses(); track m.mes) {
+          <li><span>Fim de {{ m.mes | mes }}</span><span class="valor" [class.negativo]="m.saldoFim < 0">{{ m.saldoFim | dinheiro }}</span></li>
+        }
+      </ul>
+    </mat-card-content>
+    <mat-card-actions><a mat-button routerLink="/previsao">Ver previsão de 12 meses</a></mat-card-actions>
   </mat-card>
 
   <mat-card appearance="outlined">

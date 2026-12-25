@@ -1,5 +1,6 @@
 add
 backup
+calculate
 chevron_left
 chevron_right
 cloud_done
@@ -13,13 +14,16 @@ delete_forever
 download
 east
 edit
+event_repeat
 grid_on
 lock
 logout
 more_vert
 payments
+query_stats
 receipt_long
 restore_from_trash
+rule
 search
 settings
 sync
@@ -29,4 +33,5 @@ tune
 undo
 update
 upload
+upload_file
 warning

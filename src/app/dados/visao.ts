@@ -1,4 +1,4 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Relogio } from '../core/relogio';
 import {
   Cartao,
@@ -9,6 +9,7 @@ import {
   gastoMedioMensal,
   investimentosAtuais,
   ParametrosProjecao,
+  preverSaldo,
   patrimonioLiquidoHoje,
   reservaAtual,
   resumoDasFaturas,
@@ -131,6 +132,24 @@ export class Visao {
       | undefined;
     return doc?.valores;
   }
+
+  /** Previsão inclui o que falta gastar do orçamento (preferência da tela). */
+  readonly previsaoComOrcamento = signal(true);
+
+  /** Previsão do saldo das contas nos próximos 12 meses. */
+  readonly previsao = computed(() =>
+    preverSaldo({
+      hoje: this.hoje(),
+      meses: 12,
+      saldoAtual: this.totalContas(),
+      contas: this.dados.contas(),
+      lancamentos: this.dados.lancamentos(),
+      pagamentos: this.dados.pagamentosFatura(),
+      recorrencias: this.dados.recorrencias(),
+      categorias: this.dados.categorias(),
+      orcamento: this.previsaoComOrcamento() ? (ano) => this.orcamento(ano) : undefined,
+    }),
+  );
 
   /** Dias desde a última cópia (null se nunca). */
   readonly diasDesdeCopia = computed(() => {

@@ -30,3 +30,5 @@ h3 { font: var(--mat-sys-title-small); margin: 12px 0 4px; }
 .barra { height: 100%; border-radius: 4px; background: var(--mat-sys-primary); }
 .barra.acima { background: var(--mat-sys-error); }
 @media (max-width: 599px) { .barra-col { display: none; } }
+.seguro { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; margin: 8px 0; }
+.conferir { --mat-button-text-container-height: 28px; margin-left: 4px; }

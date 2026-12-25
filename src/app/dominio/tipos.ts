@@ -90,7 +90,8 @@ export interface Categoria extends DocumentoBase {
   ativa: boolean;
 }
 
-export type TipoLancamento = 'entrada' | 'saida' | 'aporte' | 'transferencia';
+/** ajuste = correção do saldo da conta pela conferência com o banco (valor com sinal). */
+export type TipoLancamento = 'entrada' | 'saida' | 'aporte' | 'transferencia' | 'ajuste';
 export type DestinoAporte = 'reserva' | 'meta' | 'longoPrazo';
 
 export interface Lancamento extends DocumentoBase {
@@ -109,6 +110,37 @@ export interface Lancamento extends DocumentoBase {
   totalParcelas?: number | null;
   /** Fatura (AAAA-MM do vencimento), só em compras de cartão. */
   fatura?: MesISO | null;
+  /** Gerado por uma recorrência (conta fixa/assinatura). */
+  recorrenciaId?: string | null;
+  /** Identificador da transação no extrato importado (evita duplicar). */
+  importadoId?: string | null;
+}
+
+/** Regra de categoria automática: descrição contém o texto -> categoria. */
+export interface RegraCategoria extends DocumentoBase {
+  contem: string;
+  categoriaId: string;
+  tipo: 'entrada' | 'saida';
+}
+
+/** Conta fixa ou assinatura: repete todo mês, sem data para acabar (ou até "fim"). */
+export interface Recorrencia extends DocumentoBase {
+  descricao: string;
+  tipo: 'entrada' | 'saida' | 'aporte';
+  valor: Centavos;
+  contaId: string;
+  categoriaId?: string | null;
+  destinoAporte?: DestinoAporte | null;
+  metaId?: string | null;
+  /** Dia do mês (último dia se o mês for menor). */
+  dia: number;
+  /** Primeiro mês. */
+  inicio: MesISO;
+  /** Último mês (inclusive), ou nulo para sem fim. */
+  fim: MesISO | null;
+  /** Último mês já gerado como lançamento. */
+  ultimoMesGerado: MesISO | null;
+  ativa: boolean;
 }
 
 export interface PagamentoFatura extends DocumentoBase {

@@ -1,0 +1,100 @@
+<h1>Calculadoras</h1>
+<mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+  <mat-tab label="Quitar dívidas">
+    <div class="aba">
+      <p class="ajuda">
+        <strong>Avalanche</strong>: paga primeiro a dívida de juros maiores (gasta menos com juros).
+        <strong>Bola de neve</strong>: paga primeiro a menor dívida (quita uma logo e anima a continuar).
+        O valor extra e as parcelas das dívidas já quitadas vão para a próxima da fila.
+      </p>
+      @for (l of fDividas.linhas; track $index; let i = $index) {
+        <div class="linha">
+          <mat-form-field><mat-label>Dívida</mat-label><input matInput [formField]="l.nome" /></mat-form-field>
+          <mat-form-field><mat-label>Saldo devedor (R$)</mat-label><input matInput appDinheiro [formField]="l.saldo" /></mat-form-field>
+          <mat-form-field><mat-label>Juros ao mês (%)</mat-label><input matInput appPercentual [formField]="l.jurosMensal" /></mat-form-field>
+          <mat-form-field><mat-label>Parcela mínima (R$)</mat-label><input matInput appDinheiro [formField]="l.parcelaMinima" /></mat-form-field>
+          <button mat-icon-button type="button" (click)="removerDivida(i)" aria-label="Remover dívida"><mat-icon>delete</mat-icon></button>
+        </div>
+      }
+      <div class="linha">
+        <button mat-stroked-button type="button" (click)="adicionarDivida()"><mat-icon>add</mat-icon> Dívida</button>
+        <mat-form-field><mat-label>Valor extra por mês (R$)</mat-label><input matInput appDinheiro [formField]="fDividas.extra" /></mat-form-field>
+      </div>
+      @if (resultadoDividas(); as r) {
+        <div class="comparacao">
+          @for (x of r.lista; track x.estrategia) {
+            <mat-card appearance="outlined">
+              <mat-card-header><mat-card-title>{{ x.estrategia === 'avalanche' ? 'Avalanche' : 'Bola de neve' }}</mat-card-title></mat-card-header>
+              <mat-card-content>
+                <p>Quita em <strong>{{ tempo(x.meses) }}</strong></p>
+                @if (x.quita) {
+                  <p>Juros pagos: <strong>{{ x.jurosTotal | dinheiro }}</strong> · total pago {{ x.totalPago | dinheiro }}</p>
+                  <ol>@for (o of x.ordem; track o.nome) { <li>{{ o.nome }} — mês {{ o.mes }}</li> }</ol>
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+        @if (r.avalanche.quita && r.bolaDeNeve.quita && r.bolaDeNeve.jurosTotal > r.avalanche.jurosTotal) {
+          <p class="nota">A avalanche economiza {{ r.bolaDeNeve.jurosTotal - r.avalanche.jurosTotal | dinheiro }} em juros.</p>
+        }
+      } @else {
+        <p class="ajuda">Preencha saldo, juros e parcela mínima de pelo menos uma dívida.</p>
+      }
+    </div>
+  </mat-tab>
+
+  <mat-tab label="Financiar ou juntar">
+    <div class="aba">
+      <p class="ajuda">Compara financiar um bem com guardar a mesma parcela todo mês até ter o dinheiro. O preço do bem é considerado fixo (valores de hoje).</p>
+      <div class="linha">
+        <mat-form-field><mat-label>Valor do bem (R$)</mat-label><input matInput appDinheiro [formField]="fFin.valorBem" /></mat-form-field>
+        <mat-form-field><mat-label>Entrada (R$)</mat-label><input matInput appDinheiro [formField]="fFin.entrada" /></mat-form-field>
+        <mat-form-field><mat-label>Juros do financiamento ao mês (%)</mat-label><input matInput appPercentual [formField]="fFin.jurosFinanciamento" /></mat-form-field>
+        <mat-form-field><mat-label>Prazo (meses)</mat-label><input matInput type="number" inputmode="numeric" [formField]="fFin.prazoMeses" /></mat-form-field>
+        <mat-form-field><mat-label>Rendimento da aplicação ao mês (%)</mat-label><input matInput appPercentual [formField]="fFin.rendimentoMensal" /></mat-form-field>
+      </div>
+      @if (resultadoFin(); as r) {
+        <div class="comparacao">
+          <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Financiando</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p>Parcela: <strong>{{ r.parcela | dinheiro }}</strong></p>
+              <p>Total pago: {{ r.totalFinanciado | dinheiro }}</p>
+              <p>Juros: <strong>{{ r.jurosFinanciamento | dinheiro }}</strong></p>
+            </mat-card-content>
+          </mat-card>
+          <mat-card appearance="outlined">
+            <mat-card-header><mat-card-title>Juntando a mesma parcela</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p>Compra em <strong>{{ tempo(r.mesesJuntando) }}</strong></p>
+              <p>Total guardado: {{ r.totalJuntado | dinheiro }}</p>
+              <p>Rendimento ganho: <strong>{{ r.rendimentoJuntando | dinheiro }}</strong></p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    </div>
+  </mat-tab>
+
+  <mat-tab label="Desafio 52 semanas">
+    <div class="aba">
+      <p class="ajuda">Guarde um valor que cresce toda semana. No formato clássico (R$ 5 + R$ 5 por semana), junta R$ 6.890 em um ano.</p>
+      <div class="linha">
+        <mat-form-field><mat-label>Valor da 1ª semana (R$)</mat-label><input matInput appDinheiro [formField]="fDesafio.valorInicial" /></mat-form-field>
+        <mat-form-field><mat-label>Aumento por semana (R$)</mat-label><input matInput appDinheiro [formField]="fDesafio.incremento" /></mat-form-field>
+        <mat-form-field><mat-label>Começa em</mat-label><input matInput type="date" [formField]="fDesafio.inicio" /></mat-form-field>
+        <mat-checkbox [formField]="fDesafio.invertido">Começar pelo maior valor</mat-checkbox>
+      </div>
+      @if (resultadoDesafio(); as r) {
+        <p class="total">Total em 52 semanas: <strong>{{ r.total | dinheiro }}</strong></p>
+        <button mat-flat-button (click)="criarMetaDesafio()">Criar meta com este valor</button>
+        <div class="semanas">
+          @for (s of r.semanas; track s.semana) {
+            <div class="semana"><span>Sem. {{ s.semana }} · {{ s.data | data: true }}</span><strong>{{ s.valor | dinheiro }}</strong><span class="acum">{{ s.acumulado | dinheiro }}</span></div>
+          }
+        </div>
+      }
+    </div>
+  </mat-tab>
+</mat-tab-group>

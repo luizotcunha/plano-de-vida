@@ -12,3 +12,10 @@
 .erro { color: var(--mat-sys-error); }
 h3 { margin: 16px 0 8px; font: var(--mat-sys-title-small); }
 mat-form-field { width: 100%; }
+.resumo { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 16px; }
+.resumo > div { display: flex; flex-direction: column; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container); }
+.resumo strong { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
+.resumo .rotulo { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.resumo .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.sugestoes { list-style: none; padding: 0; margin: 0 0 16px; }
+.sugestoes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
