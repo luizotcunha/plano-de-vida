@@ -26,13 +26,22 @@
       </div>
     }
 
+    @if (carregado() && !configuracaoConcluida() && !naConfiguracao()) {
+      <div class="faixa-config">
+        <span>Configuração inicial não concluída.</span>
+        <a mat-button routerLink="/configuracao">Continuar configuração</a>
+      </div>
+    }
+
     <main class="pagina">
       <router-outlet />
     </main>
 
-    <a mat-fab class="lancar" [class.celular]="celular()" routerLink="/lancar" aria-label="Lançar">
-      <mat-icon>add</mat-icon>
-    </a>
+    @if (!naTelaLancar()) {
+      <a mat-fab class="lancar" [class.celular]="celular()" routerLink="/lancar" aria-label="Lançar">
+        <mat-icon>add</mat-icon>
+      </a>
+    }
 
     @if (celular()) {
       <nav class="inferior" aria-label="Menu">

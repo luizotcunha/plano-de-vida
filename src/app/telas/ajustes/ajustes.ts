@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
@@ -14,7 +14,7 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-ajustes',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
   templateUrl: './ajustes.html',
   styles: `
     .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }

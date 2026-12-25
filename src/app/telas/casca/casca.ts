@@ -6,8 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Dados } from '../../dados/dados';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
 
@@ -42,6 +42,17 @@ export class Casca {
   );
   protected readonly carregado = computed(() => this.dados.carregado());
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
+  protected readonly configuracaoConcluida = this.dados.configuracaoConcluida;
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao'));
+  protected readonly naTelaLancar = computed(() => this.url().startsWith('/lancar'));
 
   protected readonly menu: ItemMenu[] = [
     { rota: '/painel', rotulo: 'Painel', icone: 'dashboard' },

@@ -21,3 +21,4 @@
     &.ativo { color: var(--mat-sys-primary); font-weight: 600; }
   }
 }
+.faixa-config { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); padding: 4px 16px; }
