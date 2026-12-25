@@ -1,5 +1,8 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
+import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,18 +12,25 @@ import { Autenticacao } from '../../core/autenticacao';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { Dados } from '../../dados/dados';
+import { Exportacao } from '../../core/exportacao';
+import { Arquivos } from '../../core/arquivos';
+import { ArquivoCopia } from '../../dominio';
+import { DataPipe } from '../../ui/formatos';
 import { VERSAO_APP } from '../../versao';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-ajustes',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
+  imports: [RouterLink, FormField, MatInputModule, DataPipe, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
   templateUrl: './ajustes.html',
   styles: `
     .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
     mat-card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 16px; }
     .erro { color: var(--mat-sys-error); }
     .muted { color: var(--mat-sys-on-surface-variant); }
+    .restaurar { border: 1px solid var(--mat-sys-error); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+    .restaurar mat-form-field { width: 100%; }
+    input[type='file'] { display: none; }
   `,
 })
 export class Ajustes {
@@ -33,6 +43,68 @@ export class Ajustes {
   protected readonly limiteLeituras = LIMITE_LEITURAS_DIA;
   protected readonly versao = VERSAO_APP;
   protected readonly emulador = environment.usarEmulador;
+  private readonly exportacao = inject(Exportacao);
+  private readonly arquivos = inject(Arquivos);
+  private readonly snack = inject(MatSnackBar);
+  protected readonly ocupado = signal(false);
+  /** Cópia escolhida para restaurar, aguardando a confirmação digitada. */
+  protected readonly copiaEscolhida = signal<{ copia: ArquivoCopia; total: number; nome: string } | null>(null);
+  private readonly confirmacaoModelo = signal({ texto: '' });
+  protected readonly confirmacaoForm = form(this.confirmacaoModelo);
+  protected readonly confirmado = computed(() => this.confirmacaoModelo().texto.trim().toUpperCase() === this.PALAVRA);
+  protected readonly PALAVRA = 'RESTAURAR';
+
+  protected async exportarExcel(): Promise<void> {
+    this.ocupado.set(true);
+    try {
+      await this.exportacao.exportarExcel();
+    } catch (e) {
+      this.snack.open(`Não foi possível exportar: ${(e as Error).message}`, 'OK', { duration: 6000 });
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  protected async baixarCopia(): Promise<void> {
+    await this.exportacao.baixarCopia();
+    this.snack.open('Cópia baixada.', undefined, { duration: 2500 });
+  }
+
+  protected async escolherArquivo(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    input.value = '';
+    if (!arquivo) return;
+    const r = this.exportacao.lerCopia(await this.arquivos.lerTexto(arquivo));
+    if (!r.ok) {
+      this.snack.open(r.motivo, 'OK', { duration: 6000 });
+      return;
+    }
+    this.confirmacaoModelo.set({ texto: '' });
+    this.copiaEscolhida.set({ copia: r.copia, total: r.total, nome: arquivo.name });
+  }
+
+  protected async restaurar(): Promise<void> {
+    const escolhida = this.copiaEscolhida();
+    if (!escolhida || !this.confirmado()) return;
+    if (!this.sinc.online()) {
+      this.snack.open('Restaurar exige internet.', 'OK', { duration: 5000 });
+      return;
+    }
+    this.ocupado.set(true);
+    try {
+      // Antes de apagar, baixa automaticamente uma cópia do estado atual.
+      await this.exportacao.baixarCopia();
+      const n = this.dados.restaurar(escolhida.copia.colecoes);
+      this.copiaEscolhida.set(null);
+      this.snack.open(`Restauração enviada: ${n} registros. Acompanhe o envio no indicador de sincronização.`, 'OK', { duration: 6000 });
+    } catch (e) {
+      this.snack.open(`Não foi possível restaurar: ${(e as Error).message}`, 'OK', { duration: 6000 });
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
   protected readonly registrosTeste = computed(() =>
     this.dados.categorias().filter((c) => c.nome.startsWith('Teste ')),
   );

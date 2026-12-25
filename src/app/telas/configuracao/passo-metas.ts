@@ -22,7 +22,7 @@ interface LinhaMeta {
   template: `
     <form (submit)="salvar(); $event.preventDefault()">
       <p class="ajuda">Objetivos com prazo (viagem, carro, entrada de imóvel...). O valor é em valores de hoje; o app corrige pela inflação.</p>
-      @for (linha of f.linhas; track linha.id().value(); let i = $index) {
+      @for (linha of f.linhas; track $index; let i = $index) {
         <div class="linha">
           <mat-form-field><mat-label>Nome</mat-label><input matInput [formField]="linha.nome" /></mat-form-field>
           <mat-form-field><mat-label>Valor hoje (R$)</mat-label><input matInput appDinheiro [formField]="linha.valorHoje" /></mat-form-field>
@@ -46,7 +46,7 @@ export class PassoMetas {
   readonly salvo = output<void>();
 
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado(),
+    source: this.dados.carregado,
     computation: () => untracked(() => ({
       linhas: this.dados.metas().map(
         (m): LinhaMeta => ({ id: m.id, nome: m.nome, valorHoje: m.valorHoje, guardadoInicial: m.guardadoInicial, prazo: m.prazo }),

@@ -25,7 +25,7 @@ interface LinhaItem {
   template: `
     <form (submit)="salvar(); $event.preventDefault()">
       <p class="ajuda">Reserva de emergência, investimentos, bens e dívidas, com o saldo em uma data. Dívidas com valor positivo.</p>
-      @for (linha of f.linhas; track linha.id().value(); let i = $index) {
+      @for (linha of f.linhas; track $index; let i = $index) {
         <div class="linha">
           <mat-form-field><mat-label>Nome</mat-label><input matInput [formField]="linha.nome" /></mat-form-field>
           <mat-form-field>
@@ -56,7 +56,7 @@ export class PassoPatrimonio {
   readonly salvo = output<void>();
 
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado(),
+    source: this.dados.carregado,
     computation: () => untracked(() => {
       const itens = this.dados.patrimonio();
       const lista: Partial<ItemPatrimonio>[] = itens.length

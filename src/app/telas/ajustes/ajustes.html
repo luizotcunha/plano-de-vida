@@ -20,7 +20,40 @@
     </mat-card-header>
     <mat-card-actions>
       <a mat-stroked-button routerLink="/configuracao"><mat-icon>tune</mat-icon> Editar configuração</a>
+      <a mat-stroked-button routerLink="/orcamento"><mat-icon>table_chart</mat-icon> Orçamento</a>
       <a mat-stroked-button routerLink="/lixeira"><mat-icon>delete</mat-icon> Lixeira</a>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Cópia e exportação</mat-card-title>
+      <mat-card-subtitle>
+        @if (dados.perfil()?.ultimaCopia; as d) { Última cópia em {{ d | data }} } @else { Nenhuma cópia baixada ainda }
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="muted">A cópia (JSON) guarda tudo, inclusive a lixeira, e serve para restaurar. O Excel é só para consultar.</p>
+      @if (copiaEscolhida(); as c) {
+        <div class="restaurar" role="alert">
+          <p><strong>{{ c.nome }}</strong>: {{ c.total }} registros, cópia de {{ c.copia.dataCopia.slice(0, 10) | data }}.</p>
+          <p>Restaurar <strong>apaga todos os dados atuais</strong> e grava os do arquivo. Antes, o app baixa uma cópia do estado atual. Exige internet.</p>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Digite {{ PALAVRA }} para confirmar</mat-label>
+            <input matInput [formField]="confirmacaoForm.texto" autocomplete="off" />
+          </mat-form-field>
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
+            <button mat-flat-button (click)="restaurar()" [disabled]="ocupado() || !confirmado()">Restaurar</button>
+            <button mat-button (click)="copiaEscolhida.set(null)">Cancelar</button>
+          </div>
+        </div>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-stroked-button (click)="baixarCopia()" [disabled]="!dados.carregado()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
+      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.carregado()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
+      <input #arquivo type="file" accept="application/json,.json" (change)="escolherArquivo($event)" aria-label="Arquivo de cópia" />
+      <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado() || !dados.carregado()"><mat-icon>grid_on</mat-icon> Exportar Excel</button>
     </mat-card-actions>
   </mat-card>
 

@@ -1,0 +1,64 @@
+<div class="topo">
+  <h1>Orçamento</h1>
+  <div class="ano">
+    <button mat-icon-button (click)="mudarAno(-1)" aria-label="Ano anterior"><mat-icon>chevron_left</mat-icon></button>
+    <span>{{ ano() }}</span>
+    <button mat-icon-button (click)="mudarAno(1)" aria-label="Próximo ano"><mat-icon>chevron_right</mat-icon></button>
+  </div>
+</div>
+<p class="ajuda">Quanto você prevê por categoria em cada mês. Use <mat-icon inline>east</mat-icon> para repetir o valor de um mês no ano todo.</p>
+
+@if (celular()) {
+  <div class="meses-celular" role="tablist">
+    @for (m of meses; track m; let i = $index) {
+      <button mat-button type="button" role="tab" [class.ativo]="i === mesCelular()" [attr.aria-selected]="i === mesCelular()" (click)="mesCelular.set(i)">{{ m }}</button>
+    }
+  </div>
+}
+
+<div class="rolagem">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th class="cat">Categoria</th>
+        @for (m of meses; track m; let i = $index) {
+          @if (!celular() || i === mesCelular()) { <th class="num">{{ m }}</th> }
+        }
+      </tr>
+    </thead>
+    @for (g of grupos(); track g.tipo) {
+      <tbody>
+        <tr class="grupo"><th [attr.colspan]="celular() ? 2 : 13">{{ g.nome }}</th></tr>
+        @for (i of g.indices; track modelo().linhas[i].categoriaId) {
+          <tr>
+            <td class="cat">{{ modelo().linhas[i].nome }}</td>
+            @for (m of meses; track m; let j = $index) {
+              @if (!celular() || j === mesCelular()) {
+                <td class="campo">
+                  <input class="valor" appDinheiro [formField]="f.linhas[i].valores[j]" [attr.aria-label]="modelo().linhas[i].nome + ' ' + m" />
+                  @if (j === (celular() ? mesCelular() : 0)) {
+                    <button mat-icon-button class="repetir" type="button" (click)="repetir(i, j)" matTooltip="Repetir nos 12 meses" [attr.aria-label]="'Repetir ' + modelo().linhas[i].nome + ' nos 12 meses'"><mat-icon>east</mat-icon></button>
+                  }
+                </td>
+              }
+            }
+          </tr>
+        }
+      </tbody>
+    }
+    <tfoot>
+      @for (t of totais(); track t.nome) {
+        <tr>
+          <th class="cat">{{ t.nome }}</th>
+          @for (m of meses; track m; let j = $index) {
+            @if (!celular() || j === mesCelular()) { <td class="num" [class.negativo]="t.v[j] < 0">{{ t.v[j] | dinheiro }}</td> }
+          }
+        </tr>
+      }
+    </tfoot>
+  </table>
+</div>
+
+<div class="acoes">
+  <button mat-flat-button (click)="salvar()">Salvar orçamento de {{ ano() }}</button>
+</div>

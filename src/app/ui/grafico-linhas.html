@@ -1,0 +1,98 @@
+<figure class="grafico">
+  <figcaption class="cabecalho">
+    <span class="titulo">{{ titulo() }}</span>
+    <span class="legenda">
+      @for (s of series(); track s.nome) {
+        <span class="item"><span class="chave" [class]="'s' + s.cor"></span>{{ s.nome }}</span>
+      }
+      @if (referencia(); as r) {
+        <span class="item"><span class="chave ref"></span>{{ r.nome }}</span>
+      }
+    </span>
+  </figcaption>
+
+  <div class="area" #area>
+    <svg
+      [attr.viewBox]="'0 0 ' + largura() + ' ' + altura"
+      [attr.width]="largura()"
+      [attr.height]="altura"
+      role="img"
+      [attr.aria-label]="titulo() + '. Use as setas para ver os valores de cada idade.'"
+      tabindex="0"
+      (pointermove)="mover($event)"
+      (pointerleave)="indice.set(null)"
+      (keydown)="teclado($event)"
+      (blur)="indice.set(null)"
+    >
+      <!-- grade e eixo Y -->
+      @for (t of ticksY(); track t) {
+        <line class="grade" [attr.x1]="m.esquerda" [attr.x2]="largura() - margemDireita()" [attr.y1]="y(t)" [attr.y2]="y(t)" />
+        <text class="eixo" [attr.x]="m.esquerda - 8" [attr.y]="y(t) + 4" text-anchor="end">{{ compacto(t) }}</text>
+      }
+      <!-- eixo X -->
+      @for (t of ticksX(); track t.i) {
+        <text class="eixo" [attr.x]="x(t.i)" [attr.y]="altura - 10" text-anchor="middle">{{ t.v }}</text>
+      }
+      <!-- idade alvo -->
+      @if (indiceDestaque() >= 0) {
+        <line class="alvo" [attr.x1]="x(indiceDestaque())" [attr.x2]="x(indiceDestaque())" [attr.y1]="m.topo" [attr.y2]="altura - m.base" />
+        <text class="eixo forte" [attr.x]="x(indiceDestaque()) + 4" [attr.y]="m.topo + 10">{{ prefixoX() }}{{ destaqueX() }}</text>
+      }
+      <!-- referência -->
+      @if (referencia(); as r) {
+        <line class="ref" [attr.x1]="m.esquerda" [attr.x2]="largura() - margemDireita()" [attr.y1]="y(r.valor)" [attr.y2]="y(r.valor)" />
+      }
+      <!-- séries -->
+      @for (c of caminhos(); track c.nome) {
+        <path class="linha" [class]="'linha s' + c.cor" [attr.d]="c.d" />
+      }
+      <!-- rótulos diretos no fim das linhas (telas largas) -->
+      @if (margemDireita() > 16) {
+        @for (r of rotulosFim(); track r.nome) {
+          @if (r.y !== r.linhaY) {
+            <line class="guia" [attr.x1]="largura() - margemDireita() + 2" [attr.y1]="r.linhaY" [attr.x2]="largura() - margemDireita() + 10" [attr.y2]="r.y" />
+          }
+          <circle [class]="'ponto s' + r.cor" [attr.cx]="largura() - margemDireita() + 14" [attr.cy]="r.y" r="4" />
+          <text class="rotulo" [attr.x]="largura() - margemDireita() + 22" [attr.y]="r.y + 4">{{ r.nome }}</text>
+        }
+      }
+      <!-- mira -->
+      @if (dica(); as d) {
+        <line class="mira" [attr.x1]="d.x" [attr.x2]="d.x" [attr.y1]="m.topo" [attr.y2]="altura - m.base" />
+        @for (l of d.linhas; track l.nome) {
+          <circle [class]="'marcador s' + l.cor" [attr.cx]="d.x" [attr.cy]="y(l.valor)" r="4" />
+        }
+      }
+    </svg>
+
+    @if (dica(); as d) {
+      <div class="dica" role="status" [style.left.px]="d.x" [class.direita]="d.alinharDireita">
+        <div class="dica-titulo">{{ d.rotulo }}</div>
+        @for (l of d.linhas; track l.nome) {
+          <div class="dica-linha"><span class="chave" [class]="'s' + l.cor"></span><strong>{{ dinheiro(l.valor) }}</strong><span class="nome">{{ l.nome }}</span></div>
+        }
+      </div>
+    }
+  </div>
+
+  <button type="button" class="alternar" (click)="mostrarTabela.set(!mostrarTabela())" [attr.aria-expanded]="mostrarTabela()">
+    {{ mostrarTabela() ? 'Esconder tabela' : 'Ver como tabela' }}
+  </button>
+  @if (mostrarTabela()) {
+    <div class="tabela-rolagem">
+      <table>
+        <thead>
+          <tr><th>{{ prefixoX() ? 'Idade' : '' }}</th>@for (s of series(); track s.nome) { <th class="num">{{ s.nome }}</th> }</tr>
+        </thead>
+        <tbody>
+          @for (v of rotulosX(); track v; let i = $index) {
+            <tr [class.destaque]="v === destaqueX()">
+              <td>{{ v }}</td>
+              @for (s of series(); track s.nome) { <td class="num">{{ dinheiro(s.valores[i]) }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</figure>

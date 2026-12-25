@@ -1,0 +1,151 @@
+<div class="topo">
+  <h1>Painel</h1>
+  <app-seletor-mes [(mes)]="mes" />
+</div>
+
+@if (copiaAtrasada()) {
+  <div class="faixa" role="alert">
+    <mat-icon>backup</mat-icon>
+    <span>{{ visao.diasDesdeCopia() === null ? 'Você ainda não baixou nenhuma cópia dos dados.' : 'Sua última cópia foi há ' + visao.diasDesdeCopia() + ' dias.' }}</span>
+    <button mat-button (click)="baixarCopia()">Baixar cópia agora</button>
+  </div>
+}
+@for (d of visao.diferencasFaturas(); track d.cartaoId + d.fatura) {
+  <div class="faixa erro" role="alert">
+    <mat-icon>warning</mat-icon>
+    <span>Fatura {{ d.fatura | mes }} paga com diferença de {{ d.diferenca | dinheiro }}.</span>
+    <a mat-button routerLink="/cartoes">Resolver</a>
+  </div>
+}
+
+<div class="grade">
+  <mat-card appearance="outlined" class="mes">
+    <mat-card-header><mat-card-title>{{ mes() | mes: true }}</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <div class="numeros">
+        <div><span class="rotulo">Entradas</span><strong>{{ resumo().entradas | dinheiro }}</strong></div>
+        <div><span class="rotulo">Saídas</span><strong>{{ resumo().saidas | dinheiro }}</strong></div>
+        <div><span class="rotulo">Sobra</span><strong [class.negativo]="resumo().sobra < 0">{{ resumo().sobra | dinheiro }}</strong></div>
+        <div><span class="rotulo">Aportes</span><strong>{{ resumo().aportes | dinheiro }}</strong></div>
+      </div>
+      <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou no vencimento, se ainda em aberto).</p>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header><mat-card-title>Contas</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <ul class="lista">
+        @for (s of visao.saldos(); track s.conta.id) {
+          <li><span>{{ s.conta.nome }}</span><span class="valor" [class.negativo]="s.saldo < 0">{{ s.saldo | dinheiro }}</span></li>
+        }
+        <li class="total"><span>Total nas contas</span><span class="valor">{{ visao.totalContas() | dinheiro }}</span></li>
+        <li class="total">
+          <span>Patrimônio líquido</span>
+          <span class="valor">{{ visao.patrimonioLiquido() | dinheiro }}
+            @if (variacaoPatrimonio(); as v) { <small>({{ v > 0 ? '+' : '' }}{{ v | dinheiro }} no mês)</small> }
+          </span>
+        </li>
+      </ul>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header><mat-card-title>Próximas faturas</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <ul class="lista">
+        @for (f of proximasFaturas(); track f.cartao.id + f.fatura) {
+          <li><span>{{ f.cartao.nome }} · vence {{ f.vencimento | data: true }}</span><span class="valor">{{ f.total | dinheiro }}</span></li>
+        } @empty {
+          <li class="vazio">Nenhuma fatura em aberto.</li>
+        }
+      </ul>
+    </mat-card-content>
+    <mat-card-actions><a mat-button routerLink="/cartoes">Ver cartões</a></mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header><mat-card-title>Reserva de emergência</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <div class="progresso-titulo"><strong>{{ visao.reserva() | dinheiro }}</strong><span>de {{ visao.reservaIdeal() | dinheiro }}</span></div>
+      <mat-progress-bar mode="determinate" [value]="reservaPct()" aria-label="Reserva em relação à ideal" />
+      <p class="nota">
+        Ideal = gasto médio de {{ visao.gastoMedio().valor | dinheiro }}
+        ({{ visao.gastoMedio().origem === 'manual' ? 'valor informado, até ter 3 meses de uso' : 'média dos últimos ' + visao.gastoMedio().meses + ' meses' }})
+        × {{ perfil()?.mesesReserva }} meses.
+      </p>
+    </mat-card-content>
+  </mat-card>
+
+  @if (visao.divisaoAporte(); as d) {
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Sugestão do aporte</mat-card-title>
+        <mat-card-subtitle>{{ perfil()?.aporteMensal | dinheiro }} por mês</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <ul class="lista">
+          <li><span>1. Reserva</span><span class="valor">{{ d.reserva | dinheiro }}</span></li>
+          <li><span>2. Metas</span><span class="valor">{{ d.metas | dinheiro }}</span></li>
+          <li><span>3. Longo prazo</span><span class="valor">{{ d.longoPrazo | dinheiro }}</span></li>
+          @if (d.porClasse.length > 1) {
+            @for (c of d.porClasse; track c.nome) {
+              <li class="sub"><span>{{ c.nome }}</span><span class="valor">{{ c.valor | dinheiro }}</span></li>
+            }
+          }
+        </ul>
+        <p class="nota">Hipóteses de exemplo, não recomendação de investimento.</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <mat-card appearance="outlined">
+    <mat-card-header><mat-card-title>Metas</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @for (m of metas(); track m.meta.id) {
+        <div class="meta">
+          <div class="progresso-titulo"><strong>{{ m.meta.nome }}</strong><span>{{ m.guardado | dinheiro }} de {{ m.corrigido | dinheiro }}</span></div>
+          <mat-progress-bar mode="determinate" [value]="m.pct" [attr.aria-label]="'Progresso da meta ' + m.meta.nome" />
+          <p class="nota">Guardar {{ m.porMes | dinheiro }}/mês até {{ m.meta.prazo | data }} ({{ m.meses }} meses; valor corrigido pela inflação base)</p>
+        </div>
+      } @empty {
+        <p class="vazio">Nenhuma meta. <a routerLink="/configuracao">Adicionar</a></p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="largo">
+    <mat-card-header>
+      <mat-card-title>Previsto x realizado</mat-card-title>
+      <mat-card-subtitle>{{ mes() | mes: true }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (!categorias().temOrcamento) {
+        <p class="nota">Sem orçamento para este ano. <a routerLink="/orcamento">Definir orçamento</a></p>
+      }
+      @for (grupo of categorias().grupos; track grupo.nome) {
+        @if (grupo.linhas.length) {
+          <h3>{{ grupo.nome }}</h3>
+          <table class="tabela">
+            <thead><tr><th>Categoria</th><th class="num">Previsto</th><th class="num">Realizado</th><th class="barra-col"></th></tr></thead>
+            <tbody>
+              @for (l of grupo.linhas; track l.nome) {
+                <tr>
+                  <td>{{ l.nome }}</td>
+                  <td class="num">{{ l.previsto | dinheiro }}</td>
+                  <td class="num" [class.acima]="l.tipo === 'saida' && l.previsto > 0 && l.realizado > l.previsto">{{ l.realizado | dinheiro }}</td>
+                  <td class="barra-col">
+                    <div class="trilho"><div class="barra" [class.acima]="l.tipo === 'saida' && l.realizado > l.previsto && l.previsto > 0" [style.width.%]="largura(l.realizado, l.previsto)"></div></div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @empty {
+        <p class="vazio">Nada lançado neste mês.</p>
+      }
+    </mat-card-content>
+    <mat-card-actions><a mat-button routerLink="/orcamento">Editar orçamento</a></mat-card-actions>
+  </mat-card>
+</div>

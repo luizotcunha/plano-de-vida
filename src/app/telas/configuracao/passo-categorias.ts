@@ -22,7 +22,7 @@ interface LinhaCategoria {
   template: `
     <form (submit)="salvar(); $event.preventDefault()">
       <p class="ajuda">Categorias com lançamentos não devem ser apagadas: desmarque "Ativa" para escondê-las. O orçamento por categoria entra na Etapa 3.</p>
-      @for (linha of f.linhas; track linha.id().value(); let i = $index) {
+      @for (linha of f.linhas; track $index; let i = $index) {
         <div class="linha">
           <mat-form-field><mat-label>Nome</mat-label><input matInput [formField]="linha.nome" /></mat-form-field>
           <mat-form-field>
@@ -49,7 +49,7 @@ export class PassoCategorias {
   readonly salvo = output<void>();
 
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado(),
+    source: this.dados.carregado,
     computation: () => untracked(() => {
       // Categorias com ordem 999 são registros de teste (Etapa 1): ficam fora.
       const cats = this.dados.categorias().filter((c) => c.ordem < 999).sort((a, b) => a.ordem - b.ordem);

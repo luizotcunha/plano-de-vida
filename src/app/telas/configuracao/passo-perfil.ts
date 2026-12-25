@@ -50,7 +50,7 @@ export class PassoPerfil {
 
   /** Começa com o perfil salvo (ou o padrão) quando os dados carregam; depois é editado livremente. */
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado() && !!this.dados.perfil(),
+    source: this.dados.perfilPronto,
     computation: () => untracked(() => {
       const base = this.dados.perfil() ?? this.padrao;
       return Object.fromEntries(CAMPOS.map((c) => [c, base[c]])) as Pick<typeof base, (typeof CAMPOS)[number]>;
