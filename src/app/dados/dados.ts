@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   DocumentReference,
+  getDocFromCache,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -230,8 +231,23 @@ export class Dados {
    * offline). Divide em lotes de até 500. Não espera o servidor.
    */
   lote(operacoes: OperacaoLote[]): string[] {
+    return this.gravarLote(operacoes).ids;
+  }
+
+  /**
+   * Como lote(), mas também devolve uma promessa que termina quando as
+   * gravações já estão salvas no aparelho (não espera o servidor). Use
+   * antes de dizer "salvo" ao usuário, para fechar o app logo depois não
+   * perder nada.
+   */
+  loteSalvoNoAparelho(operacoes: OperacaoLote[]): { ids: string[]; noAparelho: Promise<void> } {
+    return this.gravarLote(operacoes);
+  }
+
+  private gravarLote(operacoes: OperacaoLote[]): { ids: string[]; noAparelho: Promise<void> } {
     this.garantirPodeGravar();
     const ids: string[] = [];
+    let ultimaRef: DocumentReference | null = null;
     for (let i = 0; i < operacoes.length; i += MAXIMO_POR_LOTE) {
       const batch = writeBatch(this.fb.db);
       for (const op of operacoes.slice(i, i + MAXIMO_POR_LOTE)) {
@@ -272,8 +288,17 @@ export class Dados {
         }
       }
       this.enviar(batch.commit());
+      ultimaRef = doc(this.colecao(operacoes[Math.min(i + MAXIMO_POR_LOTE, operacoes.length) - 1].colecao).ref, ids[ids.length - 1]);
     }
-    return ids;
+    // O Firestore executa as operações em ordem: esta leitura do cache só
+    // termina depois que as gravações acima foram aplicadas no aparelho.
+    const noAparelho = ultimaRef
+      ? getDocFromCache(ultimaRef).then(
+          () => undefined,
+          () => undefined,
+        )
+      : Promise.resolve();
+    return { ids, noAparelho };
   }
 
   /**
@@ -329,7 +354,7 @@ export class Dados {
   }
 
   /** Grava um documento com ID fixo (ex.: perfil, pagamento de fatura). */
-  definir(colecao: NomeColecao, id: string, dados: Record<string, unknown>): void {
+  definir(colecao: NomeColecao, id: string, dados: Record<string, unknown>): Promise<void> {
     this.garantirPodeGravar();
     const col = this.colecao(colecao);
     const existente = col.obter(id);
@@ -340,7 +365,13 @@ export class Dados {
       excluidoEm: null,
     };
     col.aplicarLocal(id, completo as never);
-    this.enviar(setDoc(doc(col.ref, id), { ...completo, atualizadoEm: serverTimestamp() }));
+    const ref = doc(col.ref, id);
+    this.enviar(setDoc(ref, { ...completo, atualizadoEm: serverTimestamp() }));
+    // Termina quando já está salvo no aparelho (não espera o servidor).
+    return getDocFromCache(ref).then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
   /** Apaga de vez (limpeza da lixeira e restauração). */

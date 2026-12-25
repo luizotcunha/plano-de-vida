@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone "any": quadrado arredondado -->
+  <rect width="512" height="512" rx="112" fill="#1f5fbf"/>
+  <polyline points="112,344 200,264 264,304 384,176" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="384" cy="176" r="30" fill="#7ee0b5"/>
+  <line x1="112" y1="400" x2="400" y2="400" stroke="#ffffff" stroke-opacity="0.45" stroke-width="20" stroke-linecap="round"/>
+</svg>

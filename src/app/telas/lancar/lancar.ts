@@ -293,10 +293,15 @@ export class Lancar {
         void this.router.navigateByUrl('/extrato');
         return;
       }
-      this.dados.lote(itens.map((dados) => ({ tipo: 'criar' as const, colecao: 'lancamentos' as const, dados: { ...dados } })));
+      const { noAparelho } = this.dados.loteSalvoNoAparelho(
+        itens.map((dados) => ({ tipo: 'criar' as const, colecao: 'lancamentos' as const, dados: { ...dados } })),
+      );
       gravarLocal(`ultimo:${novo.tipo}`, { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
       const msg = itens.length > 1 ? `${itens.length} lançamentos criados.` : 'Lançado.';
-      this.snack.open(msg, 'Ver extrato', { duration: 3000 }).onAction().subscribe(() => void this.router.navigateByUrl('/extrato'));
+      // Só confirma depois de salvo no aparelho (milissegundos; não espera a internet).
+      void noAparelho.then(() =>
+        this.snack.open(msg, 'Ver extrato', { duration: 3000 }).onAction().subscribe(() => void this.router.navigateByUrl('/extrato')),
+      );
       // Pronto para o próximo: mantém tipo, conta, categoria e data.
       this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', estorno: false, parcelas: 1, repetir: false }));
       this.f().reset();

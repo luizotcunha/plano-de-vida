@@ -9,6 +9,7 @@ import { Ambiente } from './ambiente';
  */
 export const environment: Ambiente = {
   producao: true,
+  serviceWorker: true,
   usarEmulador: false,
   firebase: {
     apiKey: 'AIzaSyAMfj9-X33_9MpZprXLuxn7QGsC1gjQhLw',
