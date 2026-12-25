@@ -1,0 +1,13 @@
+.formulario { max-width: 760px; }
+.tipos { margin-bottom: 16px; flex-wrap: wrap; }
+.valor { width: 100%; max-width: 320px; input { font-size: 28px; } }
+.grade { display: grid; gap: 0 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.opcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-bottom: 8px; }
+.pequeno { width: 180px; }
+.cheio { width: 100%; }
+.acoes { display: flex; gap: 8px; }
+.erro { color: var(--mat-sys-error); margin: 4px 0; }
+.aviso { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); padding: 8px 12px; border-radius: 8px; }
+.ajuda { color: var(--mat-sys-on-surface-variant); }
+mat-form-field { width: 100%; }
+@media (max-width: 599px) { .tipos { width: 100%; mat-button-toggle { flex: 1; } } }
