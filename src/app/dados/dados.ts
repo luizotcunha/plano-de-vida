@@ -1,3 +1,4 @@
+import { Diretorio } from '../core/diretorio';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom, Observable } from 'rxjs';
@@ -65,6 +66,7 @@ export class Dados {
   private readonly fb = inject(FIREBASE);
   private readonly auth = inject(Autenticacao);
   private readonly sinc = inject(Sincronizacao);
+  private readonly diretorio = inject(Diretorio);
   private readonly leituras = inject(ContadorLeituras);
   private readonly relogio = inject(Relogio);
 
@@ -429,6 +431,7 @@ export class Dados {
 
   private enviar(promessa: Promise<void>): void {
     this.sinc.acompanharPendencias();
+    this.diretorio.registrarAlteracao();
     promessa.catch((e: unknown) => {
       const msg = (e as { code?: string }).code === 'permission-denied'
         ? 'Uma gravação foi recusada pelo servidor (permissão ou formato inválido).'

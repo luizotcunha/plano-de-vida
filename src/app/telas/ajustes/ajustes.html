@@ -6,8 +6,8 @@
       <span class="texto"><strong>{{ auth.usuario()?.email }}</strong><span class="sub">Versão {{ versao }}@if (emulador) { · emulador }</span></span>
       <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
     </div>
-    @if (acesso.ehDono()) {
-      <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Usuários</strong><span class="sub">Liberar o app para outras pessoas (cada uma com os próprios dados)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    @if (diretorio.ehDono()) {
+      <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Quem usa o app</strong><span class="sub">Contas, último acesso e última alteração (só você vê)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
     }
   </section>
 

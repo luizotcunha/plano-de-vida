@@ -2,13 +2,14 @@ rules_version = '2';
 
 // Regras do Plano de Vida (seção 8 do plano).
 // - Nega tudo por padrão.
-// - Libera usuarios/{uid} só para o próprio usuário (dono ou convidado).
+// - Libera usuarios/{uid} só para o próprio usuário.
 // - Valida o formato dos dados gravados.
 //
-// Vários usuários por convite:
-// - o dono (UID abaixo, conta Google do dono) sempre tem acesso e administra os convites;
-// - outra conta Google só entra se o e-mail (verificado) estiver em acesso/{email};
-// - cada usuário lê e grava só usuarios/{seu uid}. Ninguém lê os dados de outro, nem o dono.
+// Vários usuários, cada um isolado:
+// - qualquer conta Google (e-mail verificado) usa o app e lê/grava só usuarios/{seu uid};
+// - ninguém lê os dados financeiros de outro, nem o dono;
+// - diretorio/{uid}: ficha mínima de uso (e-mail, nome, acessos). Cada um grava só a
+//   própria, com o e-mail do login; só o dono (UID abaixo) lista as fichas.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -25,13 +26,8 @@ service cloud.firestore {
         && request.auth.token.get('email', null) is string;
     }
 
-    function convidado() {
-      return emailVerificado()
-        && exists(/databases/$(database)/documents/acesso/$(request.auth.token.email.lower()));
-    }
-
     function autorizado(uid) {
-      return request.auth != null && request.auth.uid == uid && (ehDono(uid) || convidado());
+      return request.auth != null && request.auth.uid == uid && emailVerificado();
     }
 
     // ---------- formatos ----------
@@ -247,19 +243,30 @@ service cloud.firestore {
         || (colecao == 'config' && docId == 'app' && configAppValida(d));
     }
 
-    // ---------- convites ----------
-    // ID = e-mail em minúsculas. Só o dono cria, lista e remove; o convidado lê o próprio.
-    match /acesso/{email} {
-      allow get: if souDono()
-        || (request.auth != null && emailVerificado() && request.auth.token.email.lower() == email);
-      allow list, delete: if souDono();
-      allow create, update: if souDono()
-        && email == email.lower()
-        && email.matches('^[^@/ ]{1,64}@[^@/ ]{1,190}$')
-        && request.resource.data.keys().hasOnly(['nome', 'convidadoEm'])
-        && request.resource.data.convidadoEm == request.time
-        && (request.resource.data.get('nome', null) == null
-            || (request.resource.data.nome is string && request.resource.data.nome.size() <= 80));
+    // ---------- diretório de uso (só o dono lista) ----------
+    // Momento gravado: o do servidor agora ou o mesmo de antes (não dá para inventar data).
+    function momento(d, campo) {
+      return d.get(campo, null) == request.time
+        || (resource != null && d.get(campo, null) == resource.data.get(campo, null));
+    }
+
+    function fichaValida(uid, d) {
+      return d.keys().hasOnly(['email', 'nome', 'plataforma', 'versao', 'primeiroAcesso', 'ultimoAcesso', 'ultimaAlteracao'])
+        && d.email == request.auth.token.email
+        && (d.get('nome', null) == null || (d.nome is string && d.nome.size() <= 80))
+        && d.plataforma in ['web', 'android']
+        && d.versao is string && d.versao.size() <= 20
+        && d.primeiroAcesso is timestamp
+        && (resource == null ? d.primeiroAcesso == request.time : d.primeiroAcesso == resource.data.primeiroAcesso)
+        && d.ultimoAcesso is timestamp && momento(d, 'ultimoAcesso')
+        && (d.get('ultimaAlteracao', null) == null || (d.ultimaAlteracao is timestamp && momento(d, 'ultimaAlteracao')));
+    }
+
+    match /diretorio/{uid} {
+      allow get: if souDono() || autorizado(uid);
+      allow list: if souDono();
+      allow create, update: if autorizado(uid) && fichaValida(uid, request.resource.data);
+      allow delete: if souDono();
     }
 
     // ---------- dados de cada usuário ----------

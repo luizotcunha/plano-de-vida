@@ -1,179 +1,158 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { form, FormField, maxLength, pattern, required, submit } from '@angular/forms/signals';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { collection, deleteDoc, doc, getDocsFromServer, serverTimestamp, setDoc, Timestamp } from 'firebase/firestore';
-import { Arquivos } from '../../core/arquivos';
+import { collection, getDocsFromServer, Timestamp } from 'firebase/firestore';
 import { Autenticacao } from '../../core/autenticacao';
 import { FIREBASE } from '../../core/firebase';
-import { Dialogos } from '../../ui/dialogo';
+import { Relogio } from '../../core/relogio';
 
-interface Convite {
+interface Ficha {
+  uid: string;
   email: string;
   nome: string | null;
-  convidadoEm: Date | null;
+  plataforma: 'web' | 'android';
+  versao: string;
+  primeiroAcesso: Date | null;
+  ultimoAcesso: Date | null;
+  ultimaAlteracao: Date | null;
 }
 
-const SITE = 'https://plano-de-vida-luizin.web.app';
-
-/** Convites: quem pode usar o app (só o dono vê). Precisa de internet. */
+/**
+ * Quem usa o app (só o dono; garantido pelas regras do Firestore).
+ * Mostra só a ficha de uso; os dados financeiros de cada pessoa continuam fechados.
+ */
 @Component({
   selector: 'app-usuarios',
-  imports: [FormField, MatButtonModule, MatIconModule, MatInputModule],
+  imports: [MatButtonModule, MatIconModule],
   template: `
     <p class="ajuda">
-      Cada pessoa liberada entra com a própria conta Google e tem os <strong>próprios dados, separados</strong>.
-      Ninguém vê os dados de outro, nem você. Remover o acesso não apaga os dados da pessoa.
+      Qualquer pessoa com conta Google pode usar o app, cada uma com os próprios dados. Aqui aparecem só as contas e quando
+      usaram; os dados financeiros de cada uma ficam fechados, inclusive para você. As datas são atualizadas no máximo a cada hora
+      (acesso) e a cada 10 minutos (alteração).
     </p>
-
-    <form class="novo" (submit)="adicionar($event)">
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label>E-mail da conta Google</mat-label>
-        <input matInput type="email" inputmode="email" autocomplete="off" [formField]="f.email" />
-        @if (f.email().touched() && f.email().invalid()) { <mat-error>Informe um e-mail válido.</mat-error> }
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label>Nome (opcional)</mat-label>
-        <input matInput [formField]="f.nome" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="salvando()"><mat-icon>person_add</mat-icon> Liberar acesso</button>
-    </form>
-    @if (erro(); as e) { <p class="erro" role="alert">{{ e }}</p> }
-
-    <section class="bloco">
-      <h2>Com acesso</h2>
-      <div class="linha">
-        <mat-icon aria-hidden="true">shield_person</mat-icon>
-        <span class="texto"><strong>{{ auth.usuario()?.email }}</strong><span class="sub">Você (administra os acessos)</span></span>
-      </div>
-      @if (carregando()) {
-        <p class="sub">Carregando…</p>
-      } @else {
-        @for (c of convites(); track c.email) {
-          <div class="linha">
-            <mat-icon aria-hidden="true">person</mat-icon>
-            <span class="texto"><strong>{{ c.nome || c.email }}</strong>@if (c.nome) { <span class="sub">{{ c.email }}</span> }</span>
-            <button mat-icon-button (click)="enviarConvite(c)" [attr.aria-label]="'Enviar convite para ' + c.email"><mat-icon>share</mat-icon></button>
-            <button mat-icon-button (click)="remover(c)" [attr.aria-label]="'Remover acesso de ' + c.email"><mat-icon>person_remove</mat-icon></button>
-          </div>
-        } @empty {
-          <p class="sub">Ninguém além de você ainda.</p>
-        }
+    <div class="topo">
+      @if (!carregando() && !erro()) {
+        <div class="numeros">
+          <div class="numero"><strong>{{ fichas().length }}</strong><span>contas</span></div>
+          <div class="numero"><strong>{{ ativos7() }}</strong><span>ativas nos últimos 7 dias</span></div>
+        </div>
       }
-    </section>
+      <button mat-stroked-button (click)="carregar()" [disabled]="carregando()"><mat-icon>refresh</mat-icon> Atualizar</button>
+    </div>
+    @if (erro(); as e) { <p class="erro" role="alert">{{ e }}</p> }
+    @if (carregando()) {
+      <p class="sub">Carregando…</p>
+    } @else {
+      <ul class="lista" aria-label="Contas">
+        @for (f of fichas(); track f.uid) {
+          <li class="ficha">
+            <span class="avatar" aria-hidden="true">{{ inicial(f) }}</span>
+            <div class="texto">
+              <strong>{{ f.nome || f.email }}@if (f.uid === meuUid()) { <span class="voce">você</span> }</strong>
+              @if (f.nome) { <span class="sub">{{ f.email }}</span> }
+              <span class="sub">
+                <mat-icon class="mini" aria-hidden="true">{{ f.plataforma === 'android' ? 'smartphone' : 'language' }}</mat-icon>
+                {{ f.plataforma === 'android' ? 'App Android' : 'Site' }} · versão {{ f.versao }}@if (f.primeiroAcesso) { · desde {{ data(f.primeiroAcesso) }} }
+              </span>
+            </div>
+            <dl class="datas">
+              <div><dt>Último acesso</dt><dd>{{ relativo(f.ultimoAcesso) }}</dd></div>
+              <div><dt>Última alteração</dt><dd>{{ relativo(f.ultimaAlteracao) }}</dd></div>
+            </dl>
+          </li>
+        } @empty {
+          <li class="sub">Ninguém registrado ainda.</li>
+        }
+      </ul>
+    }
   `,
   styles: `
-    .ajuda { color: var(--mat-sys-on-surface-variant); margin-top: 0; max-width: 720px; }
-    .novo { display: grid; gap: 8px 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: center; margin-bottom: 16px; }
-    .bloco { padding: 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); max-width: 720px; }
-    .bloco h2 { margin: 0 0 8px; font: var(--mat-sys-title-medium); }
-    .linha { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .linha:last-child { border-bottom: 0; }
-    .texto { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-    .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .ajuda { color: var(--mat-sys-on-surface-variant); margin-top: 0; max-width: 760px; }
+    .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .numeros { display: flex; gap: 12px; flex-wrap: wrap; }
+    .numero { display: flex; flex-direction: column; padding: 10px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    .numero strong { font: var(--mat-sys-headline-small); }
+    .numero span, .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 960px; }
+    .ficha { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    .avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); font: var(--mat-sys-title-medium); }
+    .texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+    .voce { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-small); }
+    .mini { font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; }
+    .datas { display: flex; gap: 16px; margin: 0; }
+    .datas div { display: flex; flex-direction: column; }
+    dt { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
+    dd { margin: 0; font: var(--mat-sys-body-medium); white-space: nowrap; }
     .erro { color: var(--mat-sys-error); }
+    @media (max-width: 599px) { .ficha { grid-template-columns: auto 1fr; } .datas { grid-column: 1 / -1; } }
   `,
 })
 export class Usuarios implements OnInit {
   private readonly fb = inject(FIREBASE);
-  protected readonly auth = inject(Autenticacao);
-  private readonly dialogos = inject(Dialogos);
-  private readonly snack = inject(MatSnackBar);
-  private readonly arquivos = inject(Arquivos);
+  private readonly auth = inject(Autenticacao);
+  private readonly relogio = inject(Relogio);
 
-  protected readonly convites = signal<Convite[]>([]);
+  protected readonly fichas = signal<Ficha[]>([]);
   protected readonly carregando = signal(true);
-  protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
-
-  private readonly modelo = signal({ email: '', nome: '' });
-  protected readonly f = form(this.modelo, (s) => {
-    required(s.email);
-    pattern(s.email, /^\s*[^@/\s]{1,64}@[^@/\s]+\.[^@/\s]+\s*$/);
-    maxLength(s.nome, 80);
+  protected readonly meuUid = computed(() => this.auth.usuario()?.uid);
+  protected readonly ativos7 = computed(() => {
+    const limite = this.agora() - 7 * 86400000;
+    return this.fichas().filter((f) => (f.ultimoAcesso?.getTime() ?? 0) >= limite).length;
   });
 
   ngOnInit(): void {
     void this.carregar();
   }
 
-  private async carregar(): Promise<void> {
+  protected async carregar(): Promise<void> {
     this.carregando.set(true);
     try {
-      const r = await getDocsFromServer(collection(this.fb.db, 'acesso'));
-      this.convites.set(
+      const r = await getDocsFromServer(collection(this.fb.db, 'diretorio'));
+      const data = (v: unknown) => (v instanceof Timestamp ? v.toDate() : null);
+      this.fichas.set(
         r.docs
           .map((d) => ({
-            email: d.id,
+            uid: d.id,
+            email: String(d.get('email') ?? ''),
             nome: (d.get('nome') as string | null) ?? null,
-            convidadoEm: (d.get('convidadoEm') as Timestamp | null)?.toDate() ?? null,
+            plataforma: d.get('plataforma') === 'android' ? ('android' as const) : ('web' as const),
+            versao: String(d.get('versao') ?? ''),
+            primeiroAcesso: data(d.get('primeiroAcesso')),
+            ultimoAcesso: data(d.get('ultimoAcesso')),
+            ultimaAlteracao: data(d.get('ultimaAlteracao')),
           }))
-          .sort((a, b) => (a.nome || a.email).localeCompare(b.nome || b.email, 'pt-BR')),
+          .sort((a, b) => (b.ultimoAcesso?.getTime() ?? 0) - (a.ultimoAcesso?.getTime() ?? 0)),
       );
       this.erro.set(null);
     } catch {
-      this.erro.set('Sem internet: a lista de acessos precisa de conexão.');
+      this.erro.set('Sem internet: esta lista precisa de conexão.');
     } finally {
       this.carregando.set(false);
     }
   }
 
-  protected adicionar(ev: Event): void {
-    ev.preventDefault();
-    void submit(this.f, async () => {
-      const email = this.modelo().email.trim().toLowerCase();
-      const nome = this.modelo().nome.trim() || null;
-      if (email === this.auth.usuario()?.email?.toLowerCase()) {
-        this.erro.set('Esse é o seu e-mail; você já tem acesso.');
-        return;
-      }
-      this.salvando.set(true);
-      try {
-        await comPrazo(setDoc(doc(this.fb.db, 'acesso', email), { nome, convidadoEm: serverTimestamp() }));
-        this.modelo.set({ email: '', nome: '' });
-        this.f().reset();
-        await this.carregar();
-        const c = this.convites().find((x) => x.email === email);
-        const ref = this.snack.open(`Acesso liberado para ${email}.`, 'Enviar convite', { duration: 8000 });
-        ref.onAction().subscribe(() => c && void this.enviarConvite(c));
-      } catch {
-        this.erro.set('Não foi possível liberar agora. Confira a internet e tente de novo.');
-      } finally {
-        this.salvando.set(false);
-      }
-    });
+  private agora(): number {
+    return new Date(this.relogio.agoraISO()).getTime();
   }
 
-  protected async remover(c: Convite): Promise<void> {
-    const ok = await this.dialogos.confirmar(
-      'Remover acesso?',
-      `${c.nome || c.email} não vai mais conseguir abrir o app. Os dados dessa pessoa não são apagados; se liberar de novo, ela volta a vê-los.`,
-      'Remover',
-      true,
-    );
-    if (!ok) return;
-    try {
-      await comPrazo(deleteDoc(doc(this.fb.db, 'acesso', c.email)));
-      await this.carregar();
-    } catch {
-      this.erro.set('Não foi possível remover agora. Confira a internet e tente de novo.');
-    }
+  protected inicial(f: Ficha): string {
+    return (f.nome || f.email).trim().charAt(0).toUpperCase() || '?';
   }
 
-  /** Mensagem pronta com os links do site e do app Android. */
-  protected async enviarConvite(c: Convite): Promise<void> {
-    const texto =
-      `Liberei seu acesso ao Plano de Vida, um app de finanças pessoais. ` +
-      `Entre com a conta Google ${c.email}.\n\n` +
-      `Abra ${SITE} (no celular, dá para instalar pelo menu do navegador: "Instalar app" ou "Adicionar à tela inicial").`;
-    const r = await this.arquivos.compartilharTexto('Convite para o Plano de Vida', texto);
-    if (r === 'copiado') this.snack.open('Convite copiado. Cole numa mensagem.', undefined, { duration: 4000 });
+  protected data(d: Date): string {
+    return d.toLocaleDateString('pt-BR');
   }
-}
 
-/** setDoc/deleteDoc só terminam com o servidor; sem internet, desiste em 15 s. */
-function comPrazo<T>(p: Promise<T>): Promise<T> {
-  return Promise.race([p, new Promise<T>((_, rejeitar) => setTimeout(() => rejeitar(new Error('prazo')), 15000))]);
+  protected relativo(d: Date | null): string {
+    if (!d) return '—';
+    const min = Math.max(0, Math.round((this.agora() - d.getTime()) / 60000));
+    if (min < 2) return 'agora';
+    if (min < 60) return `há ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `há ${h} h`;
+    const dias = Math.round(h / 24);
+    if (dias < 30) return dias === 1 ? 'ontem' : `há ${dias} dias`;
+    return d.toLocaleDateString('pt-BR');
+  }
 }
