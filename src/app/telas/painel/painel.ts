@@ -13,7 +13,7 @@ import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
 import { ContaCorrente, lancamentoDeAjuste, mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
-import { DataPipe, MesPipe } from '../../ui/formatos';
+import { DataPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
 import { Valor } from '../../ui/valor';
 import { VERSAO_APP } from '../../versao';
@@ -32,7 +32,7 @@ const CHAVE_ADIADOS = 'avisos-adiados';
 
 @Component({
   selector: 'app-painel',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, MesPipe, SeletorMes, Valor, IconeCategoria],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, SeletorMes, Valor, IconeCategoria],
   templateUrl: './painel.html',
   styleUrl: './painel.scss',
 })
