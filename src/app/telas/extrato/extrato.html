@@ -57,6 +57,15 @@
     @if (faturasDeOutrosMeses()) { <span class="previsto-total">+ {{ faturasDeOutrosMeses() | dinheiro }} em faturas (compras de outros meses)</span> }
     @else if (parcelasDeOutrosMeses()) { <span class="previsto-total">+ {{ parcelasDeOutrosMeses() | dinheiro }} em parcelas de outros meses</span> }
   </div>
+  @if (!temFiltro()) {
+    <div class="total-previsto" role="group" [attr.aria-label]="mesPassado() ? 'Total do mês' : 'Total previsto'">
+      <span class="rotulo">{{ mesPassado() ? 'Total do mês' : 'Total previsto' }}</span>
+      <app-valor [centavos]="totalPrevisto().total" [sinal]="totalPrevisto().total < 0 ? 'alerta' : 'entrada'" />
+      <span class="previsto-total">
+        entra {{ totalPrevisto().entradas | dinheiro }} · sai {{ totalPrevisto().saidas | dinheiro }}@if (totalPrevisto().aportes) { · aportes {{ totalPrevisto().aportes | dinheiro }} }
+      </span>
+    </div>
+  }
 </div>
 
 @if (previstas().length) {
@@ -162,4 +171,4 @@
   </div>
   }
 }
-<p class="nota">Compras no cartão aparecem pela data da compra; as parcelas, também no mês em que são pagas.</p>
+<p class="nota">Compras no cartão aparecem pela data da compra; as parcelas, também no mês em que são pagas. No total do mês, o cartão conta só pela fatura.</p>

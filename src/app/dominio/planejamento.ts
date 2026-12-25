@@ -1,7 +1,8 @@
 import { mesDaDespesa, despesasPorMes } from './despesas';
 import { faturaDaCompra } from './cartao';
-import { mesDaData } from './datas';
+import { mesDaData, somarMeses } from './datas';
 import { patrimonioLiquido } from './patrimonio';
+import { previstasNoMes } from './recorrencias';
 import { saldoDaConta } from './saldo';
 import {
   ativo,
@@ -15,6 +16,7 @@ import {
   Lancamento,
   MesISO,
   PagamentoFatura,
+  Recorrencia,
 } from './tipos';
 
 export interface ResumoMes {
@@ -46,6 +48,37 @@ export function resumoDoMes(
   }
   const saidas = despesasPorMes(contas, lancamentos, pagamentos).get(mes) ?? 0;
   return { mes, entradas, saidas, aportes, sobra: entradas - saidas };
+}
+
+export interface TotalPrevisto extends ResumoMes {
+  /** Entradas - saídas - aportes. */
+  total: Centavos;
+}
+
+/**
+ * Como o mês deve fechar: o resumo do mês somando as recorrentes ainda não
+ * lançadas. O cartão conta pela fatura do mês (com parcelas e assinaturas),
+ * não pela data da compra. Transferências e ajustes de saldo não entram.
+ */
+export function totalPrevistoDoMes(params: {
+  mes: MesISO;
+  hoje: DataISO;
+  contas: readonly Conta[];
+  lancamentos: readonly Lancamento[];
+  pagamentos: readonly PagamentoFatura[];
+  recorrencias: readonly Recorrencia[];
+  /** IDs já criados, inclusive na lixeira (ocorrência pulada não volta). */
+  idsExistentes: ReadonlySet<string>;
+}): TotalPrevisto {
+  const { mes, contas, lancamentos, pagamentos, recorrencias, idsExistentes } = params;
+  const mesAtual = mesDaData(params.hoje);
+  // Assinatura no cartão pode cair na fatura de até 2 meses depois da data dela.
+  const previstas = [-2, -1, 0]
+    .map((n) => somarMeses(mes, n))
+    .filter((m) => m >= mesAtual)
+    .flatMap((m) => previstasNoMes({ recorrencias, mes: m, idsExistentes, contas, pagamentos }));
+  const r = resumoDoMes(mes, contas, [...lancamentos, ...previstas], pagamentos);
+  return { ...r, total: r.sobra - r.aportes };
 }
 
 export interface LinhaCategoria {

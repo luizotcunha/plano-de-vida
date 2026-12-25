@@ -598,3 +598,11 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   sem internet ou com lançamentos ainda não enviados.
 - Extrato: bloco "Faturas do cartão" com o total que vence (ou foi pago)
   no mês. As parcelas do mês já estão dentro das faturas.
+
+======================================================================
+18. VERSÃO 1.12 (25/12/2026)
+======================================================================
+- Extrato: "Total previsto" = entradas - saídas - aportes do mês, com as
+  recorrentes ainda não lançadas. O cartão conta pela fatura do mês, não
+  pela data da compra. Transferências e ajustes não entram. Em meses
+  passados chama-se "Total do mês"; some quando há filtro.
