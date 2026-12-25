@@ -82,6 +82,9 @@ passar senhas ao Claude.
 ======================================================================
 - Angular (versão estável atual), componentes standalone, TypeScript
   estrito, rotas com carregamento sob demanda
+- Formulários com Signal Forms (@angular/forms/signals); estado
+  derivado com computed/linkedSignal; effect só para sincronizar com
+  APIs externas (Firestore)
 - Angular Material, tema claro e escuro, em português (pt-BR)
 - PWA (service worker do Angular) na versão web, para abrir offline
 - Capacitor para o Android; sem service worker dentro do APK
