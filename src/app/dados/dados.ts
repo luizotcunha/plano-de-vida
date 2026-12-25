@@ -45,7 +45,9 @@ export type OperacaoLote =
   | { tipo: 'atualizar'; colecao: NomeColecao; id: string; dados: Record<string, unknown> }
   | { tipo: 'excluir'; colecao: NomeColecao; id: string }
   | { tipo: 'restaurar'; colecao: NomeColecao; id: string }
-  | { tipo: 'apagarDeVez'; colecao: NomeColecao; id: string };
+  | { tipo: 'apagarDeVez'; colecao: NomeColecao; id: string }
+  /** Grava o documento exatamente como veio (restauração de cópia). */
+  | { tipo: 'gravarComoEsta'; colecao: NomeColecao; id: string; dados: Record<string, unknown> };
 
 /**
  * Acesso aos dados do usuário logado (seção 5 e 7).
@@ -76,7 +78,12 @@ export class Dados {
   readonly contasAtivas = computed(() =>
     this.contas()
       .filter((c) => c.ativa)
-      .sort((a, b) => (a.criadoEm ?? '').localeCompare(b.criadoEm ?? '')),
+      .sort(
+        (a, b) =>
+          (a.criadoEm ?? '').localeCompare(b.criadoEm ?? '') ||
+          (a.tipo === b.tipo ? 0 : a.tipo === 'conta' ? -1 : 1) ||
+          a.nome.localeCompare(b.nome),
+      ),
   );
   readonly cartoes = computed(() => this.contasAtivas().filter((c) => c.tipo === 'cartao'));
   readonly categoriasAtivas = computed(() =>
@@ -93,6 +100,8 @@ export class Dados {
     return m;
   });
   readonly configuracaoConcluida = computed(() => this.perfil()?.configuracao?.concluida ?? false);
+  /** true quando os dados carregaram e o perfil existe (só muda quando o valor muda). */
+  readonly perfilPronto = computed(() => this.carregado() && !!this.perfil());
   readonly carregado = computed(() => {
     const c = this.colecoes();
     return !!c && Object.values(c).every((col) => col.carregada());
@@ -201,7 +210,8 @@ export class Dados {
     this.lote([{ tipo: 'excluir', colecao, id }]);
   }
 
-  restaurar(colecao: NomeColecao, id: string): void {
+  /** Tira da lixeira. */
+  restaurarDaLixeira(colecao: NomeColecao, id: string): void {
     this.lote([{ tipo: 'restaurar', colecao, id }]);
   }
 
@@ -243,6 +253,12 @@ export class Dados {
             batch.delete(ref);
             col.aplicarLocal(id, null);
             break;
+          case 'gravarComoEsta': {
+            const { id: _id, atualizadoEm: _a, ...dados } = op.dados;
+            batch.set(ref, { ...dados, atualizadoEm: serverTimestamp() });
+            col.aplicarLocal(id, dados as never);
+            break;
+          }
         }
       }
       this.enviar(batch.commit());
@@ -272,6 +288,33 @@ export class Dados {
     }
     for (const d of col.ativos()) if (!mantidos.has(d.id)) ops.push({ tipo: 'excluir', colecao, id: d.id });
     if (ops.length) this.lote(ops);
+  }
+
+  /** Todos os documentos de todas as coleções (inclusive lixeira), para a cópia. */
+  todasAsColecoes(): Record<NomeColecao, DocumentoComId[]> {
+    return Object.fromEntries(COLECOES.map((c) => [c, this.todos(c)])) as Record<NomeColecao, DocumentoComId[]>;
+  }
+
+  /**
+   * Restaura uma cópia: apaga tudo o que existe e regrava os documentos do
+   * arquivo, em lotes de até 500 (primeiro todas as exclusões, depois as
+   * gravações). Exige internet; quem chama deve baixar uma cópia antes.
+   */
+  restaurar(colecoes: Record<string, Record<string, unknown>[]>): number {
+    if (!this.sinc.online()) throw new Error('Restaurar exige internet.');
+    const apagar: OperacaoLote[] = [];
+    for (const colecao of COLECOES) {
+      for (const d of this.todos(colecao)) apagar.push({ tipo: 'apagarDeVez', colecao, id: d.id });
+    }
+    const gravar: OperacaoLote[] = [];
+    for (const [colecao, docs] of Object.entries(colecoes)) {
+      for (const d of docs) {
+        gravar.push({ tipo: 'gravarComoEsta', colecao: colecao as NomeColecao, id: String(d['id']), dados: d });
+      }
+    }
+    if (apagar.length) this.lote(apagar);
+    if (gravar.length) this.lote(gravar);
+    return gravar.length;
   }
 
   /** Grava um documento com ID fixo (ex.: perfil, pagamento de fatura). */
