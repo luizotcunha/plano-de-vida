@@ -26,7 +26,8 @@ import { environment } from '../../../environments/environment';
     </main>
   `,
   styles: `
-    main { min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    main { min-height: 100dvh; display: grid; place-items: center; box-sizing: border-box;
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
       background: radial-gradient(circle at 20% 10%, var(--mat-sys-primary-container) 0%, transparent 55%), var(--mat-sys-surface); }
     .cartao { width: 100%; max-width: 380px; display: grid; justify-items: center; gap: 12px; text-align: center; padding: 32px 24px; border-radius: 28px; background: var(--mat-sys-surface-container-low); }
     img { border-radius: 20px; box-shadow: var(--mat-sys-level2); }
