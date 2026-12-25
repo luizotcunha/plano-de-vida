@@ -40,7 +40,7 @@ export class Configuracao {
   protected readonly concluida = this.dados.configuracaoConcluida;
   /** Continua de onde parou: quando os dados carregam, abre o próximo passo não salvo. */
   protected readonly passo = linkedSignal({
-    source: () => this.dados.carregado(),
+    source: this.dados.carregado,
     computation: () => untracked(() => (this.concluida() ? 0 : Math.min(this.dados.perfil()?.configuracao?.passo ?? 0, 5))),
   });
   protected readonly celular = toSignal(

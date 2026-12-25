@@ -1,0 +1,25 @@
+.topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ano { display: inline-flex; align-items: center; gap: 4px; font: var(--mat-sys-title-medium); }
+.ajuda { color: var(--mat-sys-on-surface-variant); }
+.meses-celular { display: flex; overflow-x: auto; gap: 4px; margin-bottom: 8px; }
+.meses-celular .ativo { background: var(--mat-sys-secondary-container); }
+.rolagem { overflow-x: auto; }
+.tabela { border-collapse: collapse; width: 100%; }
+.tabela th, .tabela td { padding: 2px 4px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.tabela thead th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+.cat { text-align: left; white-space: nowrap; position: sticky; left: 0; background: var(--mat-sys-surface); padding-right: 12px !important; }
+.grupo th { text-align: left; font: var(--mat-sys-title-small); padding-top: 12px !important; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.campo { position: relative; white-space: nowrap; }
+.valor {
+  width: 84px; box-sizing: border-box; text-align: right; font: inherit; font-variant-numeric: tabular-nums;
+  padding: 6px; border: 1px solid transparent; border-radius: 4px; background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface);
+}
+.valor:focus { outline: 2px solid var(--mat-sys-primary); }
+.valor.ng-invalid, .valor[aria-invalid='true'] { border-color: var(--mat-sys-error); }
+.repetir { --mat-icon-button-state-layer-size: 28px; width: 28px; height: 28px; padding: 2px; vertical-align: middle; }
+.repetir mat-icon { font-size: 18px; width: 18px; height: 18px; }
+tfoot th, tfoot td { font-weight: 600; }
+.negativo { color: var(--mat-sys-error); }
+.acoes { margin-top: 16px; }
+@media (max-width: 839px) { .valor { width: 120px; } }

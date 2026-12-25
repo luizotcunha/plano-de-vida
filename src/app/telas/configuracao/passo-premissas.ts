@@ -53,7 +53,7 @@ export class PassoPremissas {
   ];
 
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado() && !!this.dados.perfil(),
+    source: this.dados.perfilPronto,
     computation: () => untracked(() => {
       const p = this.dados.perfil();
       return {

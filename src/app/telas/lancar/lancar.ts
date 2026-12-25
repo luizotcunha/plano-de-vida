@@ -92,7 +92,7 @@ export class Lancar {
     const pronto = this.dados.carregado();
     if (!id || !pronto) return { pronto };
     return { pronto, lancamento: untracked(() => this.dados.lancamentos().find((l) => l.id === id)) };
-  });
+  }, { equal: (a, b) => a.pronto === b.pronto && a.lancamento?.id === b.lancamento?.id });
   protected readonly original = computed<Lancamento | undefined>(() => {
     const id = this.id();
     return id ? this.dados.lancamentos().find((l) => l.id === id) : undefined;
@@ -105,8 +105,16 @@ export class Lancar {
   /** Modelo do formulário: recomeça só quando muda a origem (novo, editar ou duplicar). */
   protected readonly modelo = linkedSignal<{ pronto: boolean; lancamento?: Lancamento }, ModeloLancamento>({
     source: this.origem,
-    computation: ({ lancamento }) =>
-      untracked(() => (lancamento ? this.modeloDe(lancamento) : this.modeloNovo('saida'))),
+    computation: ({ lancamento }, anterior) =>
+      untracked(() => {
+        if (lancamento) return this.modeloDe(lancamento);
+        const novo = this.modeloNovo(anterior?.value.tipo ?? 'saida');
+        if (!anterior || anterior.source.lancamento) return novo;
+        // Dados terminaram de carregar com o formulário já em uso: mantém o
+        // que foi digitado e só completa conta e categoria se estiverem vazias.
+        const atual = anterior.value;
+        return { ...atual, contaId: atual.contaId || novo.contaId, categoriaId: atual.categoriaId || novo.categoriaId };
+      }),
   });
 
   protected readonly f = form(this.modelo, (s) => {
@@ -198,7 +206,7 @@ export class Lancar {
       valor: base?.valor ?? 0,
       estorno: false,
       data: base?.data ?? this.relogio.hoje(),
-      contaId: contas.some((c) => c.id === u.contaId) ? u.contaId! : (contas[0]?.id ?? ''),
+      contaId: contas.some((c) => c.id === u.contaId) ? u.contaId! : ((contas.find((c) => c.tipo === 'conta') ?? contas[0])?.id ?? ''),
       parcelas: 1,
       contaDestinoId: '',
       categoriaId: cats.some((c) => c.id === u.categoriaId) ? u.categoriaId! : '',

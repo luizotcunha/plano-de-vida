@@ -99,7 +99,7 @@ export class Lixeira {
   });
 
   protected restaurar(i: ItemLixeira): void {
-    this.dados.restaurar(i.colecao, i.id);
+    this.dados.restaurarDaLixeira(i.colecao, i.id);
     this.snack.open('Restaurado.', undefined, { duration: 2000 });
   }
 

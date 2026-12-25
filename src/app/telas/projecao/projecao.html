@@ -1,0 +1,61 @@
+<h1>Projeção</h1>
+<p class="aviso">Os rendimentos, a inflação e a divisão entre classes são hipóteses de exemplo, não recomendação de investimento. Valores em reais de hoje.</p>
+
+@if (!perfil()) {
+  <p>Preencha o perfil na <a routerLink="/configuracao">configuração</a> para ver a projeção.</p>
+} @else {
+  <mat-card appearance="outlined" class="simulacao">
+    <mat-card-header>
+      <mat-card-title>Simulação rápida</mat-card-title>
+      <mat-card-subtitle>Mude as premissas e veja o efeito na hora; nada é gravado até salvar.</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="grade">
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Aporte mensal (R$)</mat-label><input matInput appDinheiro [formField]="f.aporteMensal" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Crescimento anual do aporte (%)</mat-label><input matInput appPercentual [formField]="f.crescimentoAporte" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Idade alvo</mat-label><input matInput type="number" inputmode="numeric" [formField]="f.idadeAlvo" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Renda mensal desejada (R$)</mat-label><input matInput appDinheiro [formField]="f.rendaDesejada" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Taxa de retirada (%)</mat-label><input matInput appPercentual [formField]="f.taxaRetirada" /></mat-form-field>
+      </div>
+      @if (f().invalid()) { <p class="erro">Confira os valores da simulação.</p> }
+    </mat-card-content>
+    @if (alterada()) {
+      <mat-card-actions>
+        <button mat-button (click)="voltarPremissas()">Voltar às premissas salvas</button>
+        <button mat-flat-button (click)="salvarPremissas()" [disabled]="f().invalid()">Salvar como premissas</button>
+      </mat-card-actions>
+    }
+  </mat-card>
+
+  @if (resultado(); as r) {
+    <div class="resumo">
+      <div class="numero">
+        <span class="rotulo">Patrimônio necessário</span>
+        <strong>{{ r.necessario | dinheiro }}</strong>
+        <span class="sub">para {{ sim().rendaDesejada | dinheiro }}/mês com retirada de {{ sim().taxaRetirada | percentual }} ao ano</span>
+      </div>
+      @for (c of r.cenarios; track c.nome) {
+        <div class="numero" [attr.data-cenario]="c.nome">
+          <span class="rotulo"><span class="chave" [class]="'s' + c.cor"></span>{{ c.nome }} aos {{ r.idadeAlvo }}</span>
+          <strong>{{ c.naIdadeAlvo | dinheiro }}</strong>
+          <span class="sub">renda possível {{ c.renda | dinheiro }}/mês · {{ (c.proporcao * 100).toFixed(0) }}% do necessário</span>
+          <span class="sub">inflação {{ c.inflacao | percentual }} · rendimento real {{ percentualReal(c.real) }}</span>
+        </div>
+      }
+    </div>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <app-grafico-linhas
+          titulo="Patrimônio projetado (40 anos)"
+          [rotulosX]="r.rotulos"
+          [series]="r.series"
+          [referencia]="{ nome: 'Patrimônio necessário', valor: r.necessario }"
+          [destaqueX]="r.idadeAlvo"
+          prefixoX="Idade "
+        />
+        <p class="nota">Começa com {{ r.saldoInicial | dinheiro }} (reserva + investimentos − guardado para metas). O aporte de cada ano desconta o que vai para as metas enquanto elas estão em andamento.</p>
+      </mat-card-content>
+    </mat-card>
+  }
+}

@@ -1,0 +1,32 @@
+.topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.faixa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 12px; border-radius: 8px; margin-bottom: 8px; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+.faixa.erro { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+.faixa span { flex: 1; }
+.grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.largo { grid-column: 1 / -1; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.numeros div { display: flex; flex-direction: column; }
+.numeros strong { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
+.rotulo { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.negativo, .acima { color: var(--mat-sys-error); }
+.nota { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.lista { list-style: none; padding: 0; margin: 8px 0 0; }
+.lista li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.lista li.total { font-weight: 600; }
+.lista li.sub { padding-left: 16px; font: var(--mat-sys-body-small); }
+.lista small { font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vazio { color: var(--mat-sys-on-surface-variant); }
+.progresso-titulo { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+.progresso-titulo span { color: var(--mat-sys-on-surface-variant); }
+.meta + .meta { margin-top: 8px; }
+h3 { font: var(--mat-sys-title-small); margin: 12px 0 4px; }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th, .tabela td { padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); text-align: left; }
+.tabela th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barra-col { width: 30%; }
+.trilho { height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
+.barra { height: 100%; border-radius: 4px; background: var(--mat-sys-primary); }
+.barra.acima { background: var(--mat-sys-error); }
+@media (max-width: 599px) { .barra-col { display: none; } }

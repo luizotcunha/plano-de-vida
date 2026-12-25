@@ -32,7 +32,7 @@ interface LinhaConta {
   template: `
     <form (submit)="salvar(); $event.preventDefault()">
       <p class="ajuda">Contas: informe o saldo em uma data (o saldo do começo daquele dia). Cartões: dias de fechamento e vencimento e o valor da fatura que já está em andamento.</p>
-      @for (linha of f.linhas; track linha.id().value(); let i = $index) {
+      @for (linha of f.linhas; track $index; let i = $index) {
         <div class="linha">
           <mat-form-field><mat-label>Nome</mat-label><input matInput [formField]="linha.nome" /></mat-form-field>
           <mat-form-field>
@@ -76,9 +76,12 @@ export class PassoContas {
 
   /** Contas salvas (ou as iniciais) quando os dados carregam; depois é editado livremente. */
   protected readonly modelo = linkedSignal({
-    source: () => this.dados.carregado(),
+    source: this.dados.carregado,
     computation: () => untracked(() => {
-      const contas = [...this.dados.contas()].sort((a, b) => (a.criadoEm ?? '').localeCompare(b.criadoEm ?? ''));
+      const ordem = new Map(this.dados.contasAtivas().map((c, i) => [c.id, i]));
+      const contas = [...this.dados.contas()].sort(
+        (a, b) => (ordem.get(a.id) ?? 999) - (ordem.get(b.id) ?? 999) || (a.criadoEm ?? '').localeCompare(b.criadoEm ?? ''),
+      );
       const lista = contas.length ? contas : CONTAS_INICIAIS;
       return { linhas: lista.map((c) => this.linha(c)) };
     }),

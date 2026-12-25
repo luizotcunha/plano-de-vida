@@ -1,0 +1,94 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { RouterLink } from '@angular/router';
+import { Exportacao } from '../../core/exportacao';
+import { Dados } from '../../dados/dados';
+import { Visao } from '../../dados/visao';
+import { mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
+import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { SeletorMes } from '../../ui/seletor-mes';
+
+@Component({
+  selector: 'app-painel',
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, DinheiroPipe, MesPipe, DataPipe, SeletorMes],
+  templateUrl: './painel.html',
+  styleUrl: './painel.scss',
+})
+export class Painel {
+  private readonly dados = inject(Dados);
+  protected readonly visao = inject(Visao);
+  private readonly exportacao = inject(Exportacao);
+
+  protected readonly mes = signal(mesDaData(this.visao.hoje()));
+  protected readonly perfil = this.dados.perfil;
+  protected readonly configurado = this.dados.configuracaoConcluida;
+
+  protected readonly resumo = computed(() =>
+    resumoDoMes(this.mes(), this.dados.contas(), this.dados.lancamentos(), this.dados.pagamentosFatura()),
+  );
+  protected readonly categorias = computed(() => {
+    const linhas = previstoRealizado(
+      this.mes(),
+      this.dados.categorias(),
+      this.visao.orcamento(Number(this.mes().slice(0, 4))),
+      this.dados.contas(),
+      this.dados.lancamentos(),
+      this.dados.pagamentosFatura(),
+    );
+    return {
+      grupos: [
+        { nome: 'Entradas', linhas: linhas.filter((l) => l.tipo === 'entrada') },
+        { nome: 'Saídas', linhas: linhas.filter((l) => l.tipo === 'saida') },
+      ].filter((g) => g.linhas.length),
+      temOrcamento: linhas.some((l) => l.previsto > 0),
+    };
+  });
+  protected readonly proximasFaturas = computed(() =>
+    this.visao.faturasEmAberto().sort((a, b) => a.vencimento.localeCompare(b.vencimento)).slice(0, 4),
+  );
+  protected readonly reservaPct = computed(() => {
+    const ideal = this.visao.reservaIdeal();
+    return ideal > 0 ? Math.min(100, (this.visao.reserva() / ideal) * 100) : 0;
+  });
+  protected readonly metas = computed(() =>
+    this.visao.metas().map((m) => ({ ...m, pct: m.corrigido > 0 ? Math.min(100, (m.guardado / m.corrigido) * 100) : 0 })),
+  );
+  protected readonly copiaAtrasada = computed(() => {
+    const dias = this.visao.diasDesdeCopia();
+    return this.configurado() && (dias === null || dias > 30);
+  });
+  protected readonly variacaoPatrimonio = computed(() => {
+    const anterior = this.dados
+      .todos('historicoPatrimonio')
+      .find((h) => h.id === somarMeses(mesDaData(this.visao.hoje()), -1)) as { valor?: number } | undefined;
+    return anterior?.valor === undefined ? null : this.visao.patrimonioLiquido() - anterior.valor;
+  });
+
+  constructor() {
+    // Histórico mensal do patrimônio líquido: grava o valor do mês atual
+    // (uma vez por visita ao painel, só se mudou).
+    let gravou = false;
+    effect(() => {
+      if (gravou || !this.dados.carregado() || !this.configurado() || this.dados.versaoMaisNova()) return;
+      const valor = this.visao.patrimonioLiquido();
+      untracked(() => {
+        const mes = mesDaData(this.visao.hoje());
+        const atual = this.dados.todos('historicoPatrimonio').find((h) => h.id === mes) as { valor?: number } | undefined;
+        gravou = true;
+        if (atual?.valor !== valor) this.dados.definir('historicoPatrimonio', mes, { mes, valor });
+      });
+    });
+  }
+
+  protected baixarCopia(): void {
+    void this.exportacao.baixarCopia();
+  }
+
+  protected largura(realizado: number, previsto: number): number {
+    if (previsto <= 0) return realizado > 0 ? 100 : 0;
+    return Math.min(100, (realizado / previsto) * 100);
+  }
+}
