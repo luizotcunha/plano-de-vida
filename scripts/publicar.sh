@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSAO=$(node -p "require('./package.json').version")
 NOTAS="${1:-Versão $VERSAO}"
-grep -q "'$VERSAO'" src/app/versao.ts || { echo "src/app/versao.ts não está em $VERSAO"; exit 1; }
+node scripts/versao.mjs --conferir
 [ "$(git branch --show-current)" = main ] || { echo "Publique a partir do main"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Há mudanças sem commit"; exit 1; }
 [ -f android/keystore.properties ] || { echo "Falta android/keystore.properties (assinatura)"; exit 1; }

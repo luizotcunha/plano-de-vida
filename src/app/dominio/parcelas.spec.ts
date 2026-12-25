@@ -1,5 +1,5 @@
 import { limiteDisponivel, parcelamentosEmAndamento } from './cartao';
-import { parcelasDoMes } from './despesas';
+import { faturasDoMes, parcelasDoMes } from './despesas';
 import { montarLancamentos, planoDeParcelas, validarNovoLancamento } from './operacoes';
 import { Cartao, ContaCorrente, Lancamento, PagamentoFatura } from './tipos';
 
@@ -88,5 +88,16 @@ describe('parcelas do mês', () => {
     expect(parcelasDoMes('2027-01', contas, lancs, pag).map((p) => [p.l.id, p.paga, p.data])).toEqual([
       ['p1', false, '2027-01-10'], ['maior', true, '2027-01-30'], ['p2', true, '2027-01-30'],
     ].sort((a, b) => String(a[2]).localeCompare(String(b[2]))));
+  });
+
+  it('faturas do mês: total no vencimento ou no pagamento, separando compras do próprio mês', () => {
+    const mais = [...lancs, l({ id: 'fev', data: '2027-02-01', valor: 50, fatura: '2027-02' })];
+    const hoje = '2026-12-20';
+    // 100 (p2) + 900 + 100 (à vista) + 50 comprado em fevereiro
+    expect(faturasDoMes('2027-02', contas, mais, [], hoje)).toMatchObject([{ fatura: '2027-02', situacao: 'aberta', data: '2027-02-10', valor: 1150, deOutrosMeses: 1100 }]);
+    expect(faturasDoMes('2026-12', contas, mais, [], hoje)).toEqual([]);
+    const pag = [{ id: 'c1_2027-02', cartaoId: 'c1', fatura: '2027-02', contaId: 'cc', data: '2027-01-30', valor: 1150, criadoEm: '', excluidoEm: null }] as PagamentoFatura[];
+    expect(faturasDoMes('2027-02', contas, mais, pag, hoje)).toEqual([]);
+    expect(faturasDoMes('2027-01', contas, mais, pag, hoje).map((f) => [f.fatura, f.situacao, f.valor])).toEqual([['2027-01', 'aberta', 100], ['2027-02', 'paga', 1150]]);
   });
 });

@@ -1,4 +1,4 @@
-import { pagamentoDaFatura, vencimentoDaFatura } from './cartao';
+import { comprasDaFatura, pagamentoDaFatura, resumoDasFaturas, SituacaoFatura, vencimentoDaFatura } from './cartao';
 import { diferencaMeses, mesDaData, somarMeses } from './datas';
 import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura } from './tipos';
 
@@ -51,6 +51,42 @@ export function parcelasDoMes(
     lista.push({ l, paga: !!pagamento, data: pagamento?.data ?? vencimentoDaFatura(l.fatura, cartao.diaVencimento) });
   }
   return lista.sort((a, b) => a.data.localeCompare(b.data) || b.l.valor - a.l.valor);
+}
+
+export interface FaturaDoMes {
+  cartao: Cartao;
+  fatura: MesISO;
+  situacao: SituacaoFatura;
+  /** Data do pagamento ou, em aberto, do vencimento. */
+  data: DataISO;
+  valor: Centavos;
+  /** Parte do valor que não é de compras feitas neste mesmo mês. */
+  deOutrosMeses: Centavos;
+}
+
+/** Faturas dos cartões que saem do bolso no mês: em aberto que vencem nele ou pagas nele. */
+export function faturasDoMes(
+  mes: MesISO,
+  contas: readonly Conta[],
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+  hoje: DataISO,
+): FaturaDoMes[] {
+  return contas
+    .filter((c): c is Cartao => c.tipo === 'cartao' && ativo(c))
+    .flatMap((cartao) =>
+      resumoDasFaturas(cartao, lancamentos, pagamentos, hoje)
+        .filter((f) => f.mesDaDespesa === mes)
+        .map((f) => {
+          const valor = f.pagamento?.valor ?? f.total;
+          const doMes = comprasDaFatura(cartao.id, f.fatura, lancamentos)
+            .filter((l) => mesDaData(l.data) === mes)
+            .reduce((s, l) => s + l.valor, 0);
+          return { cartao, fatura: f.fatura, situacao: f.situacao, data: f.pagamento?.data ?? f.vencimento, valor, deOutrosMeses: valor - doMes };
+        }),
+    )
+    .filter((f) => f.valor !== 0)
+    .sort((a, b) => a.data.localeCompare(b.data));
 }
 
 /** Mês em que a fatura inicial de um cartão conta como despesa. */

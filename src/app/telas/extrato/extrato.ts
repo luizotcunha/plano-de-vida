@@ -16,13 +16,14 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Relogio } from '../../core/relogio';
 import { Dados } from '../../dados/dados';
 import {
   compraTravada,
   esteEProximos,
+  faturasDoMes,
   filtrarExtrato,
   Lancamento,
   DadosOcorrencia,
@@ -50,6 +51,7 @@ interface LinhaExtrato {
 @Component({
   selector: 'app-extrato',
   imports: [
+    RouterLink,
     FormField,
     IconeCategoria,
     Valor,
@@ -98,6 +100,19 @@ export class Extrato {
   protected readonly linhas = computed<LinhaExtrato[]>(() => {
     return this.lista().map((l) => this.linha(l));
   });
+
+  /** Faturas do mês. Somem com filtro de categoria ou de outro tipo (a fatura mistura categorias). */
+  protected readonly faturas = computed(() => {
+    const f = this.filtroAtivo();
+    if (f.categoriaId || (f.tipo && f.tipo !== 'saida')) return [];
+    const busca = f.busca.trim().toLowerCase();
+    return faturasDoMes(this.mes(), this.dados.contas(), this.dados.lancamentos(), this.dados.pagamentosFatura(), this.relogio.hoje())
+      .filter((x) => !f.contaId || x.cartao.id === f.contaId)
+      .filter((x) => !busca || `fatura ${x.cartao.nome}`.toLowerCase().includes(busca));
+  });
+  protected readonly totalFaturas = computed(() => this.faturas().reduce((s, f) => s + f.valor, 0));
+  /** O que as faturas somam além das compras deste mês, que já estão no total de saídas. */
+  protected readonly faturasDeOutrosMeses = computed(() => this.faturas().reduce((s, f) => s + f.deOutrosMeses, 0));
 
   /** Parcelas do cartão que caem na fatura do mês escolhido, com os mesmos filtros. */
   protected readonly parcelas = computed(() => {

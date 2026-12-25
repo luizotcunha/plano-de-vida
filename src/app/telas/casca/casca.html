@@ -19,6 +19,7 @@
       <div class="rodape">
         <a class="item" routerLink="/ajustes" routerLinkActive="ativo"><mat-icon aria-hidden="true">settings</mat-icon><span>Ajustes</span></a>
         <app-indicador-sincronizacao />
+        <app-semaforo-versao />
       </div>
     </mat-sidenav>
   }
@@ -27,6 +28,7 @@
     <header class="barra">
       <h1 class="titulo">{{ titulo() }}</h1>
       @if (celular()) {
+        <app-semaforo-versao />
         <app-indicador-sincronizacao [compacto]="true" />
         <a mat-icon-button routerLink="/ajustes" aria-label="Ajustes"><mat-icon>settings</mat-icon></a>
       }

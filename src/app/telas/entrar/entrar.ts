@@ -4,11 +4,12 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
+import { SemaforoVersao } from '../../ui/semaforo-versao';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-entrar',
-  imports: [MatButtonModule, MatProgressSpinnerModule, FaixaAtualizacao],
+  imports: [MatButtonModule, MatProgressSpinnerModule, FaixaAtualizacao, SemaforoVersao],
   template: `
     <main>
       <div class="cartao">
@@ -24,6 +25,7 @@ import { environment } from '../../../environments/environment';
           <p class="aviso">Modo de desenvolvimento (emulador). Use o e-mail <strong>dono&#64;teste.local</strong> na janela de login de teste.</p>
         }
         @if (auth.erro(); as erro) { <p class="erro" role="alert">{{ erro }}</p> }
+        <app-semaforo-versao />
       </div>
     </main>
   `,

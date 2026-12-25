@@ -11,6 +11,7 @@ import { Diretorio } from '../../core/diretorio';
 import { Dados } from '../../dados/dados';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
+import { SemaforoVersao } from '../../ui/semaforo-versao';
 
 interface ItemMenu {
   rota: string;
@@ -24,7 +25,7 @@ export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', 
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
   selector: 'app-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao, SemaforoVersao],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })

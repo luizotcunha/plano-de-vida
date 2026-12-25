@@ -15,3 +15,12 @@ export function gravarLocal(chave: string, valor: unknown): void {
     // sem armazenamento local: o app continua funcionando, só sem lembrar.
   }
 }
+
+/** Apaga as chaves que começam com o prefixo. */
+export function apagarLocais(prefixo: string): void {
+  try {
+    for (const chave of Object.keys(localStorage)) if (chave.startsWith(prefixo)) localStorage.removeItem(chave);
+  } catch {
+    // sem armazenamento local: nada a apagar.
+  }
+}

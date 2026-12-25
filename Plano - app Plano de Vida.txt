@@ -502,7 +502,7 @@ ETAPA 6 - COMEÇAR A USAR
   baixar a primeira cópia (Ajustes > Baixar cópia).
 
 COMO ATUALIZAR O APP DEPOIS
-  1. Subir a versão em package.json e src/app/versao.ts (ex.: 1.9.1)
+  1. Subir a versão: npm run versao 1.11.1
   2. npm run verificar; commit no main
   3. Web: npm run build && npx firebase deploy --only hosting --project producao
   4. Android e GitHub: npm run publicar "novidades"
@@ -587,3 +587,14 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   pagas no mês (vencimento da fatura em aberto ou data do pagamento).
   As de compras de outros meses aparecem à parte no total de saídas;
   as de compras do próprio mês já estão nele (não somam duas vezes).
+
+======================================================================
+17. VERSÃO 1.11 (25/12/2026)
+======================================================================
+- Semáforo com a versão (menu lateral, topo no celular e login): verde =
+  mais recente, amarelo = não conferida, vermelho = há versão nova.
+- O site também avisa quando há versão nova (compara com /versao.json).
+- Ajustes > "Atualizar cache geral": baixa de novo o app e os dados. Recusa
+  sem internet ou com lançamentos ainda não enviados.
+- Extrato: bloco "Faturas do cartão" com o total que vence (ou foi pago)
+  no mês. As parcelas do mês já estão dentro das faturas.
