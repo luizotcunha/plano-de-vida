@@ -5,6 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { Exportacao } from '../../core/exportacao';
+import { Android } from '../../core/android';
+import { VERSAO_APP } from '../../versao';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
 import { mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
@@ -56,6 +58,16 @@ export class Painel {
   protected readonly metas = computed(() =>
     this.visao.metas().map((m) => ({ ...m, pct: m.corrigido > 0 ? Math.min(100, (m.guardado / m.corrigido) * 100) : 0 })),
   );
+  private readonly android = inject(Android);
+  /** Versão mais nova do APK já instalada em algum aparelho (config/app). */
+  private readonly versaoAndroidConhecida = computed(
+    () => (this.dados.config().find((d) => d.id === 'app') as { versaoAndroid?: string } | undefined)?.versaoAndroid ?? null,
+  );
+  protected readonly apkDesatualizado = computed(() => {
+    const conhecida = this.versaoAndroidConhecida();
+    return this.android.nativo && !!conhecida && compararVersao(conhecida, VERSAO_APP) > 0 ? conhecida : null;
+  });
+
   protected readonly copiaAtrasada = computed(() => {
     const dias = this.visao.diasDesdeCopia();
     return this.configurado() && (dias === null || dias > 30);
@@ -68,6 +80,18 @@ export class Painel {
   });
 
   constructor() {
+    // APK: registra esta versão como a mais nova conhecida (aviso nos outros aparelhos).
+    let registrouVersao = false;
+    effect(() => {
+      if (registrouVersao || !this.android.nativo || !this.dados.carregado() || this.dados.versaoMaisNova()) return;
+      const conhecida = this.versaoAndroidConhecida();
+      untracked(() => {
+        registrouVersao = true;
+        if (!conhecida || compararVersao(VERSAO_APP, conhecida) > 0) {
+          void this.dados.definir('config', 'app', { versaoAndroid: VERSAO_APP });
+        }
+      });
+    });
     // Histórico mensal do patrimônio líquido: grava o valor do mês atual
     // (uma vez por visita ao painel, só se mudou).
     let gravou = false;
@@ -91,4 +115,15 @@ export class Painel {
     if (previsto <= 0) return realizado > 0 ? 100 : 0;
     return Math.min(100, (realizado / previsto) * 100);
   }
+}
+
+/** Compara versões "1.2.3": positivo se a > b. */
+function compararVersao(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
 }

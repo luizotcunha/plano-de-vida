@@ -27,5 +27,6 @@ table_chart
 trending_up
 tune
 undo
+update
 upload
 warning

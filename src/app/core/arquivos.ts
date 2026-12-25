@@ -1,13 +1,17 @@
 import { Injectable } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 /**
- * Salvar arquivos no aparelho. Na web, baixa pelo navegador.
- * No Android (Etapa 5) será trocado por Filesystem + Share do Capacitor.
+ * Salvar arquivos no aparelho. Na web, baixa pelo navegador. No Android,
+ * grava no cache do app e abre o "Compartilhar" (salvar no Drive, enviar...).
  */
 @Injectable({ providedIn: 'root' })
 export class Arquivos {
   async salvar(nome: string, conteudo: Blob | string, tipo = 'application/octet-stream'): Promise<void> {
     const blob = typeof conteudo === 'string' ? new Blob([conteudo], { type: tipo }) : conteudo;
+    if (Capacitor.isNativePlatform()) return this.salvarNativo(nome, blob);
     const url = URL.createObjectURL(blob);
     try {
       const a = document.createElement('a');
@@ -22,8 +26,26 @@ export class Arquivos {
     }
   }
 
+  private async salvarNativo(nome: string, blob: Blob): Promise<void> {
+    const dados = await paraBase64(blob);
+    const arquivo = await Filesystem.writeFile({ path: nome, data: dados, directory: Directory.Cache });
+    await Share.share({ title: nome, files: [arquivo.uri] }).catch((e: unknown) => {
+      // Fechar a janela de compartilhar não é erro.
+      if (!/cancel/i.test(String((e as { message?: string }).message ?? e))) throw e;
+    });
+  }
+
   /** Lê um arquivo escolhido pelo usuário como texto. */
   lerTexto(arquivo: File): Promise<string> {
     return arquivo.text();
   }
+}
+
+function paraBase64(blob: Blob): Promise<string> {
+  return new Promise((resolver, rejeitar) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolver(String(leitor.result).split(',')[1] ?? '');
+    leitor.onerror = () => rejeitar(leitor.error);
+    leitor.readAsDataURL(blob);
+  });
 }

@@ -465,6 +465,15 @@ ETAPA 5 - ANDROID
     config/app.versaoAndroid.
   Pronto quando: em modo avião, dá para fechar, abrir e lançar; ao voltar
   a internet, o lançamento aparece no computador.
+  Feito em 25/12/2026 (falta só o teste no celular real):
+  - Pacote br.com.planodevida.app; APK: npm run android
+    -> dist/apk/plano-de-vida-<versão>-release.apk
+  - Keystore de produção e senha: ~/plano-de-vida-chaves/ (fora do
+    projeto e do Git). android/keystore.properties aponta para ela.
+  - SHA-1/SHA-256 das chaves de teste e de produção cadastrados no
+    Firebase; android/app/google-services.json versionado (não é segredo).
+  - Testado no emulador do Android: abre, chega ao login, aciona o
+    login nativo do Google, botão voltar minimiza.
 
 ETAPA 6 - COMEÇAR A USAR
   Apagar os dados de teste, preencher a configuração real e baixar a

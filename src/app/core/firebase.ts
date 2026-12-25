@@ -1,6 +1,7 @@
 import { InjectionToken } from '@angular/core';
 import { FirebaseApp, initializeApp } from 'firebase/app';
-import { Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { Auth, connectAuthEmulator, getAuth, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
 import {
   CACHE_SIZE_UNLIMITED,
   connectFirestoreEmulator,
@@ -26,7 +27,10 @@ export function iniciarFirebase(): Firebase {
       cacheSizeBytes: CACHE_SIZE_UNLIMITED,
     }),
   });
-  const auth = getAuth(app);
+  // No APK, o login é nativo (plugin) e a janela/redirect da web não é usada.
+  const auth = Capacitor.isNativePlatform()
+    ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+    : getAuth(app);
   if (environment.usarEmulador) {
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });

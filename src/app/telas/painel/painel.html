@@ -10,6 +10,12 @@
     <button mat-button (click)="baixarCopia()">Baixar cópia agora</button>
   </div>
 }
+@if (apkDesatualizado(); as v) {
+  <div class="faixa" role="alert">
+    <mat-icon>update</mat-icon>
+    <span>Há uma versão nova do app Android ({{ v }}). Instale o APK novo.</span>
+  </div>
+}
 @for (d of visao.diferencasFaturas(); track d.cartaoId + d.fatura) {
   <div class="faixa erro" role="alert">
     <mat-icon>warning</mat-icon>
