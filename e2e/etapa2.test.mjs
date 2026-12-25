@@ -116,8 +116,10 @@ describe('Etapa 2', () => {
     await p().getByRole('link', { name: 'Extrato', exact: true }).click();
     await p().getByRole('heading', { name: 'Extrato' }).waitFor();
     await p().getByText('Mercado parcelado').first().waitFor();
-    assert.equal(await p().locator('.lancamento').count(), 4);
-    assert.equal(await p().locator('.lancamento .cadeado').count(), 1);
+    assert.equal(await p().locator('.dia .lancamento').count(), 4);
+    assert.equal(await p().locator('.dia .lancamento .cadeado').count(), 1);
+    // a parcela paga neste mês também aparece no bloco de parcelas
+    assert.equal(await p().getByRole('region', { name: 'Parcelas deste mês' }).getByText(/paga em/).count(), 1);
     await capturar(p(), 'extrato');
     if (process.env.CAPTURAS) {
       await p().setViewportSize({ width: 390, height: 844 });
@@ -130,16 +132,16 @@ describe('Etapa 2', () => {
       await p().getByText('Mercado parcelado').first().waitFor();
     }
 
-    await p().locator('.lancamento').filter({ hasText: '2/3' }).click();
+    await p().locator('.dia .lancamento').filter({ hasText: '2/3' }).click();
     await p().getByRole('button', { name: 'Excluir' }).click();
     await p().getByRole('button', { name: 'Este e os próximos (2)' }).click();
     await p().getByText('2 lançamentos na lixeira.').waitFor();
-    assert.equal(await esperarValor(() => p().locator('.lancamento').count(), (n) => n === 2), 2);
+    assert.equal(await esperarValor(() => p().locator('.dia .lancamento').count(), (n) => n === 2), 2);
 
     // busca sem acento
     await p().getByRole('button', { name: 'Mostrar busca' }).click();
     await p().getByLabel('Buscar').fill('transporte');
-    assert.equal(await esperarValor(() => p().locator('.lancamento').count(), (n) => n === 1), 1);
+    assert.equal(await esperarValor(() => p().locator('.dia .lancamento').count(), (n) => n === 1), 1);
     await p().getByRole('button', { name: 'Limpar filtros' }).click();
   });
 

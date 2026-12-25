@@ -1,4 +1,4 @@
-import { pagamentoDaFatura } from './cartao';
+import { pagamentoDaFatura, vencimentoDaFatura } from './cartao';
 import { diferencaMeses, mesDaData, somarMeses } from './datas';
 import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura } from './tipos';
 
@@ -22,6 +22,35 @@ export function mesDaDespesa(
     return pagamento ? mesDaData(pagamento.data) : lancamento.fatura;
   }
   return mesDaData(lancamento.data);
+}
+
+export interface ParcelaDoMes {
+  l: Lancamento;
+  paga: boolean;
+  /** Data do pagamento da fatura ou, em aberto, do vencimento. */
+  data: DataISO;
+}
+
+/**
+ * Parcelas de compras no cartão que saem do bolso no mês: fatura em aberto
+ * que vence nele ou fatura paga nele (mesma regra de mesDaDespesa).
+ */
+export function parcelasDoMes(
+  mes: MesISO,
+  contas: readonly Conta[],
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+): ParcelaDoMes[] {
+  const mapaContas = new Map(contas.map((c) => [c.id, c]));
+  const lista: ParcelaDoMes[] = [];
+  for (const l of lancamentos) {
+    const cartao = mapaContas.get(l.contaId);
+    if (cartao?.tipo !== 'cartao' || !l.fatura || (l.totalParcelas ?? 0) < 2) continue;
+    if (mesDaDespesa(l, mapaContas, pagamentos) !== mes) continue;
+    const pagamento = pagamentoDaFatura(cartao.id, l.fatura, pagamentos);
+    lista.push({ l, paga: !!pagamento, data: pagamento?.data ?? vencimentoDaFatura(l.fatura, cartao.diaVencimento) });
+  }
+  return lista.sort((a, b) => a.data.localeCompare(b.data) || b.l.valor - a.l.valor);
 }
 
 /** Mês em que a fatura inicial de um cartão conta como despesa. */
