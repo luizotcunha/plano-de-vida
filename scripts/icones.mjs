@@ -16,6 +16,11 @@ function varrer(dir) {
       const t = readFileSync(p, 'utf8');
       for (const m of t.matchAll(/<mat-icon[^>]*>\s*([a-z0-9_]+)\s*<\/mat-icon>/g)) nomes.add(m[1]);
       for (const m of t.matchAll(/icone: '([a-z0-9_]+)'/g)) nomes.add(m[1]);
+      for (const m of t.matchAll(/icone="([a-z0-9_]+)"/g)) nomes.add(m[1]);
+      // <mat-icon>{{ cond ? 'a' : 'b' }}</mat-icon>
+      for (const m of t.matchAll(/<mat-icon[^>]*>\s*\{\{([^}]*)\}\}\s*<\/mat-icon>/g)) {
+        for (const q of m[1].matchAll(/'([a-z0-9_]+)'/g)) nomes.add(q[1]);
+      }
     }
   }
 }
