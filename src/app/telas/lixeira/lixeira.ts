@@ -82,7 +82,7 @@ export class Lixeira {
         if (colecao === 'lancamentos') {
           const l = d as unknown as Lancamento;
           descricao = `${l.data.split('-').reverse().join('/')} · ${l.descricao || nomes.get(l.categoriaId ?? '') || l.tipo}${l.totalParcelas ? ` (${l.parcela}/${l.totalParcelas})` : ''}`;
-          valor = l.tipo === 'entrada' ? l.valor : -l.valor;
+          valor = l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor;
         }
         lista.push({
           colecao,

@@ -1,0 +1,138 @@
+import { faturaSugerida } from './cartao';
+import { dataNoMes, diferencaMeses, mesDaData, somarMeses } from './datas';
+import { chaveDescricao } from './texto';
+import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura, Recorrencia } from './tipos';
+
+/** A recorrência vale no mês? (ativa, depois do início e até o fim). */
+export function valeNoMes(r: Recorrencia, mes: MesISO): boolean {
+  return ativo(r) && r.ativa && mes >= r.inicio && (r.fim == null || mes <= r.fim);
+}
+
+/** Data da ocorrência no mês (último dia se o mês for menor). */
+export function dataDaOcorrencia(r: Recorrencia, mes: MesISO): DataISO {
+  return dataNoMes(mes, r.dia);
+}
+
+/** ID fixo da ocorrência: dois aparelhos offline geram o mesmo documento. */
+export function idOcorrencia(r: Recorrencia, mes: MesISO): string {
+  return `${r.id}_${mes}`;
+}
+
+export type DadosOcorrencia = Omit<Lancamento, 'id'> & { id: string; criadoEm: string };
+
+/**
+ * Lançamentos a criar para as recorrências, do mês seguinte ao último
+ * gerado até o mês atual (inclusive). Ocorrências já existentes (inclusive
+ * na lixeira) não são recriadas. criadoEm é fixo, para que dois aparelhos
+ * gravem exatamente o mesmo documento.
+ */
+export function ocorrenciasAGerar(params: {
+  recorrencias: readonly Recorrencia[];
+  hoje: DataISO;
+  idsExistentes: ReadonlySet<string>;
+  contas: readonly Conta[];
+  pagamentos: readonly PagamentoFatura[];
+}): { lancamentos: DadosOcorrencia[]; ultimoGerado: Map<string, MesISO> } {
+  const mesAtual = mesDaData(params.hoje);
+  const lancamentos: DadosOcorrencia[] = [];
+  const ultimoGerado = new Map<string, MesISO>();
+  for (const r of params.recorrencias) {
+    if (!ativo(r) || !r.ativa) continue;
+    let mes = r.ultimoMesGerado ? somarMeses(r.ultimoMesGerado, 1) : r.inicio;
+    if (mes < r.inicio) mes = r.inicio;
+    const conta = params.contas.find((c) => c.id === r.contaId);
+    let gerou = false;
+    for (; mes <= mesAtual && (r.fim == null || mes <= r.fim); mes = somarMeses(mes, 1)) {
+      gerou = true;
+      const id = idOcorrencia(r, mes);
+      if (params.idsExistentes.has(id)) continue;
+      const data = dataDaOcorrencia(r, mes);
+      lancamentos.push({
+        id,
+        criadoEm: `${data}T00:00:00.000Z`,
+        tipo: r.tipo,
+        data,
+        valor: r.valor,
+        contaId: r.contaId,
+        contaDestinoId: null,
+        categoriaId: r.tipo === 'aporte' ? null : (r.categoriaId ?? null),
+        destinoAporte: r.tipo === 'aporte' ? (r.destinoAporte ?? null) : null,
+        metaId: r.tipo === 'aporte' && r.destinoAporte === 'meta' ? (r.metaId ?? null) : null,
+        descricao: r.descricao,
+        grupoId: null,
+        parcela: null,
+        totalParcelas: null,
+        fatura: conta?.tipo === 'cartao' ? faturaSugerida(conta as Cartao, data, params.pagamentos) : null,
+        recorrenciaId: r.id,
+        importadoId: null,
+      });
+    }
+    if (gerou) {
+      const ultimo = r.fim != null && r.fim < mesAtual ? r.fim : mesAtual;
+      if (!r.ultimoMesGerado || ultimo > r.ultimoMesGerado) ultimoGerado.set(r.id, ultimo);
+    }
+  }
+  return { lancamentos, ultimoGerado };
+}
+
+/** Valor mensal das recorrências ativas por tipo (para a lista de assinaturas). */
+export function totalMensalRecorrencias(recorrencias: readonly Recorrencia[], mes: MesISO): Record<'entrada' | 'saida' | 'aporte', Centavos> {
+  const total = { entrada: 0, saida: 0, aporte: 0 };
+  for (const r of recorrencias) if (valeNoMes(r, mes)) total[r.tipo] += r.valor;
+  return total;
+}
+
+export interface SugestaoRecorrencia {
+  descricao: string;
+  contaId: string;
+  categoriaId: string | null;
+  valor: Centavos;
+  dia: number;
+  meses: MesISO[];
+}
+
+/**
+ * Detecta saídas que se repetem todo mês e ainda não são recorrências:
+ * mesma descrição (sem números) e conta, em pelo menos 3 meses seguidos
+ * terminando no mês atual ou no anterior, com valor parecido (±10%).
+ */
+export function detectarRecorrentes(
+  lancamentos: readonly Lancamento[],
+  recorrencias: readonly Recorrencia[],
+  hoje: DataISO,
+): SugestaoRecorrencia[] {
+  const mesAtual = mesDaData(hoje);
+  const jaRecorrentes = new Set(recorrencias.filter(ativo).map((r) => `${r.contaId}|${chaveDescricao(r.descricao)}`));
+  const grupos = new Map<string, Lancamento[]>();
+  for (const l of lancamentos) {
+    if (!ativo(l) || l.tipo !== 'saida' || l.recorrenciaId || l.totalParcelas || l.valor <= 0 || !l.descricao) continue;
+    const chave = `${l.contaId}|${chaveDescricao(l.descricao)}`;
+    if (!chaveDescricao(l.descricao) || jaRecorrentes.has(chave)) continue;
+    const g = grupos.get(chave) ?? [];
+    g.push(l);
+    grupos.set(chave, g);
+  }
+  const sugestoes: SugestaoRecorrencia[] = [];
+  for (const g of grupos.values()) {
+    const porMes = new Map<MesISO, Lancamento>();
+    for (const l of g.sort((a, b) => a.data.localeCompare(b.data))) porMes.set(mesDaData(l.data), l);
+    const meses = [...porMes.keys()].sort();
+    // sequência de meses seguidos terminando no fim
+    const seq: MesISO[] = [meses[meses.length - 1]];
+    for (let i = meses.length - 2; i >= 0 && diferencaMeses(meses[i], seq[0]) === 1; i--) seq.unshift(meses[i]);
+    if (seq.length < 3 || diferencaMeses(seq[seq.length - 1], mesAtual) > 1) continue;
+    const valores = seq.map((m) => porMes.get(m)!.valor);
+    const ultimo = valores[valores.length - 1];
+    if (valores.some((v) => Math.abs(v - ultimo) > ultimo * 0.1)) continue;
+    const ref = porMes.get(seq[seq.length - 1])!;
+    sugestoes.push({
+      descricao: ref.descricao!,
+      contaId: ref.contaId,
+      categoriaId: ref.categoriaId ?? null,
+      valor: ultimo,
+      dia: Number(ref.data.slice(8, 10)),
+      meses: seq,
+    });
+  }
+  return sugestoes.sort((a, b) => b.valor - a.valor);
+}
