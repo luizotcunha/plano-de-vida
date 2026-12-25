@@ -9,7 +9,7 @@ import { RouterOutlet } from '@angular/router';
 })
 export class App {
   constructor() {
-    // Ícones Material Symbols embutidos (pacote material-symbols).
+    // Ícones Material Symbols: fonte reduzida aos ícones usados (scripts/icones.mjs).
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
   }
 }

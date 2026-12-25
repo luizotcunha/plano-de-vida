@@ -1,6 +1,6 @@
 {
   "name": "plano-de-vida",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -11,8 +11,9 @@
     "test:regras": "firebase emulators:exec --only firestore \"node --test regras_teste/\"",
     "regras:dev": "node scripts/regras-dev.mjs",
     "emulador": "node scripts/regras-dev.mjs && firebase emulators:start --config firebase.dev.json --import=./emulator-data --export-on-exit",
-    "verificar": "npm run test && npm run test:regras && npm run e2e && npm run build",
-    "e2e": "node scripts/regras-dev.mjs && firebase emulators:exec --config firebase.dev.json --only auth,firestore \"node e2e/rodar.mjs\""
+    "verificar": "node scripts/icones.mjs --conferir && npm run test && npm run test:regras && npm run e2e && npm run build",
+    "e2e": "node scripts/regras-dev.mjs && firebase emulators:exec --config firebase.dev.json --only auth,firestore \"node e2e/rodar.mjs\"",
+    "icones": "node scripts/icones.mjs"
   },
   "private": true,
   "packageManager": "npm@12.2.3",
@@ -25,9 +26,9 @@
     "@angular/material": "^22.3.5",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@angular/service-worker": "^22.3.0",
     "@fontsource/roboto": "^5.3.1",
     "firebase": "^13.5.1",
-    "material-symbols": "^0.51.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "write-excel-file": "4.1.10"
@@ -39,6 +40,7 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "firebase-tools": "^15.40.0",
     "jsdom": "^31.0.0",
+    "material-symbols": "^0.51.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

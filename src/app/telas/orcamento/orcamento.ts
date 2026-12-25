@@ -114,7 +114,8 @@ export class Orcamento {
     }
     const valores = Object.fromEntries(this.modelo().linhas.map((l) => [l.categoriaId, l.valores.map((v) => v || 0)]));
     const ano = this.ano();
-    this.dados.definir('orcamentos', String(ano), { ano, valores });
-    this.snack.open(`Orçamento de ${ano} salvo.`, undefined, { duration: 2500 });
+    void this.dados
+      .definir('orcamentos', String(ano), { ano, valores })
+      .then(() => this.snack.open(`Orçamento de ${ano} salvo.`, undefined, { duration: 2500 }));
   }
 }

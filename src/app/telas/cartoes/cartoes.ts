@@ -78,7 +78,7 @@ export class Cartoes {
       this.snack.open(validacao.motivo, 'OK', { duration: 5000 });
       return;
     }
-    this.dados.definir('pagamentosFatura', idPagamentoFatura(cartao.id, f.fatura), {
+    await this.dados.definir('pagamentosFatura', idPagamentoFatura(cartao.id, f.fatura), {
       cartaoId: cartao.id,
       fatura: f.fatura,
       contaId: r.contaId,
