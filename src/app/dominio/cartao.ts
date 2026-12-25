@@ -259,3 +259,70 @@ export function resumoDasFaturas(
     };
   });
 }
+
+export interface Parcelamento {
+  grupoId: string;
+  descricao: string;
+  categoriaId: string | null;
+  totalParcelas: number;
+  valorParcela: Centavos;
+  /** Parcelas em faturas já pagas. */
+  pagas: number;
+  restantes: number;
+  valorRestante: Centavos;
+  proximaFatura: MesISO;
+  ultimaFatura: MesISO;
+}
+
+/** Compras parceladas do cartão que ainda têm parcelas em faturas não pagas. */
+export function parcelamentosEmAndamento(
+  cartaoId: string,
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+): Parcelamento[] {
+  const grupos = new Map<string, Lancamento[]>();
+  for (const l of lancamentos) {
+    if (!ativo(l) || l.contaId !== cartaoId || !l.grupoId || !l.totalParcelas || l.totalParcelas < 2 || !l.fatura) continue;
+    const g = grupos.get(l.grupoId) ?? [];
+    g.push(l);
+    grupos.set(l.grupoId, g);
+  }
+  const lista: Parcelamento[] = [];
+  for (const [grupoId, g] of grupos) {
+    g.sort((a, b) => (a.parcela ?? 0) - (b.parcela ?? 0));
+    const abertas = g.filter((l) => !faturaPaga(cartaoId, l.fatura!, pagamentos));
+    if (!abertas.length) continue;
+    const primeiraComNumero = g[0].parcela ?? 1;
+    lista.push({
+      grupoId,
+      descricao: g[0].descricao || 'Compra parcelada',
+      categoriaId: g[0].categoriaId ?? null,
+      totalParcelas: g[0].totalParcelas!,
+      valorParcela: abertas[abertas.length - 1].valor,
+      // Parcelas anteriores à primeira lançada (compra já em andamento) contam como pagas.
+      pagas: primeiraComNumero - 1 + (g.length - abertas.length),
+      restantes: abertas.length,
+      valorRestante: abertas.reduce((s, l) => s + l.valor, 0),
+      proximaFatura: abertas[0].fatura!,
+      ultimaFatura: abertas[abertas.length - 1].fatura!,
+    });
+  }
+  return lista.sort((a, b) => a.ultimaFatura.localeCompare(b.ultimaFatura) || b.valorRestante - a.valorRestante);
+}
+
+/** Limite disponível: limite menos tudo o que está em faturas não pagas (inclui parcelas futuras). */
+export function limiteDisponivel(
+  cartao: Cartao,
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+  hoje: DataISO,
+): { limite: Centavos; usado: Centavos; disponivel: Centavos } | null {
+  if (!cartao.limite || cartao.limite <= 0) return null;
+  const usado = Math.max(
+    0,
+    resumoDasFaturas(cartao, lancamentos, pagamentos, hoje)
+      .filter((f) => f.situacao !== 'paga')
+      .reduce((s, f) => s + f.total, 0),
+  );
+  return { limite: cartao.limite, usado, disponivel: cartao.limite - usado };
+}

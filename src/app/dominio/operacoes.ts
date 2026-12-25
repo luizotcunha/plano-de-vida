@@ -30,6 +30,10 @@ export interface NovoLancamento {
   estorno?: boolean;
   /** Só em cartão: número de parcelas (1 = à vista). */
   parcelas?: number;
+  /** Parcelado: o valor informado é o de cada parcela (senão é o total da compra). */
+  valorDaParcela?: boolean;
+  /** Parcelado já em andamento: primeira parcela a lançar (1 = desde o começo). */
+  parcelaInicial?: number;
   /** Só em cartão: fatura da primeira parcela. */
   fatura?: MesISO | null;
   /** Repetir por N meses (1 = não repete). Não combina com parcelas. */
@@ -71,6 +75,8 @@ export function validarNovoLancamento(n: NovoLancamento, contas: readonly Conta[
   if (parcelas > 1 && !ehCartao) erros.push('Parcelamento só em cartão.');
   if (parcelas > 1 && repetir > 1) erros.push('Escolha parcelar ou repetir, não os dois.');
   if (parcelas > 1 && n.estorno) erros.push('Estorno não pode ser parcelado.');
+  const inicial = n.parcelaInicial ?? 1;
+  if (!Number.isInteger(inicial) || inicial < 1 || inicial > parcelas) erros.push('A parcela inicial precisa estar entre 1 e o número de parcelas.');
   if (ehCartao && !n.fatura) erros.push('Escolha a fatura.');
   if (n.descricao && n.descricao.length > 200) erros.push('Descrição muito longa (máximo 200 letras).');
   return erros;
@@ -109,14 +115,13 @@ export function montarLancamentos(
   const repetir = n.repetirMeses ?? 1;
   if (parcelas > 1) {
     const grupoId = novoGrupoId();
-    return dividirEmPartes(base.valor, parcelas).map((valor, i) => ({
-      ...base,
-      valor,
-      grupoId,
-      parcela: i + 1,
-      totalParcelas: parcelas,
-      fatura: somarMeses(n.fatura!, i),
-    }));
+    return planoDeParcelas({
+      valor: base.valor,
+      parcelas,
+      valorDaParcela: n.valorDaParcela,
+      parcelaInicial: n.parcelaInicial,
+      primeiraFatura: n.fatura!,
+    }).map((p) => ({ ...base, valor: p.valor, grupoId, parcela: p.parcela, totalParcelas: parcelas, fatura: p.fatura }));
   }
   if (repetir > 1) {
     const grupoId = novoGrupoId();
@@ -201,4 +206,29 @@ export function totaisExtrato(lista: readonly Lancamento[]): { entradas: Centavo
     else if (l.tipo === 'saida') saidas += l.valor;
   }
   return { entradas, saidas };
+}
+
+export interface ParcelaPlanejada {
+  parcela: number;
+  valor: Centavos;
+  fatura: MesISO;
+}
+
+/**
+ * Parcelas de uma compra no cartão: uma por fatura, a partir de primeiraFatura.
+ * - valor total: dividido em partes iguais (centavos que sobram nas primeiras);
+ * - valorDaParcela: todas com o valor informado;
+ * - parcelaInicial > 1 (compra já em andamento): lança só da parcela inicial em diante,
+ *   a primeira delas em primeiraFatura.
+ */
+export function planoDeParcelas(p: {
+  valor: Centavos;
+  parcelas: number;
+  valorDaParcela?: boolean;
+  parcelaInicial?: number;
+  primeiraFatura: MesISO;
+}): ParcelaPlanejada[] {
+  const valores = p.valorDaParcela ? Array.from({ length: p.parcelas }, () => p.valor) : dividirEmPartes(p.valor, p.parcelas);
+  const inicio = Math.min(Math.max(1, p.parcelaInicial ?? 1), p.parcelas) - 1;
+  return valores.slice(inicio).map((valor, j) => ({ parcela: inicio + j + 1, valor, fatura: somarMeses(p.primeiraFatura, j) }));
 }
