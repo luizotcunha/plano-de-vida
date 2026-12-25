@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-plano-de-vida"
+    "default": "demo-plano-de-vida",
+    "producao": "plano-de-vida-luizin"
   }
 }
