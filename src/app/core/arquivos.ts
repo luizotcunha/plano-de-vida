@@ -35,6 +35,24 @@ export class Arquivos {
     });
   }
 
+  /** Compartilha um texto (Android: menu Compartilhar; web: Web Share ou copia). */
+  async compartilharTexto(titulo: string, texto: string): Promise<'compartilhado' | 'copiado' | 'cancelado'> {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await Share.share({ title: titulo, text: texto });
+        return 'compartilhado';
+      }
+      if (navigator.share) {
+        await navigator.share({ title: titulo, text: texto });
+        return 'compartilhado';
+      }
+    } catch (e: unknown) {
+      if (/cancel|abort/i.test(String((e as { message?: string; name?: string }).name ?? '') + String((e as { message?: string }).message ?? e))) return 'cancelado';
+    }
+    await navigator.clipboard.writeText(texto);
+    return 'copiado';
+  }
+
   /** Lê um arquivo escolhido pelo usuário como texto. */
   lerTexto(arquivo: File): Promise<string> {
     return arquivo.text();

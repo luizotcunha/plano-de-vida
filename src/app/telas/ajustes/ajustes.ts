@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
+import { Acesso } from '../../core/acesso';
 import { Autenticacao } from '../../core/autenticacao';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
@@ -43,6 +44,7 @@ import { environment } from '../../../environments/environment';
 })
 export class Ajustes {
   protected readonly auth = inject(Autenticacao);
+  protected readonly acesso = inject(Acesso);
   protected readonly sinc = inject(Sincronizacao);
   protected readonly leituras = inject(ContadorLeituras);
   protected readonly dados = inject(Dados);

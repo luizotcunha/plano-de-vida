@@ -32,6 +32,7 @@ expand_more
 favorite
 flag
 grid_on
+group
 health_and_safety
 home
 insights
@@ -41,12 +42,16 @@ notifications
 offline
 payments
 pendente
+person
+person_add
+person_remove
 pets
 price_change
 query_stats
 radio_button_unchecked
 real_estate_agent
 receipt_long
+refresh
 restaurant
 restore_from_trash
 rocket_launch
@@ -55,6 +60,8 @@ savings
 school
 search
 settings
+share
+shield_person
 shopping_bag
 shopping_cart
 subscriptions

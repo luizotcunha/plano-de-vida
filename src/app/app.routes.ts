@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { exigeLogin, somenteSemLogin } from './core/guardas';
+import { exigeAcesso, exigeLogin, somenteDono, somenteSemLogin } from './core/guardas';
 
 export const routes: Routes = [
   {
@@ -8,8 +8,14 @@ export const routes: Routes = [
     loadComponent: () => import('./telas/entrar/entrar').then((m) => m.Entrar),
   },
   {
-    path: '',
+    path: 'sem-acesso',
+    title: 'Sem acesso',
     canActivate: [exigeLogin],
+    loadComponent: () => import('./telas/sem-acesso/sem-acesso').then((m) => m.SemAcesso),
+  },
+  {
+    path: '',
+    canActivate: [exigeAcesso],
     loadComponent: () => import('./telas/casca/casca').then((m) => m.Casca),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'painel' },
@@ -47,6 +53,12 @@ export const routes: Routes = [
         path: 'configuracao',
         title: 'Configuração',
         loadComponent: () => import('./telas/configuracao/configuracao').then((m) => m.Configuracao),
+      },
+      {
+        path: 'usuarios',
+        title: 'Usuários',
+        canActivate: [somenteDono],
+        loadComponent: () => import('./telas/usuarios/usuarios').then((m) => m.Usuarios),
       },
       {
         path: 'orcamento',

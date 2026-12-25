@@ -100,11 +100,14 @@ describe('Etapa 1', () => {
     assert.ok(depois - antes <= 2, `reabrir leu ${depois - antes} documentos (esperado ~0, eram 21)`);
   });
 
-  it('outro usuário não consegue ler nada', async () => {
+  it('outro usuário (sem convite) não entra nem lê nada', async () => {
     await sair();
-    await entrarComo('outro@teste.local');
-    await pagina.getByText(/Falha ao sincronizar/).first().waitFor({ timeout: 15000 });
-    await pagina.getByText('0 registro(s) de teste.').waitFor();
+    await pagina.goto(`${URL_APP}/entrar`);
+    await pagina.waitForFunction(() => '__entrarComoTeste' in window);
+    await pagina.evaluate((e) => window.__entrarComoTeste(e), 'outro@teste.local');
+    await pagina.goto(`${URL_APP}/ajustes`);
+    await pagina.getByRole('heading', { name: 'Ainda sem acesso' }).waitFor();
+    assert.match(pagina.url(), /\/sem-acesso$/);
     assert.equal((await documentosNoEmulador('categorias')).length, 21, 'dados do dono intactos');
   });
 
