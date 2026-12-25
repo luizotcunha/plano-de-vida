@@ -79,7 +79,7 @@ service cloud.firestore {
     function contaValida(d) {
       return comum(d) && nomeValido(d.nome) && d.ativa is bool
         && somente(d, ['tipo', 'nome', 'ativa', 'saldoInicial', 'dataSaldo', 'diaFechamento',
-                       'diaVencimento', 'faturaInicial', 'faturaInicialMes']) && (
+                       'diaVencimento', 'faturaInicial', 'faturaInicialMes', 'limite']) && (
         (d.tipo == 'conta'
           && d.saldoInicial is int
           && dataValida(d.dataSaldo))
@@ -88,7 +88,8 @@ service cloud.firestore {
           && inteiroEntre(d.diaFechamento, 1, 31)
           && inteiroEntre(d.diaVencimento, 1, 31)
           && d.faturaInicial is int
-          && (opcional(d, 'faturaInicialMes') == null || mesValido(d.faturaInicialMes)))
+          && (opcional(d, 'faturaInicialMes') == null || mesValido(d.faturaInicialMes))
+          && (opcional(d, 'limite') == null || (d.limite is int && d.limite >= 0)))
       );
     }
 

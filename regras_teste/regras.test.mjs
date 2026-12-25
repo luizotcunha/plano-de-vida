@@ -271,6 +271,10 @@ describe('formato das outras coleções', () => {
     await assertSucceeds(gravar('contas', 'c1', cartao));
     await assertFails(gravar('contas', 'x1', { ...conta, saldoInicial: 1.5 }));
     await assertFails(gravar('contas', 'x2', { ...cartao, diaFechamento: 32 }));
+    await assertSucceeds(gravar('contas', 'c2', { ...cartao, limite: 500000 }));
+    await assertSucceeds(gravar('contas', 'c3', { ...cartao, limite: null }));
+    await assertFails(gravar('contas', 'x3', { ...cartao, limite: -1 }));
+    await assertFails(gravar('contas', 'x4', { ...cartao, limite: 'alto' }));
     await assertFails(gravar('contas', 'x3', { ...conta, tipo: 'poupanca' }));
     await assertFails(gravar('contas', 'x4', { ...conta, nome: '' }));
   });
