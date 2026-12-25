@@ -1,0 +1,23 @@
+.topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.filtros mat-form-field { width: 180px; }
+.filtros .busca { width: 240px; }
+.totais { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0; align-items: baseline; }
+.nota { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+.positivo { color: var(--mat-sys-primary); }
+.negativo { color: var(--mat-sys-error); }
+.vazio { color: var(--mat-sys-on-surface-variant); padding: 24px 0; }
+.etiqueta { font: var(--mat-sys-label-small); background: var(--mat-sys-surface-container-high); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.cadeado { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th, .tabela td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.tabela th { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.tabela .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acoes-col { width: 48px; }
+.cartoes { list-style: none; padding: 0; margin: 0; }
+.item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.principal { flex: 1; min-width: 0; }
+.titulo { font: var(--mat-sys-body-large); overflow: hidden; text-overflow: ellipsis; }
+.sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 599px) { .filtros mat-form-field, .filtros .busca { width: calc(50% - 4px); } .filtros .busca { width: 100%; } }

@@ -1,0 +1,102 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Relogio } from '../../core/relogio';
+import { Dados } from '../../dados/dados';
+import {
+  Cartao,
+  comprasDaFatura,
+  diferencasEmFaturasPagas,
+  idPagamentoFatura,
+  resumoDasFaturas,
+  ResumoFatura,
+  validarPagamento,
+} from '../../dominio';
+import { Dialogos } from '../../ui/dialogo';
+import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { DadosPagamento, PagarFatura, ResultadoPagamento } from './pagar-fatura';
+
+const PAGAS_VISIVEIS = 6;
+
+@Component({
+  selector: 'app-cartoes',
+  imports: [NgTemplateOutlet, MatButtonModule, MatExpansionModule, MatIconModule, RouterLink, DinheiroPipe, MesPipe, DataPipe],
+  templateUrl: './cartoes.html',
+  styleUrl: './cartoes.scss',
+})
+export class Cartoes {
+  private readonly dados = inject(Dados);
+  private readonly relogio = inject(Relogio);
+  private readonly dialog = inject(MatDialog);
+  private readonly dialogos = inject(Dialogos);
+  private readonly snack = inject(MatSnackBar);
+
+  protected readonly mostrarTodas = signal<Record<string, boolean>>({});
+  protected readonly nomes = this.dados.nomes;
+
+  protected readonly cartoes = computed(() => {
+    const hoje = this.relogio.hoje();
+    const lanc = this.dados.lancamentos();
+    const pag = this.dados.pagamentosFatura();
+    const todas = this.mostrarTodas();
+    return this.dados.cartoes().map((c) => {
+      const cartao = c as Cartao;
+      const faturas = resumoDasFaturas(cartao, lanc, pag, hoje).map((f) => ({
+        ...f,
+        compras: comprasDaFatura(cartao.id, f.fatura, lanc).sort((a, b) => (a.data < b.data ? -1 : 1)),
+      }));
+      const emAberto = faturas.filter((f) => f.situacao !== 'paga');
+      const pagas = faturas.filter((f) => f.situacao === 'paga').reverse();
+      return { cartao, emAberto, pagas, pagasVisiveis: todas[cartao.id] ? pagas : pagas.slice(0, PAGAS_VISIVEIS) };
+    });
+  });
+
+  protected readonly diferencas = computed(() =>
+    diferencasEmFaturasPagas(this.dados.cartoes() as Cartao[], this.dados.lancamentos(), this.dados.pagamentosFatura()),
+  );
+
+  protected alternarTodas(id: string): void {
+    this.mostrarTodas.update((m) => ({ ...m, [id]: !m[id] }));
+  }
+
+  protected async pagar(cartao: Cartao, f: ResumoFatura): Promise<void> {
+    const ref = this.dialog.open<PagarFatura, DadosPagamento, ResultadoPagamento>(PagarFatura, {
+      data: { cartao, fatura: f },
+      maxWidth: '480px',
+      width: '100%',
+    });
+    const r = await firstValueFrom(ref.afterClosed());
+    if (!r) return;
+    const validacao = validarPagamento(cartao, f.fatura, f.total, this.dados.lancamentos(), this.dados.pagamentosFatura());
+    if (!validacao.ok) {
+      this.snack.open(validacao.motivo, 'OK', { duration: 5000 });
+      return;
+    }
+    this.dados.definir('pagamentosFatura', idPagamentoFatura(cartao.id, f.fatura), {
+      cartaoId: cartao.id,
+      fatura: f.fatura,
+      contaId: r.contaId,
+      data: r.data,
+      valor: f.total,
+    });
+    this.snack.open('Fatura paga. As compras dela ficaram travadas.', undefined, { duration: 3000 });
+  }
+
+  protected async desfazer(cartao: Cartao, f: ResumoFatura): Promise<void> {
+    if (!f.pagamento) return;
+    const ok = await this.dialogos.confirmar(
+      'Desfazer pagamento',
+      `O pagamento da fatura de ${cartao.nome} será desfeito: o dinheiro volta para a conta e as compras voltam a poder ser alteradas.`,
+      'Desfazer',
+    );
+    if (!ok) return;
+    this.dados.excluir('pagamentosFatura', f.pagamento.id);
+    this.snack.open('Pagamento desfeito.', undefined, { duration: 3000 });
+  }
+}
