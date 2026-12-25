@@ -25,6 +25,9 @@ import {
   Meta,
   PagamentoFatura,
   Perfil,
+  Recorrencia,
+  RegraCategoria,
+  ocorrenciasAGerar,
 } from '../dominio';
 import { ColecaoSincronizada, DocumentoComId } from './colecao-sincronizada';
 import { COLECOES, MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS } from './colecoes';
@@ -77,6 +80,8 @@ export class Dados {
   readonly pagamentosFatura = computed(() => this.colecoes()?.pagamentosFatura.ativos() ?? []);
   readonly metas = computed(() => this.colecoes()?.metas.ativos() ?? []);
   readonly patrimonio = computed(() => this.colecoes()?.patrimonio.ativos() ?? []);
+  readonly regras = computed(() => this.colecoes()?.regras.ativos() ?? []);
+  readonly recorrencias = computed(() => this.colecoes()?.recorrencias.ativos() ?? []);
   /** Contas e cartões ativos (não desativados), na ordem de criação. */
   readonly contasAtivas = computed(() =>
     this.contas()
@@ -128,6 +133,19 @@ export class Dados {
     effect(() => {
       const uid = this.auth.usuario()?.uid ?? null;
       untracked(() => this.trocarUsuario(uid));
+    });
+    // Formato dos dados: marca a versão atual no perfil, para um app antigo
+    // (ex.: APK desatualizado) avisar "atualize" em vez de calcular errado.
+    effect(() => {
+      const p = this.perfil();
+      if (!this.carregado() || !p || this.versaoMaisNova() || (p.versaoDados ?? 0) >= VERSAO_DADOS) return;
+      untracked(() => this.atualizar('config', 'perfil', { versaoDados: VERSAO_DADOS }));
+    });
+    // Contas fixas: gera os lançamentos dos meses que chegaram.
+    effect(() => {
+      const recorrencias = this.recorrencias();
+      if (!this.carregado() || this.versaoMaisNova() || !recorrencias.length) return;
+      untracked(() => this.gerarOcorrencias(recorrencias));
     });
     // Limpeza da lixeira: ao abrir, com internet, apaga de vez o que passou de 30 dias.
     effect(() => {
@@ -184,10 +202,35 @@ export class Dados {
       patrimonio: criar<ItemPatrimonioDoc>('patrimonio'),
       historicoPatrimonio: criar<HistoricoPatrimonio>('historicoPatrimonio'),
       orcamentos: criar<Orcamento>('orcamentos'),
+      regras: criar<RegraCategoria>('regras'),
+      recorrencias: criar<Recorrencia>('recorrencias'),
     };
     this.ativas = { uid, cols };
     this.colecoes.set(cols);
     for (const c of Object.values(cols)) void c.iniciar();
+  }
+
+  /**
+   * Cria os lançamentos das recorrências até o mês atual (ID e criadoEm
+   * fixos: dois aparelhos offline geram o mesmo documento, sem duplicar).
+   */
+  private gerarOcorrencias(recorrencias: readonly Recorrencia[]): void {
+    const { lancamentos, ultimoGerado } = ocorrenciasAGerar({
+      recorrencias,
+      hoje: this.relogio.hoje(),
+      idsExistentes: new Set(this.todos('lancamentos').map((l) => l.id)),
+      contas: this.contas(),
+      pagamentos: this.pagamentosFatura(),
+    });
+    const ops: OperacaoLote[] = [
+      ...lancamentos.map(
+        (l): OperacaoLote => ({ tipo: 'gravarComoEsta', colecao: 'lancamentos', id: l.id, dados: { ...l, excluidoEm: null } }),
+      ),
+      ...[...ultimoGerado].map(
+        ([id, mes]): OperacaoLote => ({ tipo: 'atualizar', colecao: 'recorrencias', id, dados: { ultimoMesGerado: mes } }),
+      ),
+    ];
+    if (ops.length) this.lote(ops);
   }
 
   /** Recarrega tudo do servidor (botão nos Ajustes). */
@@ -306,7 +349,7 @@ export class Dados {
    * aparelho ao adicionar a linha), atualiza só as que mudaram e manda
    * para a lixeira as que foram removidas.
    */
-  salvarLista(colecao: NomeColecao, linhas: { id: string; dados: Record<string, unknown> }[]): void {
+  salvarLista(colecao: NomeColecao, linhas: { id: string; dados: Record<string, unknown> }[]): Promise<void> {
     const col = this.colecao(colecao);
     const ops: OperacaoLote[] = [];
     const mantidos = new Set(linhas.map((l) => l.id));
@@ -322,7 +365,8 @@ export class Dados {
       if (mudou) ops.push({ tipo: 'atualizar', colecao, id: l.id, dados: l.dados });
     }
     for (const d of col.ativos()) if (!mantidos.has(d.id)) ops.push({ tipo: 'excluir', colecao, id: d.id });
-    if (ops.length) this.lote(ops);
+    // Termina quando está salvo no aparelho (não espera o servidor).
+    return ops.length ? this.gravarLote(ops).noAparelho : Promise.resolve();
   }
 
   /** Todos os documentos de todas as coleções (inclusive lixeira), para a cópia. */
@@ -417,4 +461,6 @@ interface Colecoes {
   patrimonio: ColecaoSincronizada<ItemPatrimonioDoc>;
   historicoPatrimonio: ColecaoSincronizada<HistoricoPatrimonio>;
   orcamentos: ColecaoSincronizada<Orcamento>;
+  regras: ColecaoSincronizada<RegraCategoria>;
+  recorrencias: ColecaoSincronizada<Recorrencia>;
 }

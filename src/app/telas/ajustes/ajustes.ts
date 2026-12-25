@@ -13,6 +13,8 @@ import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { Dados } from '../../dados/dados';
 import { Exportacao } from '../../core/exportacao';
+import { Lembretes } from '../../core/lembretes';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Arquivos } from '../../core/arquivos';
 import { ArquivoCopia } from '../../dominio';
 import { DataPipe } from '../../ui/formatos';
@@ -21,7 +23,7 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-ajustes',
-  imports: [RouterLink, FormField, MatInputModule, DataPipe, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
+  imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
   templateUrl: './ajustes.html',
   styles: `
     .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -43,7 +45,13 @@ export class Ajustes {
   protected readonly limiteLeituras = LIMITE_LEITURAS_DIA;
   protected readonly versao = VERSAO_APP;
   protected readonly emulador = environment.usarEmulador;
+  protected readonly lembretes = inject(Lembretes);
   private readonly exportacao = inject(Exportacao);
+
+  protected alterarDiasAntes(valor: string): void {
+    const n = Math.max(0, Math.min(15, Math.trunc(Number(valor) || 0)));
+    void this.lembretes.alterar({ diasAntes: n });
+  }
   private readonly arquivos = inject(Arquivos);
   private readonly snack = inject(MatSnackBar);
   protected readonly ocupado = signal(false);

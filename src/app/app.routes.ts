@@ -54,6 +54,31 @@ export const routes: Routes = [
         loadComponent: () => import('./telas/orcamento/orcamento').then((m) => m.Orcamento),
       },
       {
+        path: 'previsao',
+        title: 'Previsão',
+        loadComponent: () => import('./telas/previsao/previsao').then((m) => m.Previsao),
+      },
+      {
+        path: 'recorrencias',
+        title: 'Contas fixas',
+        loadComponent: () => import('./telas/recorrencias/recorrencias').then((m) => m.Recorrencias),
+      },
+      {
+        path: 'regras',
+        title: 'Regras de categoria',
+        loadComponent: () => import('./telas/regras/regras').then((m) => m.Regras),
+      },
+      {
+        path: 'importar',
+        title: 'Importar extrato',
+        loadComponent: () => import('./telas/importar/importar').then((m) => m.Importar),
+      },
+      {
+        path: 'calculadoras',
+        title: 'Calculadoras',
+        loadComponent: () => import('./telas/calculadoras/calculadoras').then((m) => m.Calculadoras),
+      },
+      {
         path: 'lixeira',
         title: 'Lixeira',
         loadComponent: () => import('./telas/lixeira/lixeira').then((m) => m.Lixeira),

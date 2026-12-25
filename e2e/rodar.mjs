@@ -11,6 +11,7 @@ const servidor = spawn('npx', ['ng', 'serve', '--port', '4300'], { stdio: ['igno
 let saida = '';
 await new Promise((resolver, rejeitar) => {
   const t = setTimeout(() => rejeitar(new Error('ng serve não subiu')), 180000);
+  servidor.on('exit', (codigo) => rejeitar(new Error(`ng serve terminou (código ${codigo}); a porta 4300 está ocupada?`)));
   servidor.stdout.on('data', (d) => {
     saida += d;
     if (/Local:\s+http/.test(saida)) {

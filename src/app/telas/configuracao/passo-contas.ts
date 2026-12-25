@@ -158,7 +158,7 @@ export class PassoContas {
               };
         return { id: v.id, dados };
       });
-      this.dados.salvarLista('contas', linhas);
+      await this.dados.salvarLista('contas', linhas);
       this.salvo.emit();
     });
   }

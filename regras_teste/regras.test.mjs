@@ -271,3 +271,36 @@ describe('auditoria: campos extras, tamanhos e criadoEm', () => {
   });
 });
 
+describe('v1.1: ajuste, recorrências, regras e importação', () => {
+  const gravar = (colecao, id, dados) => setDoc(doc(dbDono(), caminho(DONO, colecao, id)), dados);
+
+  it('ajuste de saldo aceita valor negativo, mas não zero nem com fatura', async () => {
+    await assertSucceeds(gravar('lancamentos', 'a1', lancamento({ tipo: 'ajuste', valor: -850, categoriaId: null })));
+    await assertSucceeds(gravar('lancamentos', 'a2', lancamento({ tipo: 'ajuste', valor: 1200, categoriaId: null })));
+    await assertFails(gravar('lancamentos', 'a3', lancamento({ tipo: 'ajuste', valor: 0 })));
+    await assertFails(gravar('lancamentos', 'a4', lancamento({ tipo: 'ajuste', valor: -10, fatura: '2027-01' })));
+  });
+
+  it('lançamento gerado por recorrência ou importado', async () => {
+    await assertSucceeds(gravar('lancamentos', 'r1_2026-12', lancamento({ recorrenciaId: 'r1' })));
+    await assertSucceeds(gravar('lancamentos', 'i1', lancamento({ importadoId: 'x:abc123' })));
+    await assertFails(gravar('lancamentos', 'i2', lancamento({ importadoId: 'x'.repeat(101) })));
+  });
+
+  it('recorrência válida e inválida', async () => {
+    const r = { ...comum(), descricao: 'Aluguel', tipo: 'saida', valor: 150000, contaId: 'cc', categoriaId: 'mor', dia: 5, inicio: '2026-12', fim: null, ultimoMesGerado: null, ativa: true };
+    await assertSucceeds(gravar('recorrencias', 'r1', r));
+    await assertFails(gravar('recorrencias', 'r2', { ...r, dia: 32 }));
+    await assertFails(gravar('recorrencias', 'r3', { ...r, valor: 0 }));
+    await assertFails(gravar('recorrencias', 'r4', { ...r, tipo: 'transferencia' }));
+    await assertFails(gravar('recorrencias', 'r5', { ...r, tipo: 'aporte' }));
+    await assertFails(gravar('recorrencias', 'r6', { ...r, extra: 1 }));
+  });
+
+  it('regra de categoria', async () => {
+    await assertSucceeds(gravar('regras', 'g1', { ...comum(), contem: 'uber', categoriaId: 'transp', tipo: 'saida' }));
+    await assertFails(gravar('regras', 'g2', { ...comum(), contem: '', categoriaId: 'transp', tipo: 'saida' }));
+    await assertFails(gravar('regras', 'g3', { ...comum(), contem: 'uber', categoriaId: 'transp', tipo: 'aporte' }));
+  });
+});
+

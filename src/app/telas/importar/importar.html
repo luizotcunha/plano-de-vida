@@ -1,0 +1,71 @@
+<h1>Importar extrato</h1>
+<p class="ajuda">
+  Baixe o extrato da conta ou a fatura do cartão no site/app do banco em <strong>OFX</strong> (melhor) ou <strong>CSV</strong> e escolha o arquivo aqui.
+  O app não duplica: transações já importadas são puladas e as que você já lançou à mão são só marcadas como conferidas.
+  A categoria vem das suas <a routerLink="/regras">regras</a> e do seu histórico.
+</p>
+
+<div class="opcoes">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Conta ou cartão</mat-label>
+    <mat-select [formField]="f.contaId">
+      @for (c of contas(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}{{ c.tipo === 'cartao' ? ' (cartão)' : '' }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  @if (ehCartao()) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Fatura</mat-label>
+      <mat-select [formField]="f.fatura">
+        <mat-option value="">Pela data de cada compra</mat-option>
+        @for (m of opcoesFatura(); track m) { <mat-option [value]="m">{{ m | mes }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  }
+  <mat-checkbox [formField]="f.inverterSinais">Inverter sinais (se compras aparecerem como entradas)</mat-checkbox>
+  <button mat-flat-button (click)="arquivo.click()"><mat-icon>upload</mat-icon> Escolher arquivo</button>
+  <input #arquivo type="file" accept=".ofx,.csv,.txt,application/x-ofx,text/csv" (change)="escolherArquivo($event)" aria-label="Arquivo do extrato" hidden />
+</div>
+
+@if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
+
+@if (extrato()) {
+  <p class="resumo">
+    <strong>{{ nomeArquivo() }}</strong> ({{ extrato()!.formato.toUpperCase() }}):
+    {{ contagem().novo }} novo(s) · {{ contagem().conciliar }} já lançado(s) · {{ contagem().duplicado }} já importado(s)
+    @if (contagem().ignorar) { · {{ contagem().ignorar }} ignorado(s) }
+  </p>
+  @if (semCategoria()) { <p class="aviso">{{ semCategoria() }} lançamento(s) sem categoria. Escolha abaixo ou crie <a routerLink="/regras">regras</a>.</p> }
+
+  <div class="rolagem">
+    <table class="tabela">
+      <thead><tr><th></th><th>Data</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th><th>Categoria</th></tr></thead>
+      <tbody>
+        @for (l of linhas(); track l.transacao.id) {
+          <tr [class.apagada]="!l.incluir">
+            <td>
+              @if (l.acao === 'novo' || l.acao === 'conciliar') {
+                <mat-checkbox [checked]="l.incluir" (change)="marcar(l.transacao.id, $event.checked)" [attr.aria-label]="'Incluir ' + l.transacao.descricao" />
+              }
+            </td>
+            <td>{{ l.transacao.data | data: true }}</td>
+            <td>{{ l.transacao.descricao }}@if (l.motivo) { <span class="etiqueta">{{ l.motivo }}</span> }</td>
+            <td class="num" [class.negativo]="l.tipo === 'saida' && l.valor > 0">{{ (l.tipo === 'saida' ? -l.valor : l.valor) | dinheiro }}</td>
+            <td><span class="chip" [class]="l.acao">{{ rotuloAcao[l.acao] }}</span></td>
+            <td class="cat">
+              @if (l.acao === 'novo') {
+                <mat-select [value]="l.categoriaId" (valueChange)="definirCategoria(l.transacao.id, $event)" placeholder="Escolher" [attr.aria-label]="'Categoria de ' + l.transacao.descricao">
+                  @for (c of categoriasPorTipo()[l.tipo]; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+                </mat-select>
+                @if (l.origemCategoria && l.categoriaId) { <span class="origem">{{ l.origemCategoria === 'regra' ? 'regra' : 'histórico' }}</span> }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="acoes">
+    <button mat-flat-button (click)="importar()" [disabled]="!contagem().selecionados">Importar {{ contagem().selecionados }} selecionado(s)</button>
+    <button mat-button (click)="extrato.set(null)">Cancelar</button>
+  </div>
+}

@@ -188,6 +188,21 @@ patrimonio (um documento por item)
 historicoPatrimonio/{AAAA-MM}
   mes, valor (patrimônio líquido do mês)
 
+regras (v1.1) - categoria automática
+  contem (texto), tipo (entrada | saida), categoriaId
+
+recorrencias (v1.1) - contas fixas e assinaturas
+  descricao, tipo (entrada | saida | aporte), valor, contaId, categoriaId,
+  destinoAporte, metaId, dia, inicio (AAAA-MM), fim (AAAA-MM ou nulo),
+  ultimoMesGerado, ativa
+  O lançamento de cada mês tem ID fixo "<recorrência>_<AAAA-MM>" e
+  criadoEm fixo: dois aparelhos offline geram o mesmo documento.
+
+lancamentos (v1.1): tipo "ajuste" (conferência de saldo, valor com sinal,
+  não conta como entrada/saída), recorrenciaId e importadoId (ID da
+  transação do extrato, evita importar duas vezes).
+versaoDados = 2 a partir da v1.1.
+
 Arquivo de cópia (JSON): versaoDados, data da cópia e todas as coleções
 acima, no mesmo formato do banco.
 
@@ -531,3 +546,23 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   commit "docs: ...".
 - Repositório remoto privado (GitHub): opcional, guarda o código fora do
   computador. Só configurar e enviar com autorização do dono.
+
+======================================================================
+14. VERSÃO 1.1 (25/12/2026)
+======================================================================
+- Categoria sugerida: regras "descrição contém X -> categoria" e, sem
+  regra, a categoria mais usada para a mesma descrição. Também completa
+  a descrição com as já usadas.
+- Contas fixas e assinaturas sem data para acabar; lista com total por
+  mês/ano; detecção de saídas que se repetem todo mês.
+- Previsão de saldo de 12 meses e "seguro para gastar até a próxima
+  entrada" (lançamentos futuros, contas fixas, faturas no vencimento e,
+  opcional, o que falta do orçamento).
+- Importar extrato OFX/CSV sem duplicar, conciliando com o que já foi
+  lançado à mão e sugerindo a categoria.
+- Conferir saldo com o banco: cria lançamento de ajuste da diferença.
+- Calculadoras: quitar dívidas (avalanche x bola de neve), financiar ou
+  juntar, desafio das 52 semanas (cria meta).
+- Lembretes de vencimento de fatura (e contas fixas) por notificação
+  local no Android, sem servidor.
+

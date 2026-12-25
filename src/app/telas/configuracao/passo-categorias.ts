@@ -84,7 +84,7 @@ export class PassoCategorias {
       }));
       // Registros de teste não entram na lista, então não podem ser excluídos por ela.
       const teste = this.dados.categorias().filter((c) => c.ordem >= 999);
-      this.dados.salvarLista('categorias', [
+      await this.dados.salvarLista('categorias', [
         ...linhas,
         ...teste.map((c) => ({ id: c.id, dados: { nome: c.nome, tipo: c.tipo, ativa: c.ativa, ordem: c.ordem } })),
       ]);

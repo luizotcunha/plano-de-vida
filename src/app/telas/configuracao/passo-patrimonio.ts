@@ -100,7 +100,7 @@ export class PassoPatrimonio {
 
   protected salvar(): void {
     void submit(this.f, async () => {
-      this.dados.salvarLista(
+      await this.dados.salvarLista(
         'patrimonio',
         this.modelo().linhas.map((v) => ({
           id: v.id,

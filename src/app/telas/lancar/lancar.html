@@ -68,9 +68,14 @@
       @default {
         <mat-form-field>
           <mat-label>Categoria</mat-label>
-          <mat-select [formField]="f.categoriaId">
+          <mat-select [formField]="f.categoriaId" (selectionChange)="aoEscolherCategoria()">
             @for (c of categoriasDoTipo(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
           </mat-select>
+          @if (nomeSugestao(); as n) {
+            <mat-hint><button type="button" class="link" (click)="aplicarSugestao()">Usar sugestão: {{ n }}</button></mat-hint>
+          } @else if (sugestao(); as s) {
+            <mat-hint>Sugerida pela {{ s.origem === 'regra' ? 'regra' : 'descrição' }}</mat-hint>
+          }
         </mat-form-field>
       }
     }
@@ -103,17 +108,25 @@
     <div class="opcoes">
       <mat-checkbox [formField]="f.repetir">Repetir todo mês</mat-checkbox>
       @if (modelo().repetir) {
-        <mat-form-field class="pequeno">
-          <mat-label>Por quantos meses</mat-label>
-          <input matInput type="number" inputmode="numeric" [formField]="f.repetirMeses" />
-        </mat-form-field>
+        @if (modelo().tipo !== 'transferencia') {
+          <mat-checkbox [formField]="f.semFim">Sem data para acabar (conta fixa)</mat-checkbox>
+        }
+        @if (!modelo().semFim || modelo().tipo === 'transferencia') {
+          <mat-form-field class="pequeno">
+            <mat-label>Por quantos meses</mat-label>
+            <input matInput type="number" inputmode="numeric" [formField]="f.repetirMeses" />
+          </mat-form-field>
+        }
       }
     </div>
   }
 
   <mat-form-field class="cheio">
     <mat-label>Descrição (opcional)</mat-label>
-    <input matInput [formField]="f.descricao" />
+    <input matInput [formField]="f.descricao" [matAutocomplete]="auto" (input)="aoMudarDescricao($any($event.target).value)" />
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="escolherDescricao($event.option.value)">
+      @for (d of descricoesSugeridas(); track d) { <mat-option [value]="d">{{ d }}</mat-option> }
+    </mat-autocomplete>
   </mat-form-field>
 
   @for (e of erros(); track e) { <p class="erro" role="alert">{{ e }}</p> }
