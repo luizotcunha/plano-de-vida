@@ -5,13 +5,13 @@ rules_version = '2';
 // - Libera usuarios/{uid} só para o dono logado.
 // - Valida o formato dos dados gravados.
 //
-// O UID do dono só existe depois do primeiro login. Até trocar
-// 'UID_DO_DONO' pelo UID real, NINGUÉM consegue ler nem gravar.
+// UID do dono (conta Google do dono, primeiro login em 25/12/2026).
+// Só este usuário lê e grava. Outro login qualquer é recusado.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function ehDono(uid) {
-      return uid == 'UID_DO_DONO'; // DONO
+      return uid == 'dQRav6Rex4chL74uIpAuR1PkvAC3'; // DONO
     }
 
     function autorizado(uid) {

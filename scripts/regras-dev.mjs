@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const EMAIL_DONO_TESTE = 'dono@teste.local';
 const original = readFileSync('firestore.rules', 'utf8');
-const linha = "return uid == 'UID_DO_DONO'; // DONO";
-if (!original.includes(linha)) {
+const linha = /return uid == '[^']*'; \/\/ DONO/;
+if (!linha.test(original)) {
   console.error('firestore.rules: linha do dono não encontrada.');
   process.exit(1);
 }

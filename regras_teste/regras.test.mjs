@@ -1,6 +1,7 @@
 // Testes das regras do Firestore (seção 8). Rodar com: npm run test:regras
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import {
   assertFails,
   assertSucceeds,
@@ -22,7 +23,7 @@ let ambiente;
 const [host, porta] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
 before(async () => {
-  const regras = readFileSync('firestore.rules', 'utf8').replace("uid == 'UID_DO_DONO'", `uid == '${DONO}'`);
+  const regras = readFileSync('firestore.rules', 'utf8').replace(/uid == '[^']*'; \/\/ DONO/, `uid == '${DONO}'; // DONO`);
 
   ambiente = await initializeTestEnvironment({
     projectId: 'demo-regras',
@@ -96,8 +97,9 @@ describe('acesso', () => {
     await assertFails(setDoc(doc(dbDono(), `usuarios/${DONO}`), { a: 1 }));
   });
 
-  it('com o UID ainda não configurado, ninguém acessa', async () => {
+  it('com as regras publicadas (UID real do dono), um usuário de teste não acessa', async () => {
     const regras = readFileSync('firestore.rules', 'utf8');
+    assert.match(regras, /uid == '[A-Za-z0-9]{20,}'; \/\/ DONO/, 'regras publicadas com o UID do dono');
     const amb = await initializeTestEnvironment({
       projectId: 'demo-regras-sem-dono',
       firestore: { rules: regras, host, port: Number(porta) },

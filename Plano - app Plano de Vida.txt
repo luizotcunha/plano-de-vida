@@ -439,6 +439,15 @@ ETAPA 4 - COMPUTADOR
   regras.
   Pronto quando: instalado pelo Chrome, faz login, abre e lança sem
   internet.
+  Feito em 25/12/2026: https://plano-de-vida-luizin.web.app
+  - authDomain = plano-de-vida-luizin.web.app exigiu adicionar
+    https://plano-de-vida-luizin.web.app/__/auth/handler nos "URIs de
+    redirecionamento autorizados" do cliente OAuth "Web client (auto
+    created by Google Service)" no Google Cloud Console (senão o login
+    dá erro 400 redirect_uri_mismatch).
+  - UID do dono gravado em firestore.rules e publicado.
+  - Publicar: npm run build && npx firebase deploy --only hosting
+    --project producao (regras: --only firestore:rules).
 
 ETAPA 5 - ANDROID
   Capacitor, ícone, login Google nativo, salvar arquivos no celular,
