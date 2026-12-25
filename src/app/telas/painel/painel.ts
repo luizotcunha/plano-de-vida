@@ -11,7 +11,7 @@ import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
 import { Exportacao } from '../../core/exportacao';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
-import { ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, resumoDoMes, somarMeses } from '../../dominio';
+import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, resumoDoMes, somarMeses } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { DataPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
@@ -123,8 +123,6 @@ export class Painel {
         adiavel: true,
       });
     }
-    const apk = this.apkDesatualizado();
-    if (apk) lista.push({ id: 'apk', icone: 'update', texto: `Há uma versão nova do app Android (${apk}). Instale o APK novo.` });
     const adiados = this.adiados();
     return lista.filter((a) => !adiados[a.id] || adiados[a.id] < this.hoje);
   });
@@ -142,10 +140,6 @@ export class Painel {
   private readonly versaoAndroidConhecida = computed(
     () => (this.dados.config().find((d) => d.id === 'app') as { versaoAndroid?: string } | undefined)?.versaoAndroid ?? null,
   );
-  private readonly apkDesatualizado = computed(() => {
-    const conhecida = this.versaoAndroidConhecida();
-    return this.android.nativo && !!conhecida && compararVersao(conhecida, VERSAO_APP) > 0 ? conhecida : null;
-  });
 
   protected readonly variacaoPatrimonio = computed(() => {
     const anterior = this.dados.todos('historicoPatrimonio').find((h) => h.id === somarMeses(mesDaData(this.hoje), -1)) as
@@ -194,15 +188,4 @@ export class Painel {
     await noAparelho;
     this.snack.open(`Saldo de ${conta.nome} ajustado.`, undefined, { duration: 3000 });
   }
-}
-
-/** Compara versões "1.2.3": positivo se a > b. */
-function compararVersao(a: string, b: string): number {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d) return d;
-  }
-  return 0;
 }

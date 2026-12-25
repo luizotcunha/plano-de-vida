@@ -4,6 +4,13 @@ Controle financeiro pessoal: web (computador) e Android, funcionando
 offline. Angular + Firebase (plano gratuito). O plano completo está em
 `Plano - app Plano de Vida.txt`.
 
+## Instalar no Android
+
+Baixe o APK em [Releases](https://github.com/luizotcunha/plano-de-vida/releases/latest)
+e abra no celular (o Android pede para permitir a instalação). A partir da
+versão 1.9 o app procura e baixa as versões novas sozinho; basta tocar em
+"Atualizar".
+
 ## Comandos
 
 | Comando | O que faz |
@@ -17,6 +24,7 @@ offline. Angular + Firebase (plano gratuito). O plano completo está em
 | `npm run build` | Build de produção (web/PWA) em `dist/` |
 | `npx firebase deploy --only hosting --project producao` | Publica o site em https://plano-de-vida-luizin.web.app |
 | `npm run android` | Gera o APK assinado em `dist/apk/` (keystore em `~/plano-de-vida-chaves/`) |
+| `npm run publicar "novidades"` | Envia o main e a tag ao GitHub e cria o Release com o APK; o app instalado se atualiza por ele |
 | `npm run icones` | Regenera a fonte de ícones ao usar um ícone novo (requer fonttools) |
 
 ## Estrutura

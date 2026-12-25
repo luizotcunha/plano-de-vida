@@ -12,6 +12,7 @@ import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { Dados } from '../../dados/dados';
 import { Exportacao } from '../../core/exportacao';
+import { Atualizacao } from '../../core/atualizacao';
 import { Lembretes } from '../../core/lembretes';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Arquivos } from '../../core/arquivos';
@@ -54,6 +55,7 @@ export class Ajustes {
   protected readonly versao = VERSAO_APP;
   protected readonly emulador = environment.usarEmulador;
   protected readonly lembretes = inject(Lembretes);
+  protected readonly atualizacao = inject(Atualizacao);
   private readonly exportacao = inject(Exportacao);
 
   protected alterarDiasAntes(valor: string): void {

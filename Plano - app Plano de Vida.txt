@@ -502,12 +502,11 @@ ETAPA 6 - COMEÇAR A USAR
   baixar a primeira cópia (Ajustes > Baixar cópia).
 
 COMO ATUALIZAR O APP DEPOIS
-  1. Subir a versão em package.json e src/app/versao.ts (ex.: 1.0.1)
-  2. npm run verificar
+  1. Subir a versão em package.json e src/app/versao.ts (ex.: 1.9.1)
+  2. npm run verificar; commit no main
   3. Web: npm run build && npx firebase deploy --only hosting --project producao
-  4. Android: npm run android -> instalar dist/apk/plano-de-vida-<versão>-release.apk
-     por cima do app atual (mesma keystore; os dados continuam)
-  5. Commit e tag v<versão>
+  4. Android e GitHub: npm run publicar "novidades"
+     (tag, APK assinado e Release; o app instalado encontra e baixa sozinho)
 
 ======================================================================
 11. ORIENTAÇÕES PARA O CLAUDE NO LINUX
@@ -548,8 +547,9 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   dados reais ou cópias JSON dos dados (.gitignore cuida disso).
 - O plano (este arquivo) também é versionado: mudanças de decisão viram
   commit "docs: ...".
-- Repositório remoto privado (GitHub): opcional, guarda o código fora do
-  computador. Só configurar e enviar com autorização do dono.
+- Repositório remoto PÚBLICO desde 25/12/2026, a pedido do dono:
+  https://github.com/luizotcunha/plano-de-vida
+  Nunca enviar segredos (keystore, senhas, client_secret*.json) nem dados.
 
 ======================================================================
 14. VERSÃO 1.1 (25/12/2026)
@@ -570,3 +570,12 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Lembretes de vencimento de fatura (e contas fixas) por notificação
   local no Android, sem servidor.
 
+======================================================================
+15. VERSÃO 1.9 (25/12/2026)
+======================================================================
+- Atualização automática do app Android pelos Releases do GitHub: ao
+  abrir (no máximo a cada 6 h) procura versão nova e já baixa o APK,
+  conferindo o SHA-256. Falta só tocar em "Atualizar". O Android pede
+  confirmação na primeira vez; no Android 12+ as seguintes podem
+  dispensá-la. O app fecha ao atualizar e os dados continuam.
+- A versão 1.8 e anteriores não têm isso: a 1.9 é instalada à mão.
