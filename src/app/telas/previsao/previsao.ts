@@ -1,13 +1,12 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { Visao } from '../../dados/visao';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 
 @Component({
   selector: 'app-previsao',
-  imports: [RouterLink, MatCardModule, MatSlideToggleModule, DinheiroPipe, MesPipe, DataPipe],
+  imports: [RouterLink, MatCardModule, DinheiroPipe, MesPipe, DataPipe],
   templateUrl: './previsao.html',
   styleUrl: './previsao.scss',
 })

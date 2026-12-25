@@ -21,7 +21,7 @@ interface LinhaCategoria {
   styleUrl: './estilos.scss',
   template: `
     <form (submit)="salvar(); $event.preventDefault()">
-      <p class="ajuda">Categorias com lançamentos não devem ser apagadas: desmarque "Ativa" para escondê-las. O orçamento por categoria entra na Etapa 3.</p>
+      <p class="ajuda">Categorias com lançamentos não devem ser apagadas: desmarque "Ativa" para escondê-las.</p>
       @for (linha of f.linhas; track $index; let i = $index) {
         <div class="linha">
           <mat-form-field><mat-label>Nome</mat-label><input matInput [formField]="linha.nome" /></mat-form-field>

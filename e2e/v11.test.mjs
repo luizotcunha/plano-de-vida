@@ -219,6 +219,53 @@ describe('v1.1', () => {
     await p().getByText('Disponível no app Android').waitFor();
   });
 
+  it('extrato: meses futuros mostram recorrentes previstas; ajustar e pular só um mês', async () => {
+    const recs = await documentosNoEmulador('recorrencias');
+    const aluguel = recs.find((r) => r.campos.descricao.stringValue === 'Aluguel');
+    const idRec = aluguel.caminho.split('/').pop();
+
+    await p().goto(`${URL_APP}/extrato`);
+    await p().getByRole('button', { name: 'Próximo mês' }).click();
+    const previstos = p().getByRole('region', { name: 'Previstos (recorrentes)' });
+    const item = previstos.getByRole('button', { name: 'Ajustar Aluguel só neste mês' });
+    await item.getByText(/20\/01/).waitFor();
+    await capturar(p(), 'v18-extrato-previstos');
+
+    // Ajusta só janeiro: 1.600,00
+    await item.click();
+    const d = p().getByRole('dialog');
+    await d.getByText('Ajustar só janeiro de 2027').waitFor();
+    await d.getByLabel('Valor (R$)').fill('1.600,00');
+    await d.getByRole('button', { name: 'Salvar só este mês' }).click();
+    await p().getByText('Ajustado só neste mês.').waitFor();
+    const jan = await esperarValor(async () => (await documentosNoEmulador('lancamentos')).find((l) => l.caminho.endsWith(`/${idRec}_2027-01`)), (l) => !!l);
+    assert.equal(jan.campos.valor.integerValue, '160000');
+    assert.equal(jan.campos.recorrenciaId.stringValue, idRec);
+    // a recorrente continua igual
+    const depois = (await documentosNoEmulador('recorrencias')).find((r) => r.caminho.endsWith(`/${idRec}`));
+    assert.equal(depois.campos.valor.integerValue, '150000');
+    // em janeiro passa a ser um lançamento normal (sai dos previstos)
+    assert.equal(await previstos.getByRole('button', { name: 'Ajustar Aluguel só neste mês' }).count(), 0);
+    await p().locator('.dia').getByText('Aluguel').waitFor();
+
+    // Fevereiro: pular
+    await p().getByRole('button', { name: 'Próximo mês' }).click();
+    await previstos.getByRole('button', { name: 'Ajustar Aluguel só neste mês' }).click();
+    await p().getByRole('dialog').getByRole('button', { name: 'Pular este mês' }).click();
+    await p().getByText('Não vai lançar neste mês.').waitFor();
+    const fev = await esperarValor(async () => (await documentosNoEmulador('lancamentos')).find((l) => l.caminho.endsWith(`/${idRec}_2027-02`)), (l) => !!l?.campos.excluidoEm?.stringValue);
+    assert.ok(fev.campos.excluidoEm.stringValue);
+    assert.equal(await p().getByRole('button', { name: 'Ajustar Aluguel só neste mês' }).count(), 0);
+
+    // Meses passados não mostram previstos
+    await p().goto(`${URL_APP}/extrato`);
+    // dezembro ainda tem a Pensão de janeiro prevista para 31/12 (dia útil anterior)
+    await p().getByRole('region', { name: 'Previstos (recorrentes)' }).getByText('Pensão').waitFor();
+    await p().getByRole('button', { name: 'Mês anterior' }).click();
+    await p().getByText('novembro de 2026').waitFor();
+    await p().getByRole('region', { name: 'Previstos (recorrentes)' }).waitFor({ state: 'detached' });
+  });
+
   it('quem já tinha configurado sem "Pensão" ganha a categoria uma vez (entrada e saída)', async () => {
     // Simula um usuário antigo: renomeia as "Pensão" que vieram no padrão.
     const cats = await documentosNoEmulador('categorias');

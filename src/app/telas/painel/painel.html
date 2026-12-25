@@ -54,19 +54,15 @@
       @if (resumo().aportes) { <p class="nota">Aportes no mês: <app-valor [centavos]="resumo().aportes" /></p> }
 
       <div class="categorias">
-        @for (c of categorias().linhas; track c.nome) {
+        @for (c of categorias(); track c.nome) {
           <div class="categoria">
             <app-icone-categoria [nome]="c.nome" [pequeno]="true" />
             <div class="cat-corpo">
               <div class="cat-topo">
                 <span class="cat-nome">{{ c.nome }}</span>
-                <span class="cat-valores" [class.negativo]="c.estourou">
-                  <app-valor [centavos]="c.realizado" />@if (c.previsto) { <span class="suave"> de </span><app-valor [centavos]="c.previsto" /> }
-                </span>
+                <span class="cat-valores"><app-valor [centavos]="c.realizado" /></span>
               </div>
-              @if (categorias().comOrcamento) {
-                <div class="trilho"><div class="barra" [class.estourou]="c.estourou" [style.width.%]="c.pct"></div></div>
-              }
+              <div class="trilho"><div class="barra" [style.width.%]="c.pct"></div></div>
             </div>
           </div>
         } @empty {
@@ -74,8 +70,7 @@
         }
       </div>
       <div class="rodape-bloco">
-        @if (!categorias().comOrcamento) { <a mat-button routerLink="/orcamento">Definir orçamento</a> }
-        @else { <a mat-button routerLink="/orcamento">Ver orçamento</a> }
+        <a mat-button routerLink="/recorrencias">Recorrentes</a>
         <a mat-button routerLink="/extrato">Ver extrato</a>
       </div>
       <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou no vencimento, se ainda em aberto).</p>

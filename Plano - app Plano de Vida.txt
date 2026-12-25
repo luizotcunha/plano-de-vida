@@ -118,7 +118,9 @@ estreita): menu inferior e cartões. Escolher pelo tamanho da tela.
 Tudo fica em usuarios/{uid}/<coleção>/<documento>:
   config/perfil, config/app, contas, categorias, lancamentos,
   pagamentosFatura, metas, patrimonio, historicoPatrimonio/{AAAA-MM},
-  orcamentos/{AAAA}
+  regras, recorrencias
+  (orcamentos/{AAAA} foi removido na v1.8: o planejamento vem das recorrentes;
+  cópias antigas com essa coleção restauram ignorando-a)
 
 Convenções:
 - Dinheiro em CENTAVOS, número inteiro (R$ 10,50 = 1050)
@@ -162,9 +164,6 @@ contas
 categorias
   nome, tipo (entrada | saida), ordem, ativa
   Categoria com lançamentos não é apagada: fica inativa.
-
-orcamentos/{AAAA}
-  ano, valores { categoriaId: [12 valores mensais] }
 
 lancamentos
   tipo (entrada | saida | aporte | transferencia), data, valor,

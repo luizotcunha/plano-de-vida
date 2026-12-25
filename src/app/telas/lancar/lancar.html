@@ -154,7 +154,7 @@
             <span class="dica">
               @if (p.lancadas < modelo().parcelas) { Lança {{ p.lancadas }} parcela(s) ({{ p.totalLancado | dinheiro }}): }
               parcela {{ p.primeira.parcela }} na fatura de {{ p.primeira.fatura | mes }}@if (p.lancadas > 1) {, última ({{ p.ultima.parcela }}) em {{ p.ultima.fatura | mes }}}.
-              Cada parcela conta na fatura e no mês dela (orçamento, previsão e saldo).
+              Cada parcela conta na fatura e no mês dela (previsão, saldo e Início).
             </span>
             @if (p.avisoFaturaInicial) {
               <span class="aviso-parcela">A fatura em andamento informada na configuração já pode incluir esta parcela. Se incluir, escolha a fatura seguinte.</span>

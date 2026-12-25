@@ -26,3 +26,10 @@
 .cadeado { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
 .vazio { display: grid; justify-items: center; gap: 8px; padding: 48px 0; color: var(--mat-sys-on-surface-variant); mat-icon { font-size: 48px; width: 48px; height: 48px; opacity: 0.5; } }
 .nota { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); text-align: center; }
+
+// Recorrentes previstas (meses que ainda não chegaram)
+.previstos { margin-bottom: 8px; }
+.previstos .itens { background: transparent; border: 1px dashed var(--mat-sys-outline-variant); }
+.previsto .titulo, .previsto .valor { opacity: 0.85; }
+.mini { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
+.previsto-total { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }

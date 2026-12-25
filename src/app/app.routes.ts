@@ -55,11 +55,6 @@ export const routes: Routes = [
         loadComponent: () => import('./telas/usuarios/usuarios').then((m) => m.Usuarios),
       },
       {
-        path: 'orcamento',
-        title: 'Orçamento',
-        loadComponent: () => import('./telas/orcamento/orcamento').then((m) => m.Orcamento),
-      },
-      {
         path: 'previsao',
         title: 'Previsão',
         loadComponent: () => import('./telas/previsao/previsao').then((m) => m.Previsao),

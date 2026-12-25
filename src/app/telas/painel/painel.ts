@@ -11,7 +11,7 @@ import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
 import { Exportacao } from '../../core/exportacao';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
-import { ContaCorrente, lancamentoDeAjuste, mesDaData, previstoRealizado, resumoDoMes, somarMeses } from '../../dominio';
+import { ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, resumoDoMes, somarMeses } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { DataPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
@@ -55,7 +55,7 @@ export class Painel {
     const passos = [
       { feito: this.configurado(), texto: 'Configurar contas, cartões e categorias', rota: '/configuracao' },
       { feito: this.dados.lancamentos().length > 0, texto: 'Fazer o primeiro lançamento', rota: '/lancar' },
-      { feito: !!this.visao.orcamento(Number(this.hoje.slice(0, 4))), texto: 'Definir o orçamento do ano', rota: '/orcamento' },
+      { feito: this.dados.recorrencias().length > 0, texto: 'Cadastrar o que se repete todo mês (salário, aluguel…)', rota: '/recorrencias' },
       { feito: !!this.perfil()?.ultimaCopia, texto: 'Baixar a primeira cópia dos dados', rota: '/ajustes' },
     ];
     return passos.every((p) => p.feito) || this.dados.lancamentos().length > 20 ? null : passos;
@@ -65,28 +65,19 @@ export class Painel {
     resumoDoMes(this.mes(), this.dados.contas(), this.dados.lancamentos(), this.dados.pagamentosFatura()),
   );
 
-  /** Categorias de saída do mês: com orçamento mostra barra; senão, só o gasto. */
+  /** Maiores gastos do mês por categoria (barra em relação ao maior). */
   protected readonly categorias = computed(() => {
-    const linhas = previstoRealizado(
+    const linhas = realizadoPorCategoria(
       this.mes(),
       this.dados.categorias(),
-      this.visao.orcamento(Number(this.mes().slice(0, 4))),
       this.dados.contas(),
       this.dados.lancamentos(),
       this.dados.pagamentosFatura(),
-    ).filter((l) => l.tipo === 'saida');
-    const comOrcamento = linhas.some((l) => l.previsto > 0);
-    return {
-      comOrcamento,
-      linhas: linhas
-        .sort((a, b) => b.realizado - a.realizado || b.previsto - a.previsto)
-        .slice(0, 6)
-        .map((l) => ({
-          ...l,
-          pct: l.previsto > 0 ? Math.min(100, (l.realizado / l.previsto) * 100) : 0,
-          estourou: l.previsto > 0 && l.realizado > l.previsto,
-        })),
-    };
+    )
+      .filter((l) => l.tipo === 'saida')
+      .slice(0, 6);
+    const maior = Math.max(1, ...linhas.map((l) => l.realizado));
+    return linhas.map((l) => ({ ...l, pct: Math.max(2, (l.realizado / maior) * 100) }));
   });
 
   protected readonly faturas = computed(() =>
@@ -119,11 +110,6 @@ export class Painel {
     }
     for (const d of this.visao.diferencasFaturas()) {
       lista.push({ id: `dif-${d.cartaoId}-${d.fatura}`, icone: 'warning', texto: `Fatura paga com diferença de compras chegadas depois`, acao: { rotulo: 'Resolver', rota: '/cartoes' }, grave: true });
-    }
-    if (this.mes() === mesDaData(this.hoje)) {
-      for (const c of this.categorias().linhas.filter((l) => l.estourou)) {
-        lista.push({ id: `orc-${c.categoriaId}-${this.mes()}`, icone: 'error', texto: `${c.nome} passou do orçamento do mês`, acao: { rotulo: 'Ver', rota: '/orcamento' }, adiavel: true });
-      }
     }
     const negativo = this.previsao().meses.find((m) => m.saldoFim < 0);
     if (negativo) lista.push({ id: `neg-${negativo.mes}`, icone: 'trending_down', texto: `Saldo previsto fica negativo em ${negativo.mes.split('-').reverse().join('/')}`, acao: { rotulo: 'Ver previsão', rota: '/previsao' }, grave: true });
