@@ -12,3 +12,5 @@ export * from './lancamentos';
 export * from './operacoes';
 export * from './lixeira';
 export * from './padroes';
+export * from './planejamento';
+export * from './copia';
