@@ -167,8 +167,7 @@ export class Usuarios implements OnInit {
     const texto =
       `Liberei seu acesso ao Plano de Vida, um app de finanças pessoais. ` +
       `Entre com a conta Google ${c.email}.\n\n` +
-      `No computador ou iPhone: ${SITE}\n` +
-      `No Android (instalar o app): ${SITE}/apk/plano-de-vida.apk`;
+      `Abra ${SITE} (no celular, dá para instalar pelo menu do navegador: "Instalar app" ou "Adicionar à tela inicial").`;
     const r = await this.arquivos.compartilharTexto('Convite para o Plano de Vida', texto);
     if (r === 'copiado') this.snack.open('Convite copiado. Cole numa mensagem.', undefined, { duration: 4000 });
   }
