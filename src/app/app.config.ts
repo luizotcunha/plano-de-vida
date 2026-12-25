@@ -2,6 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import {
   ApplicationConfig,
+  inject,
   LOCALE_ID,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -9,6 +10,7 @@ import {
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { pedirArmazenamentoPersistente } from './core/firebase';
+import { Android } from './core/android';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 
@@ -21,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     provideAppInitializer(() => {
       void pedirArmazenamentoPersistente();
+      inject(Android).iniciar();
     }),
     // PWA: abre e lança sem internet. Registra logo, sem esperar o app
     // ficar "estável" (a conexão do Firestore fica sempre aberta).

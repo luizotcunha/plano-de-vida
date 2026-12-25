@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432">
+  <!-- Frente do ícone adaptativo do Android (108dp; área segura = 66dp no centro) -->
+  <g transform="translate(84 84) scale(0.515625)">
+    <polyline points="112,344 200,264 264,304 384,176" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="384" cy="176" r="30" fill="#7ee0b5"/>
+    <line x1="112" y1="400" x2="400" y2="400" stroke="#ffffff" stroke-opacity="0.45" stroke-width="20" stroke-linecap="round"/>
+  </g>
+</svg>

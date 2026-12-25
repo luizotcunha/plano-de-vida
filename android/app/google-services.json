@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "540256580089",
+    "project_id": "plano-de-vida-luizin",
+    "storage_bucket": "plano-de-vida-luizin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:540256580089:android:df911b2610384dcedd0d28",
+        "android_client_info": {
+          "package_name": "br.com.planodevida.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "540256580089-dsll4816er9dl6l9a4tqfa7vb042r1n1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.planodevida.app",
+            "certificate_hash": "4579b241380f3bebafe52ba9973776c2a5e4cfba"
+          }
+        },
+        {
+          "client_id": "540256580089-p377mjkaffrh7cfnq563u8jrfqkthaov.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.planodevida.app",
+            "certificate_hash": "c54054aa568d8e78d5dea6fb81addf625575a2fe"
+          }
+        },
+        {
+          "client_id": "540256580089-026foir4tbnvmund4lkcejkh34ip0ea5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYZfkC4rZqU7DbeiJFNk3_h0iAeMIJVJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "540256580089-026foir4tbnvmund4lkcejkh34ip0ea5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

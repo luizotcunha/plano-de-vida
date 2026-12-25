@@ -1,6 +1,6 @@
 {
   "name": "plano-de-vida",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -13,7 +13,9 @@
     "emulador": "node scripts/regras-dev.mjs && firebase emulators:start --config firebase.dev.json --import=./emulator-data --export-on-exit",
     "verificar": "node scripts/icones.mjs --conferir && npm run test && npm run test:regras && npm run e2e && npm run build",
     "e2e": "node scripts/regras-dev.mjs && firebase emulators:exec --config firebase.dev.json --only auth,firestore \"node e2e/rodar.mjs\"",
-    "icones": "node scripts/icones.mjs"
+    "icones": "node scripts/icones.mjs",
+    "android": "scripts/android.sh release",
+    "android:debug": "scripts/android.sh debug"
   },
   "private": true,
   "packageManager": "npm@12.2.3",
@@ -27,6 +29,12 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/service-worker": "^22.3.0",
+    "@capacitor-firebase/authentication": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "@fontsource/roboto": "^5.3.1",
     "firebase": "^13.5.1",
     "rxjs": "~7.8.0",
@@ -37,6 +45,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
+    "@capacitor/cli": "^9.2.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "firebase-tools": "^15.40.0",
     "jsdom": "^31.0.0",

@@ -14,7 +14,10 @@ offline. Angular + Firebase (plano gratuito). O plano completo está em
 | `npm run test:regras` | Testes das regras de segurança do Firestore (sobe o emulador sozinho) |
 | `npm run e2e` | Testes de ponta a ponta no Chrome (offline, sincronização, outro usuário) |
 | `npm run verificar` | Tudo acima + build. Rodar antes de cada commit |
-| `npm run build` | Build de produção em `dist/` |
+| `npm run build` | Build de produção (web/PWA) em `dist/` |
+| `npx firebase deploy --only hosting --project producao` | Publica o site em https://plano-de-vida-luizin.web.app |
+| `npm run android` | Gera o APK assinado em `dist/apk/` (keystore em `~/plano-de-vida-chaves/`) |
+| `npm run icones` | Regenera a fonte de ícones ao usar um ícone novo (requer fonttools) |
 
 ## Estrutura
 
@@ -28,4 +31,4 @@ offline. Angular + Firebase (plano gratuito). O plano completo está em
 
 ## Requisitos
 
-Node 26, npm, JDK 21 e Google Chrome.
+Node 26, npm, JDK 21, Google Chrome e, para o APK, o Android SDK em `~/Android/Sdk`.

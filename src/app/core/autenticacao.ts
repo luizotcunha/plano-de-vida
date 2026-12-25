@@ -1,4 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -48,6 +50,7 @@ export class Autenticacao {
 
   async entrar(): Promise<void> {
     this.erro.set(null);
+    if (Capacitor.isNativePlatform()) return this.entrarNativo();
     const provedor = new GoogleAuthProvider();
     provedor.setCustomParameters({ prompt: 'select_account' });
     try {
@@ -68,7 +71,27 @@ export class Autenticacao {
     }
   }
 
+  /** Android: login Google nativo e a credencial repassada ao SDK web. */
+  private async entrarNativo(): Promise<void> {
+    try {
+      const r = await FirebaseAuthentication.signInWithGoogle();
+      const idToken = r.credential?.idToken;
+      if (!idToken) throw new Error('Login sem credencial do Google.');
+      await signInWithCredential(this.fb.auth, GoogleAuthProvider.credential(idToken));
+    } catch (e: unknown) {
+      const msg = String((e as { message?: string }).message ?? e);
+      if (/cancel/i.test(msg)) return;
+      this.erro.set(
+        /network|internet|offline/i.test(msg)
+          ? 'Sem internet. O primeiro login em cada aparelho precisa de conexão.'
+          : 'Não foi possível entrar. Tente de novo.',
+      );
+      console.error(e);
+    }
+  }
+
   async sair(): Promise<void> {
+    if (Capacitor.isNativePlatform()) await FirebaseAuthentication.signOut().catch(() => undefined);
     await signOut(this.fb.auth);
   }
 }
