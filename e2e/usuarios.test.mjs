@@ -1,7 +1,7 @@
-// Vários usuários por convite (v1.4).
+// Vários usuários: qualquer conta usa o próprio espaço; só o dono vê "Quem usa o app".
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, documentosNoEmulador, entrarComo, esperarValor, limparBanco, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, documentosNoEmulador, entrarComo, esperarValor, limparBanco, URL_APP } from './util.mjs';
 
 let dono;
 let amiga;
@@ -20,61 +20,49 @@ after(async () => {
 const uidDe = (caminho) => caminho.split('/usuarios/')[1].split('/')[0];
 
 describe('Vários usuários', () => {
-  it('sem convite: a amiga vê "Ainda sem acesso"', async () => {
-    await entrarComo(amiga.pagina, 'amiga@teste.local');
-    await amiga.pagina.getByRole('heading', { name: 'Ainda sem acesso' }).waitFor();
-    await amiga.pagina.getByText('amiga@teste.local').waitFor();
-  });
-
-  it('o dono libera o e-mail em Ajustes → Usuários', async () => {
-    const p = dono.pagina;
-    await entrarComo(p, 'dono@teste.local');
-    await p.getByRole('link', { name: /Usuários/ }).click();
-    await p.getByText('Ninguém além de você ainda.').waitFor();
-    await preencher(p, 'E-mail da conta Google', ' Amiga@Teste.local ');
-    await preencher(p, 'Nome (opcional)', 'Amiga');
-    await p.getByRole('button', { name: 'Liberar acesso' }).click();
-    await p.getByRole('button', { name: 'Remover acesso de amiga@teste.local' }).waitFor();
-    const convites = await documentosNoEmulador('acesso');
-    assert.equal(convites.length, 1);
-    assert.match(convites[0].caminho, /\/acesso\/amiga@teste\.local$/);
-  });
-
-  it('a amiga entra com os próprios dados, separados, e não vê a tela de usuários', async () => {
+  it('qualquer conta entra direto, com o próprio espaço', async () => {
     const p = amiga.pagina;
-    await p.getByRole('button', { name: 'Tentar de novo' }).click();
+    await entrarComo(p, 'amiga@teste.local', '/painel');
     await p.getByText('Falta terminar a configuração inicial.').waitFor();
     await p.goto(`${URL_APP}/ajustes`);
-    await p.getByRole('heading', { name: 'Ajustes' }).waitFor();
-    assert.equal(await p.getByRole('link', { name: /Usuários/ }).count(), 0);
     await p.getByRole('button', { name: 'Criar registro de teste' }).click();
     await p.getByText('1 registro(s) de teste.').waitFor();
-    const docs = await esperarValor(() => documentosNoEmulador('categorias'), (d) => d.length === 1);
-
-    // O dono cria o dele: ficam em pastas diferentes e cada um só vê o seu.
-    await dono.pagina.goto(`${URL_APP}/ajustes`);
-    await dono.pagina.getByRole('button', { name: 'Criar registro de teste' }).click();
-    await dono.pagina.getByText('1 registro(s) de teste.').waitFor();
-    const todos = await esperarValor(() => documentosNoEmulador('categorias'), (d) => d.length === 2);
-    assert.notEqual(uidDe(todos[0].caminho), uidDe(todos[1].caminho));
-    await p.reload();
-    await p.getByText('1 registro(s) de teste.').waitFor();
-    assert.ok(docs[0].caminho);
-
-    await p.goto(`${URL_APP}/usuarios`);
-    await p.waitForURL(/\/painel$/);
+    assert.equal(await p.getByRole('link', { name: /Quem usa o app/ }).count(), 0);
   });
 
-  it('acesso removido: ao reabrir, a amiga cai em "Ainda sem acesso"', async () => {
+  it('dados separados: cada um só vê o seu', async () => {
     const p = dono.pagina;
-    await p.goto(`${URL_APP}/usuarios`);
-    await p.getByRole('button', { name: 'Remover acesso de amiga@teste.local' }).click();
-    await p.getByRole('dialog').getByRole('button', { name: 'Remover' }).click();
-    await p.getByText('Ninguém além de você ainda.').waitFor();
-    assert.equal((await documentosNoEmulador('acesso')).length, 0);
+    await entrarComo(p, 'dono@teste.local');
+    await p.getByText('0 registro(s) de teste.').waitFor();
+    await p.getByRole('button', { name: 'Criar registro de teste' }).click();
+    await p.getByText('1 registro(s) de teste.').waitFor();
+    const todos = await esperarValor(() => documentosNoEmulador('categorias'), (d) => d.length === 2);
+    assert.notEqual(uidDe(todos[0].caminho), uidDe(todos[1].caminho));
+  });
 
-    await amiga.pagina.reload();
-    await amiga.pagina.getByRole('heading', { name: 'Ainda sem acesso' }).waitFor({ timeout: 15000 });
+  it('fichas de uso: e-mail, acesso e alteração, sem dados financeiros', async () => {
+    const fichas = await esperarValor(
+      () => documentosNoEmulador('diretorio'),
+      (d) => d.length === 2 && d.every((f) => f.campos.ultimaAlteracao?.timestampValue),
+      10000,
+    );
+    const amigaFicha = fichas.find((f) => f.campos.email.stringValue === 'amiga@teste.local');
+    assert.ok(amigaFicha.campos.primeiroAcesso.timestampValue);
+    assert.equal(amigaFicha.campos.plataforma.stringValue, 'web');
+    assert.deepEqual(Object.keys(amigaFicha.campos).sort(), ['email', 'nome', 'plataforma', 'primeiroAcesso', 'ultimaAlteracao', 'ultimoAcesso', 'versao']);
+  });
+
+  it('só o dono vê a tela "Quem usa o app"', async () => {
+    const p = dono.pagina;
+    await p.getByRole('link', { name: /Quem usa o app/ }).click();
+    const lista = p.getByRole('list', { name: 'Contas' });
+    await lista.getByText('amiga@teste.local').waitFor();
+    await lista.getByText('dono@teste.local').waitFor();
+    await p.getByText('2', { exact: true }).first().waitFor();
+    assert.equal(await lista.getByText('agora').count() >= 2, true);
+
+    await amiga.pagina.goto(`${URL_APP}/usuarios`);
+    await amiga.pagina.waitForURL(/\/painel$/);
   });
 
   it('nenhum erro do Angular', () => {

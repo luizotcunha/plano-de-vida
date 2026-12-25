@@ -7,6 +7,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Diretorio } from '../../core/diretorio';
 import { Dados } from '../../dados/dados';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
 
@@ -34,6 +35,12 @@ export class Casca {
     { initialValue: false },
   );
   protected readonly carregado = this.dados.carregado;
+
+  constructor() {
+    // Ficha de uso (último acesso) para a tela "Quem usa o app" do dono.
+    inject(Diretorio).registrarAcesso();
+  }
+
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
   protected readonly configuracaoConcluida = this.dados.configuracaoConcluida;
 

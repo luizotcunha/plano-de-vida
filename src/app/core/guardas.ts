@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Acesso } from './acesso';
+import { Diretorio } from './diretorio';
 import { Autenticacao } from './autenticacao';
 
 // inject() só funciona antes do primeiro await.
@@ -18,18 +18,12 @@ export const somenteSemLogin: CanActivateFn = async () => {
   return auth.usuario() ? router.parseUrl('/') : true;
 };
 
-/** Só o dono e os convidados entram no app. */
-export const exigeAcesso: CanActivateFn = async () => {
+
+/** Telas de administração: só o dono. */
+export const somenteDono: CanActivateFn = async () => {
   const auth = inject(Autenticacao);
-  const acesso = inject(Acesso);
+  const diretorio = inject(Diretorio);
   const router = inject(Router);
   await auth.pronto;
-  if (!auth.usuario()) return router.parseUrl('/entrar');
-  return (await acesso.verificar()) ? true : router.parseUrl('/sem-acesso');
-};
-
-/** Telas de administração (convites): só o dono. */
-export const somenteDono: CanActivateFn = () => {
-  const acesso = inject(Acesso);
-  return acesso.ehDono() ? true : inject(Router).parseUrl('/');
+  return diretorio.ehDono() ? true : router.parseUrl('/');
 };

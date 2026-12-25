@@ -100,14 +100,11 @@ describe('Etapa 1', () => {
     assert.ok(depois - antes <= 2, `reabrir leu ${depois - antes} documentos (esperado ~0, eram 21)`);
   });
 
-  it('outro usuário (sem convite) não entra nem lê nada', async () => {
+  it('outro usuário entra no próprio espaço vazio e não vê nada do dono', async () => {
     await sair();
-    await pagina.goto(`${URL_APP}/entrar`);
-    await pagina.waitForFunction(() => '__entrarComoTeste' in window);
-    await pagina.evaluate((e) => window.__entrarComoTeste(e), 'outro@teste.local');
-    await pagina.goto(`${URL_APP}/ajustes`);
-    await pagina.getByRole('heading', { name: 'Ainda sem acesso' }).waitFor();
-    assert.match(pagina.url(), /\/sem-acesso$/);
+    await entrarComo('outro@teste.local');
+    await pagina.getByText('0 registro(s) de teste.').waitFor();
+    assert.equal(await pagina.getByRole('link', { name: /Quem usa o app/ }).count(), 0);
     assert.equal((await documentosNoEmulador('categorias')).length, 21, 'dados do dono intactos');
   });
 

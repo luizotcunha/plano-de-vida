@@ -2,6 +2,7 @@ account_balance
 account_circle
 add
 add_card
+android
 backup
 beach_access
 calculate
@@ -36,15 +37,13 @@ group
 health_and_safety
 home
 insights
+language
 lock
 logout
 notifications
 offline
 payments
 pendente
-person
-person_add
-person_remove
 pets
 price_change
 query_stats
@@ -60,10 +59,9 @@ savings
 school
 search
 settings
-share
-shield_person
 shopping_bag
 shopping_cart
+smartphone
 subscriptions
 swap_horiz
 sync
