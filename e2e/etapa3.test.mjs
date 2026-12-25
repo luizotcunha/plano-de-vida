@@ -193,7 +193,16 @@ describe('Etapa 3', () => {
     assert.match(automatica.nome, /copia/);
     await p().getByText(/Restauração enviada/).waitFor();
     await p().getByRole('status').getByText('Sincronizado').waitFor({ timeout: 30000 }).catch(() => {});
-    assert.equal(await esperarValor(contar, (n) => n === 1, 15000), 1);
+    const n = await esperarValor(contar, (x) => x === 1, 15000);
+    if (n !== 1) {
+      const avisos = await p().locator('.erro').allTextContents();
+      const todos = {};
+      for (const c of ['config', 'contas', 'categorias', 'lancamentos', 'metas', 'patrimonio', 'historicoPatrimonio', 'orcamentos']) {
+        todos[c] = (await documentosNoEmulador(c)).length;
+      }
+      console.log('FALHA RESTAURAR', JSON.stringify({ avisos, todos }));
+    }
+    assert.equal(n, 1);
 
     // nova cópia deve ser igual à de antes
     await p().reload();

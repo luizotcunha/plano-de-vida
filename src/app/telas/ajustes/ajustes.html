@@ -50,10 +50,10 @@
       }
     </mat-card-content>
     <mat-card-actions>
-      <button mat-stroked-button (click)="baixarCopia()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
-      <button mat-stroked-button (click)="arquivo.click()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
+      <button mat-stroked-button (click)="baixarCopia()" [disabled]="!dados.carregado()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
+      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.carregado()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
       <input #arquivo type="file" accept="application/json,.json" (change)="escolherArquivo($event)" aria-label="Arquivo de cópia" />
-      <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado()"><mat-icon>grid_on</mat-icon> Exportar Excel</button>
+      <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado() || !dados.carregado()"><mat-icon>grid_on</mat-icon> Exportar Excel</button>
     </mat-card-actions>
   </mat-card>
 

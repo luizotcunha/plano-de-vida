@@ -30,6 +30,7 @@ export class Exportacao {
 
   /** Baixa a cópia completa (funciona offline, a partir do cache) e marca a data. */
   async baixarCopia(): Promise<void> {
+    await this.dados.aguardarCarregamento(); // cópia nunca sai incompleta
     const hoje = this.relogio.hoje();
     const copia = montarCopia(VERSAO_DADOS, this.relogio.agoraISO(), this.dados.todasAsColecoes());
     await this.arquivos.salvar(nomeArquivoCopia(hoje), JSON.stringify(copia, null, 2), 'application/json');
@@ -42,6 +43,7 @@ export class Exportacao {
 
   /** Exporta os dados em Excel (.xlsx). A biblioteca só é carregada aqui. */
   async exportarExcel(): Promise<void> {
+    await this.dados.aguardarCarregamento();
     const { default: writeXlsxFile } = await import('write-excel-file/browser');
     const hoje = this.relogio.hoje();
     const nomes = this.dados.nomes();

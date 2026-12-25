@@ -1,4 +1,6 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { filter, firstValueFrom, Observable } from 'rxjs';
 import {
   deleteDoc,
   doc,
@@ -100,6 +102,13 @@ export class Dados {
     return m;
   });
   readonly configuracaoConcluida = computed(() => this.perfil()?.configuracao?.concluida ?? false);
+  private readonly carregado$: Observable<boolean>;
+
+  /** Resolve quando todas as coleções terminaram de carregar (cache local). */
+  aguardarCarregamento(): Promise<unknown> {
+    return firstValueFrom(this.carregado$.pipe(filter(Boolean)));
+  }
+
   /** true quando os dados carregaram e o perfil existe (só muda quando o valor muda). */
   readonly perfilPronto = computed(() => this.carregado() && !!this.perfil());
   readonly carregado = computed(() => {
@@ -114,6 +123,7 @@ export class Dados {
   readonly versaoMaisNova = computed(() => (this.perfil()?.versaoDados ?? 0) > VERSAO_DADOS);
 
   constructor() {
+    this.carregado$ = toObservable(this.carregado);
     effect(() => {
       const uid = this.auth.usuario()?.uid ?? null;
       untracked(() => this.trocarUsuario(uid));
@@ -302,6 +312,7 @@ export class Dados {
    */
   restaurar(colecoes: Record<string, Record<string, unknown>[]>): number {
     if (!this.sinc.online()) throw new Error('Restaurar exige internet.');
+    if (!this.carregado()) throw new Error('Os dados ainda estão carregando. Tente de novo em instantes.');
     const apagar: OperacaoLote[] = [];
     for (const colecao of COLECOES) {
       for (const d of this.todos(colecao)) apagar.push({ tipo: 'apagarDeVez', colecao, id: d.id });
