@@ -1,0 +1,488 @@
+PLANO DE CONSTRUÇÃO - APP "PLANO DE VIDA"
+Controle financeiro pessoal: web (computador) + Android, com uso offline
+Escrito em 25/12/2026. Revisado em 25/12/2026: um único código Angular
+para web e Android (Capacitor), com as melhorias da análise do plano.
+Será construído no Linux.
+
+======================================================================
+0. COMO USAR ESTE ARQUIVO
+======================================================================
+1. O arquivo fica na pasta do projeto, que já é um repositório Git
+   (~/Documentos/projetos/Plano de vida).
+2. Abra o Claude Code nessa pasta e envie:
+
+   "Leia o arquivo 'Plano - app Plano de Vida.txt'. Confirme comigo os
+   itens da seção 2 e depois comece pela Etapa 1. Ao fim de cada etapa,
+   mostre o resultado e espere minha aprovação para seguir."
+
+SITUAÇÃO ATUAL: nada do app foi construído ainda. Existe só a planilha
+"Plano de vida" no Google Planilhas, com números de EXEMPLO, e o arquivo
+"Plano de vida - modelo.xlsx", na mesma pasta do Drive.
+
+======================================================================
+1. O QUE JÁ FOI DECIDIDO
+======================================================================
+- Um único código em Angular (TypeScript) para computador e Android
+- Aplicativo Android (APK) gerado com Capacitor, instalado direto no
+  celular, sem Play Store
+- Firebase no plano gratuito (Spark), sem cartão de crédito
+- Funciona offline e sincroniza quando a internet voltar
+- Um único usuário
+- Cartão de crédito: a despesa conta no mês em que a FATURA É PAGA
+- Sem backup no Google Drive (compensado pelo lembrete de cópia, seção 7)
+- Versionamento com Git desde o início (seção 13)
+- Privacidade: os dados ficam no Firestore (Google), protegidos pelas
+  regras e pelo login, mas SEM criptografia de ponta a ponta. Aceito
+  para esta versão; por isso o app não guarda dados bancários sensíveis.
+
+======================================================================
+2. A CONFIRMAR ANTES DE COMEÇAR (com a sugestão)
+======================================================================
+[ ] Planilha: o app a substitui, com botão para exportar em Excel.
+    A planilha atual fica guardada como está, sem sincronização.
+[ ] Segurança contra erro: lixeira de 30 dias dentro do app e botão
+    para baixar e restaurar todos os dados (arquivo JSON).
+[ ] Login: conta Google.
+[ ] Contas e cartões iniciais: "Conta corrente", "Dinheiro" e "Cartão",
+    que podem ser renomeados no app.
+[ ] Gasto médio: média dos últimos 6 meses completos (seção 6).
+[ ] Pagamento parcial de fatura: FORA desta versão. Se o valor pago for
+    diferente do total, o app avisa a diferença e não aceita como pago
+    (seção 6).
+[ ] Repositório remoto privado (GitHub) para guardar o código: sim ou
+    não? (seção 13)
+
+======================================================================
+3. PREPARAÇÃO
+======================================================================
+No Linux:
+- Git (já instalado e configurado)
+- Node.js LTS (instalado v26; conferir a versão exigida pelo Angular)
+- Firebase CLI, Angular CLI e Capacitor CLI como dependências do
+  projeto (usar npx)
+- JDK: necessário para o emulador do Firebase e para o Android
+  (conferir a versão exigida por cada um). Ainda NÃO instalado.
+- Google Chrome ou Chromium, para testes
+- Só na Etapa 5: Android Studio, ou apenas o SDK de linha de comando
+
+No Firebase (feito pelo dono da conta):
+1. Criar um projeto em console.firebase.google.com, plano Spark
+   (pode recusar o Google Analytics)
+2. Ativar Authentication > Google
+3. Criar o banco Cloud Firestore, em modo de produção. A região não pode
+   ser trocada depois: sugestão southamerica-east1 (São Paulo)
+4. Rodar "npx firebase login" no terminal e autorizar no navegador
+5. Anotar o ID do projeto: ______________________________
+
+O login e as autorizações devem ser feitos pelo dono da conta. Não
+passar senhas ao Claude.
+
+======================================================================
+4. TECNOLOGIA
+======================================================================
+- Angular (versão estável atual), componentes standalone, TypeScript
+  estrito, rotas com carregamento sob demanda
+- Angular Material, tema claro e escuro, em português (pt-BR)
+- PWA (service worker do Angular) na versão web, para abrir offline
+- Capacitor para o Android; sem service worker dentro do APK
+- Plugins Capacitor: login Google nativo (ex.: @capacitor-firebase/
+  authentication), Filesystem e Share (salvar e compartilhar o Excel e
+  o JSON no celular), App (versão do app)
+- SDK web do Firebase (modular): Firestore com cache local persistente,
+  Authentication; Firebase Hosting para a versão web
+- NÃO usar Cloud Functions nem outro serviço que exija o plano Blaze
+- Antes de instalar, conferir na documentação atual a compatibilidade
+  entre Angular, SDK do Firebase, Capacitor e seus plugins
+
+Estrutura sugerida:
+  src/app/core/       login, Firebase, sincronização, relógio
+  src/app/dominio/    regras de cálculo puras, sem Angular nem Firebase
+  src/app/dados/      leitura e gravação no Firestore
+  src/app/telas/      configuração, lançar, extrato, cartões, painel,
+                      projeção, ajustes
+  src/app/ui/         componentes comuns (campo de dinheiro etc.)
+  regras_teste/       testes das regras do Firestore (emulador)
+  android/            projeto gerado pelo Capacitor
+  firestore.rules     regras de segurança
+  firebase.json       emulador e Hosting
+
+No computador: menu lateral e tabelas. No celular (APK ou tela
+estreita): menu inferior e cartões. Escolher pelo tamanho da tela.
+
+======================================================================
+5. DADOS
+======================================================================
+Tudo fica em usuarios/{uid}/...
+
+Convenções:
+- Dinheiro em CENTAVOS, número inteiro (R$ 10,50 = 1050)
+- Percentuais em PONTOS-BASE, número inteiro (4% = 400; 8,5% = 850;
+  -2 pontos percentuais = -200)
+- Datas como texto AAAA-MM-DD e meses como AAAA-MM, para evitar erro de
+  fuso horário. "Hoje" é a data local do aparelho.
+- IDs gerados no aparelho, para funcionar offline
+- Todo documento tem: criadoEm, atualizadoEm, excluidoEm (ou nulo)
+    criadoEm, excluidoEm: data/hora do aparelho
+    atualizadoEm: serverTimestamp() (horário do SERVIDOR), usado pela
+    sincronização incremental (seção 7). Atualizado em toda gravação,
+    inclusive ao excluir e restaurar da lixeira.
+- Gravar com update/merge dos campos alterados, não sobrescrever o
+  documento inteiro, para reduzir conflitos entre aparelhos.
+
+perfil (1 documento)
+  versaoDados, idade, anoBase, idadeAlvo, aporteMensal,
+  crescimentoAporte, rendaDesejada, taxaRetirada, mesesReserva,
+  pctReserva, gastoMedioManual, ultimaCopia,
+  cenarios { pessimista, base, otimista: inflacao, ajuste },
+  classes [ nome, percentual, rendimento ]
+  - versaoDados: versão do formato dos dados. Se o app encontrar uma
+    versão maior que a que conhece, avisa "atualize o app" e não grava.
+  - gastoMedioManual: usado até existir histórico (seção 6)
+  - ultimaCopia: data da última cópia baixada (lembrete, seção 7)
+
+config/app (1 documento)
+  versaoAndroid (versão do APK mais recente gerado), observacao
+  O APK compara com a própria versão e avisa "há versão nova".
+
+contas
+  nome, tipo (conta | cartao), ativa
+  conta:  saldoInicial, dataSaldo
+  cartao: diaFechamento, diaVencimento, faturaInicial (valor da fatura
+          já em andamento quando o app começou a ser usado; entra na
+          primeira fatura em aberto)
+
+categorias
+  nome, tipo (entrada | saida), ordem, ativa
+  Categoria com lançamentos não é apagada: fica inativa.
+
+orcamentos/{ano}
+  por categoria, 12 valores mensais
+
+lancamentos
+  tipo (entrada | saida | aporte | transferencia), data, valor,
+  contaId, contaDestinoId, categoriaId, destinoAporte, metaId,
+  descricao, grupoId, parcela, totalParcelas, fatura (AAAA-MM do
+  vencimento)
+  - destinoAporte: reserva | meta | longoPrazo; metaId quando for meta
+  - fatura fica gravada: mudar o dia de fechamento do cartão não muda
+    compras já lançadas
+
+pagamentosFatura/{cartaoId_AAAA-MM}
+  cartaoId, fatura, contaId, data, valor
+  O ID fixo impede pagamento duplicado se dois aparelhos pagarem a
+  mesma fatura offline.
+
+metas
+  nome, valorHoje, guardadoInicial, prazo
+
+patrimonio
+  itens (bens, investimentos e dívidas) com saldo e data do saldo;
+  histórico mensal do patrimônio líquido
+
+Arquivo de cópia (JSON): versaoDados, data da cópia e todas as coleções
+acima, no mesmo formato do banco.
+
+======================================================================
+6. REGRAS DE CÁLCULO
+======================================================================
+Implementar em src/app/dominio, com testes automáticos.
+Toda função recebe "hoje" como parâmetro (nunca lê o relógio sozinha),
+para os testes darem sempre o mesmo resultado. O relógio real fica em
+src/app/core.
+
+ARREDONDAMENTO
+- Uma única função arredondar(), usada em todo o domínio: meio para
+  cima, longe do zero (2,5 -> 3; -2,5 -> -3). NÃO usar Math.round
+  direto, que arredonda -2,5 para -2. Testes com valores negativos.
+- Cálculos intermediários sem arredondar; arredondar para centavos só
+  no resultado que é gravado ou mostrado.
+
+SALDO DA CONTA (calculado, nunca gravado)
+  saldo inicial + entradas - saídas - aportes - transferências enviadas
+  + transferências recebidas - faturas pagas
+  Considerar só movimentos de dataSaldo até hoje.
+  Ignorar lançamentos com excluidoEm preenchido.
+
+GASTO MÉDIO MENSAL
+  Média das saídas dos últimos 6 meses COMPLETOS, contando o cartão
+  pela regra do mês em que a despesa conta (abaixo). Não inclui aportes,
+  transferências nem pagamento de fatura.
+  Enquanto houver menos de 3 meses completos de uso, usar
+  gastoMedioManual. Mostrar na tela qual dos dois está valendo.
+
+CARTÃO
+- Compra no dia do fechamento ou depois vai para a próxima fatura.
+- Se o dia de vencimento for maior que o de fechamento, vence no mesmo
+  mês em que fecha; senão, no mês seguinte.
+- Dia maior que o último dia do mês: usar o último dia.
+- O app sugere a fatura e o usuário pode trocar.
+- Compra parcelada: 1 lançamento por parcela, em faturas seguidas. A
+  diferença de centavos fica na primeira parcela.
+- Estorno: valor negativo, permitido só em cartão.
+- faturaInicial do cartão entra no total da primeira fatura em aberto.
+- MÊS EM QUE A DESPESA CONTA:
+    fatura paga     -> mês da data do pagamento
+    fatura em aberto -> mês do vencimento (previsão)
+- Pagar a fatura tira dinheiro da conta, mas NÃO é uma nova despesa. A
+  despesa são as compras; contar os dois duplicaria o gasto.
+- Pagamento parcial: fora desta versão. O valor pago deve ser igual ao
+  total da fatura; se for diferente, avisar e não registrar.
+- Compras de fatura paga ficam travadas. Para mudar, desfazer o
+  pagamento antes. Compra lançada depois do pagamento vai para a
+  próxima fatura em aberto.
+- Se compras feitas offline chegarem a uma fatura já paga, avisar a
+  diferença para o usuário resolver.
+
+APORTES, nesta ordem (sugestão de divisão)
+  1) reserva = menor entre (o que falta) e (aporte x pctReserva)
+     reserva ideal = gasto médio mensal x meses de reserva
+  2) metas = menor entre (aporte - reserva) e (total mensal das metas)
+  3) longo prazo = o restante, dividido pelos percentuais das classes,
+     que devem somar 100%
+
+GUARDADO (calculado, nunca gravado)
+  guardado da meta = guardadoInicial + aportes com destino "meta" e
+                     aquele metaId
+  reserva atual    = saldo do item de reserva no patrimônio + aportes
+                     com destino "reserva" depois da data desse saldo
+
+METAS
+  meses = máximo entre 1 e os meses até o prazo
+  valor corrigido = valorHoje x (1 + inflação base)^(meses/12)
+  guardar por mês = máximo entre 0 e (corrigido - guardado) / meses
+
+PROJEÇÃO (40 anos, em valores de hoje)
+  nominal = média ponderada das classes + ajuste do cenário
+  real = (1 + nominal) / (1 + inflação) - 1
+  saldo inicial = máx(0, reserva + investimentos - guardado para metas)
+  aporte do ano n = máx(0, 12 x (aporte x (1 + crescimento)^(n-1)
+                    - soma mensal das metas com prazo a partir de
+                      1º de janeiro daquele ano))
+  saldo do ano = saldo anterior x (1 + real) + aporte x (1 + real/2)
+  patrimônio necessário = renda desejada x 12 / taxa de retirada
+  renda mensal possível = patrimônio x taxa de retirada / 12
+
+TESTE DE CONFERÊNCIA (mesmos exemplos da planilha, hoje = 25/12/2026,
+passado como parâmetro)
+  Perfil: idade 30, alvo 60, ano-base 2026, aporte 1.500, crescimento
+  2%, renda desejada 5.000, retirada 4%, reserva de 6 meses, 30% do
+  aporte para a reserva
+  Gasto médio 4.500; reserva 3.000; investimentos 5.000
+  Metas: 4.000 (1.000 guardados) até 31/12/2027; 20.000 (0 guardados)
+  até 31/12/2036
+  Cinco classes de 20%: 8,5%, 9%, 9%, 9,5% e 9%
+  Inflação: pessimista 5,5%, base 4,5%, otimista 3,5%
+  Ajuste: -2, 0 e +1,5 pontos percentuais
+
+  Resultado esperado:
+    aporte: reserva 450, metas 524, longo prazo 526 (arredondados)
+    aos 60 anos: pessimista 852.061 | base 1.304.194 | otimista 1.940.577
+    Tolerância de alguns reais, por causa do arredondamento.
+
+Os rendimentos, a inflação e a divisão igual entre classes são hipóteses
+de exemplo, não recomendação de investimento. Mostrar esse aviso no app.
+
+======================================================================
+7. FUNCIONAMENTO OFFLINE E SINCRONIZAÇÃO
+======================================================================
+CACHE
+- Usar o cache persistente do Firestore (persistentLocalCache), com
+  persistentMultipleTabManager na web e cacheSizeBytes ilimitado
+  (CACHE_SIZE_UNLIMITED), para o cache nunca descartar documentos.
+- Pedir armazenamento persistente ao navegador (navigator.storage).
+
+SINCRONIZAÇÃO INCREMENTAL (para não estourar a cota gratuita)
+  Motivo: o plano Spark permite 50 mil leituras/dia. Uma consulta
+  "ouvindo" todos os lançamentos é lida inteira de novo do servidor
+  quando o app reabre depois de um tempo fechado. Com milhares de
+  lançamentos e várias aberturas por dia, a cota estoura em poucos anos.
+  Como fazer:
+  - Primeira carga em cada aparelho (ou se o cache for apagado): ler
+    tudo uma vez.
+  - Depois: ouvir no servidor só where("atualizadoEm", ">", cursor), e
+    ler o restante do cache local (getDocsFromCache).
+  - cursor = maior atualizadoEm de documentos JÁ CONFIRMADOS pelo
+    servidor (sem hasPendingWrites), guardado no aparelho.
+  - Como atualizadoEm é horário do servidor, gravações feitas offline em
+    outro aparelho chegam com horário posterior ao cursor e são
+    recebidas normalmente. Exclusões também (excluidoEm atualiza o
+    atualizadoEm).
+  - Uma vez por mês, ou pelo botão "Recarregar tudo" nos Ajustes, fazer
+    uma carga completa, para limpar do cache documentos apagados
+    definitivamente.
+  - Mostrar nos Ajustes um contador aproximado de leituras do dia, para
+    acompanhar a cota.
+
+GRAVAÇÃO
+- ATENÇÃO: offline, a promessa de gravação do Firestore só termina
+  quando o servidor confirma. A tela NÃO pode ficar esperando: atualizar
+  pela leitura local e tratar os erros à parte.
+- Não usar transações, que falham offline. Usar gravação em lote (batch)
+  para parcelas e outras operações conjuntas (máximo 500 por lote).
+- Conflito no mesmo documento: vale a última gravação a chegar, campo a
+  campo (update/merge).
+
+ESTADO
+- Mostrar "sincronizado", "pendente de envio" ou "sem internet", usando
+  os metadados do Firestore (hasPendingWrites, includeMetadataChanges).
+- O primeiro login em cada aparelho exige internet.
+- Avisar antes de sair da conta se houver envio pendente. Limpar os dados
+  ou desinstalar o app apaga o que não foi enviado.
+
+LIXEIRA (sem Cloud Functions, feita pelo próprio app)
+- Excluir = preencher excluidoEm. A lixeira mostra os itens excluídos
+  há até 30 dias; restaurar = limpar excluidoEm.
+- Ao abrir, com internet, o app apaga de vez (em lotes) os itens com
+  excluidoEm há mais de 30 dias.
+- Itens com mais de 30 dias que ainda estejam no cache de outro aparelho
+  são ignorados em todas as telas, até a próxima carga completa.
+
+CÓPIA E RESTAURAÇÃO
+- Baixar cópia: arquivo JSON com todos os dados (inclusive a lixeira).
+  Funciona offline, a partir do cache. Grava perfil.ultimaCopia.
+- Restaurar: só com internet e com confirmação digitada. Antes, o app
+  baixa automaticamente uma cópia do estado atual. Depois apaga os dados
+  atuais e regrava os do arquivo em lotes de até 500, mostrando o
+  progresso. Se parar no meio, pode ser repetida do início.
+- Recusar arquivo com versaoDados maior que a do app.
+- Lembrete: se a última cópia tiver mais de 30 dias, mostrar aviso no
+  painel ("sua última cópia foi há X dias").
+
+======================================================================
+8. SEGURANÇA
+======================================================================
+- Regras do Firestore: negar tudo por padrão; liberar usuarios/{uid}
+  somente se request.auth.uid == uid E uid for o do dono.
+- Validar também o formato nas regras: tipos (valor e percentuais
+  inteiros, datas no formato AAAA-MM-DD, tipo com valores permitidos),
+  campos obrigatórios e atualizadoEm == request.time. Assim um erro no
+  app não grava dado quebrado.
+- O UID do dono só existe após o primeiro login: fazer o login, copiar o
+  UID no console, colocar nas regras e publicar. Até lá, tudo negado.
+- Testar as regras no emulador, inclusive com outro usuário, sem login e
+  com dados em formato errado.
+- Login na web: usar o domínio do Firebase Hosting (projeto.web.app)
+  como authDomain, para o login funcionar no app instalado (PWA) e com
+  bloqueio de cookies de terceiros. Testar o login com o PWA instalado.
+- Guardar fora do Git: chave de assinatura do APK (keystore), senhas e
+  arquivos de ambiente. A configuração web do Firebase e o
+  google-services.json não são segredo; quem protege os dados são as
+  regras.
+- Não guardar números de conta, cartão nem senhas de banco no app.
+- Desenvolver e testar no emulador, nunca com os dados reais.
+
+======================================================================
+9. TELAS
+======================================================================
+1. Configuração inicial: passo a passo, podendo parar e continuar
+   (perfil, gasto médio inicial, contas e cartões com a fatura já em
+   andamento, categorias e orçamento, patrimônio, metas)
+2. Lançar: botão sempre visível; valor primeiro, com teclado numérico;
+   lembrar última conta e categoria; parcelar ou repetir por N meses;
+   aporte com destino (reserva, meta ou longo prazo)
+3. Extrato: por mês, com busca e filtros; editar, duplicar e excluir
+   (só este, ou este e os próximos)
+4. Cartões: faturas abertas e pagas, pagar e desfazer pagamento
+5. Painel: saldo das contas, entradas, saídas e sobra do mês, previsto x
+   realizado por categoria, próximas faturas, reserva e metas, aviso de
+   cópia atrasada e de versão nova do APK
+6. Projeção: 3 cenários com gráfico e simulação rápida das premissas
+7. Ajustes: editar a configuração, lixeira, exportar Excel, baixar e
+   restaurar dados, recarregar tudo, leituras do dia, versão do app,
+   sair
+
+Aceitar valores no formato 1.234,56.
+
+======================================================================
+10. ETAPAS
+======================================================================
+Cada etapa termina com testes passando, commit e tag (seção 13).
+
+ETAPA 1 - BASE
+  Projeto, Git, emulador, login Google na web, regras (com validação de
+  formato) e seus testes, cache offline, sincronização incremental e
+  indicador de sincronização.
+  Pronto quando: um registro de teste criado offline aparece no banco do
+  emulador ao reconectar; outro usuário não consegue ler nada; dado em
+  formato errado é recusado; reabrir o app só lê do servidor o que
+  mudou.
+
+ETAPA 2 - USO DIÁRIO
+  Configuração inicial, lançamentos, extrato, cartões e lixeira (com
+  limpeza após 30 dias).
+  Pronto quando: os testes de fatura, parcelas, arredondamento e saldo
+  passam, e a despesa muda de mês conforme o pagamento da fatura.
+
+ETAPA 3 - PLANEJAMENTO
+  Orçamento, painel, gasto médio, metas e guardado, projeção,
+  exportações, cópia, restauração e lembrete de cópia.
+  Pronto quando: o teste de conferência da seção 6 bate, e baixar e
+  restaurar os dados devolve tudo igual.
+
+ETAPA 4 - COMPUTADOR
+  PWA, publicação no Firebase Hosting, authDomain e trava do UID nas
+  regras.
+  Pronto quando: instalado pelo Chrome, faz login, abre e lança sem
+  internet.
+
+ETAPA 5 - ANDROID
+  Capacitor, ícone, login Google nativo, salvar arquivos no celular,
+  aviso de versão nova e APK assinado.
+  - O login Google não funciona pela janela web comum dentro do app: usar
+    um plugin nativo compatível e repassar a credencial ao SDK web
+    (signInWithCredential).
+  - Cadastrar no Firebase o nome do pacote e as impressões SHA-1 e
+    SHA-256 das chaves de teste e de produção; baixar o
+    google-services.json.
+  - Guardar uma cópia da keystore e da senha em local seguro. Sem ela,
+    não dá para atualizar o app instalado.
+  - Instalar por cabo USB (adb) ou copiando o APK. Atualizações do
+    Android são manuais: gerar e instalar um novo APK e atualizar
+    config/app.versaoAndroid.
+  Pronto quando: em modo avião, dá para fechar, abrir e lançar; ao voltar
+  a internet, o lançamento aparece no computador.
+
+ETAPA 6 - COMEÇAR A USAR
+  Apagar os dados de teste, preencher a configuração real e baixar a
+  primeira cópia dos dados.
+
+======================================================================
+11. ORIENTAÇÕES PARA O CLAUDE NO LINUX
+======================================================================
+- Seguir as regras de versionamento da seção 13.
+- Pedir confirmação antes de: publicar no Firebase, mudar regras em
+  produção, apagar dados, instalar programas no sistema e enviar ao
+  repositório remoto.
+- Não ativar o plano Blaze nem serviço pago.
+- Escrever primeiro os testes das regras da seção 6.
+- Rodar testes, lint e build antes de cada commit.
+- Informar com clareza o que foi testado e o que não foi.
+
+======================================================================
+12. FORA DESTA VERSÃO
+======================================================================
+Conexão com bancos (Open Finance), iPhone, vários usuários, Play Store,
+backup no Google Drive, sincronização com a planilha, notificações,
+pagamento parcial de fatura e criptografia de ponta a ponta.
+
+======================================================================
+13. VERSIONAMENTO (GIT)
+======================================================================
+- Repositório Git nesta pasta, ramo principal "main".
+- Commits pequenos, um por assunto, com mensagem em português no
+  formato: "tipo: descrição"
+    feat  - funcionalidade nova     fix   - correção
+    test  - testes                  docs  - plano e documentação
+    chore - configuração, dependências
+- Cada etapa é feita em um ramo próprio (ex.: etapa-1-base) e, aprovada
+  pelo dono, é juntada ao main e marcada com tag:
+    v0.1.0 Etapa 1, v0.2.0 Etapa 2, ..., v1.0.0 Etapa 6
+  Correções depois disso: v1.0.1, v1.0.2...
+- A versão do app (package.json e Android) é a mesma da tag e aparece
+  nos Ajustes.
+- Nunca commitar: node_modules, builds, keystore, senhas, arquivos .env,
+  dados reais ou cópias JSON dos dados (.gitignore cuida disso).
+- O plano (este arquivo) também é versionado: mudanças de decisão viram
+  commit "docs: ...".
+- Repositório remoto privado (GitHub): opcional, guarda o código fora do
+  computador. Só configurar e enviar com autorização do dono.

@@ -1,0 +1,39 @@
+# Dependências e builds
+node_modules/
+dist/
+.angular/
+www/
+coverage/
+
+# Android (Capacitor)
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.apk
+*.aab
+
+# Segredos - NUNCA commitar
+*.keystore
+*.jks
+keystore.properties
+.env
+.env.*
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+emulator-data/
+
+# Dados reais e cópias
+copias/
+*-copia*.json
+plano-de-vida-*.json
+
+# Sistema e editores
+.DS_Store
+.vscode/
+.idea/
+*.log
