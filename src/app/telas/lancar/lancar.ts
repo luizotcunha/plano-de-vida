@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, linkedSignal, signal, untracked } from '@angular/core';
-import { form, FormField, max, maxLength, min, required, submit } from '@angular/forms/signals';
+import { form, FormField, max, maxLength, min, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -33,6 +33,7 @@ import {
   somarMeses,
   TipoLancamento,
   validarNovoLancamento,
+  planoDeParcelas,
 } from '../../dominio';
 import { CampoDinheiro } from '../../ui/campos';
 import { DinheiroPipe, MesPipe } from '../../ui/formatos';
@@ -50,6 +51,10 @@ interface ModeloLancamento {
   data: string;
   contaId: string;
   parcelas: number;
+  /** Parcelado: o valor digitado é o de cada parcela (senão é o total). */
+  valorDaParcela: boolean;
+  /** Parcelado já em andamento: próxima parcela a pagar (1 = desde o começo). */
+  parcelaInicial: number;
   contaDestinoId: string;
   categoriaId: string;
   destinoAporte: DestinoAporte | '';
@@ -91,6 +96,8 @@ export class Lancar {
   /** Rota /lancar/:id (editar) e ?duplicar=id. */
   readonly id = input<string>();
   readonly duplicar = input<string>();
+  /** ?conta=id: já abre com esta conta/cartão (ex.: "Nova compra" na tela Cartões). */
+  readonly conta = input<string>();
 
   protected readonly erros = signal<string[]>([]);
   protected readonly editando = computed(() => !!this.id());
@@ -144,6 +151,10 @@ export class Lancar {
     required(s.data, { message: 'Informe a data.' });
     min(s.parcelas, 1);
     max(s.parcelas, 120);
+    min(s.parcelaInicial, 1);
+    validate(s.parcelaInicial, ({ value, valueOf }) =>
+      value() > valueOf(s.parcelas) ? { kind: 'parcelaInicial', message: 'Maior que o número de parcelas.' } : undefined,
+    );
     min(s.repetirMeses, 2);
     max(s.repetirMeses, 120);
     maxLength(s.descricao, 200);
@@ -241,7 +252,34 @@ export class Lancar {
   });
   protected readonly valorParcela = computed(() => {
     const v = this.modelo();
-    return v.valor > 0 && v.parcelas > 1 ? Math.trunc(v.valor / v.parcelas) : null;
+    if (!(v.valor > 0 && v.parcelas > 1)) return null;
+    return v.valorDaParcela ? v.valor : Math.trunc(v.valor / v.parcelas);
+  });
+  protected readonly opcoesParcelas = [1, 2, 3, 4, 5, 6, 10, 12];
+  protected readonly parcelasOutro = signal(false);
+  protected readonly emAndamento = signal(false);
+  protected readonly opcaoParcelas = computed(() =>
+    this.parcelasOutro() || !this.opcoesParcelas.includes(this.modelo().parcelas) ? 'outro' : this.modelo().parcelas,
+  );
+  /** Como as parcelas vão cair nas faturas (o que será lançado). */
+  protected readonly previaParcelas = computed(() => {
+    const v = this.modelo();
+    const fatura = this.fatura();
+    const n = Math.trunc(v.parcelas);
+    const inicial = this.emAndamento() ? Math.trunc(v.parcelaInicial) : 1;
+    if (!(v.valor > 0) || !(n > 1) || n > 120 || !fatura || !(inicial >= 1 && inicial <= n)) return null;
+    const plano = planoDeParcelas({ valor: v.valor, parcelas: n, valorDaParcela: v.valorDaParcela, parcelaInicial: inicial, primeiraFatura: fatura });
+    const cartao = this.cartaoSelecionado();
+    return {
+      plano,
+      lancadas: plano.length,
+      totalLancado: plano.reduce((soma, p) => soma + p.valor, 0),
+      totalCompra: v.valorDaParcela ? v.valor * n : v.valor,
+      primeira: plano[0],
+      ultima: plano[plano.length - 1],
+      // A fatura em andamento informada na configuração pode já incluir esta parcela.
+      avisoFaturaInicial: inicial > 1 && !!cartao && cartao.faturaInicial > 0 && cartao.faturaInicialMes === fatura,
+    };
   });
   protected readonly mostrarParcelas = computed(() => {
     const v = this.modelo();
@@ -338,8 +376,14 @@ export class Lancar {
       valor: base?.valor ?? 0,
       estorno: false,
       data: base?.data ?? this.relogio.hoje(),
-      contaId: contas.some((c) => c.id === u.contaId) ? u.contaId! : ((contas.find((c) => c.tipo === 'conta') ?? contas[0])?.id ?? ''),
+      contaId: contas.some((c) => c.id === this.conta())
+        ? this.conta()!
+        : contas.some((c) => c.id === u.contaId)
+          ? u.contaId!
+          : ((contas.find((c) => c.tipo === 'conta') ?? contas[0])?.id ?? ''),
       parcelas: 1,
+      valorDaParcela: false,
+      parcelaInicial: 1,
       contaDestinoId: '',
       categoriaId: cats.some((c) => c.id === u.categoriaId) ? u.categoriaId! : '',
       destinoAporte: '',
@@ -359,6 +403,8 @@ export class Lancar {
       data: this.duplicar() ? this.relogio.hoje() : l.data,
       contaId: l.contaId,
       parcelas: 1,
+      valorDaParcela: false,
+      parcelaInicial: 1,
       contaDestinoId: l.contaDestinoId ?? '',
       categoriaId: l.categoriaId ?? '',
       destinoAporte: l.destinoAporte ?? '',
@@ -374,6 +420,18 @@ export class Lancar {
   protected mudarTipo(e: MatButtonToggleChange): void {
     const tipo = e.value as TipoLancamento;
     this.modelo.update((m) => (this.editando() ? { ...m, tipo } : this.modeloNovo(tipo, m)));
+  }
+
+  protected escolherParcelas(v: number | 'outro' | null | undefined): void {
+    if (v == null) return;
+    if (v === 'outro') {
+      this.parcelasOutro.set(true);
+      this.modelo.update((m) => ({ ...m, parcelas: m.parcelas > 1 ? m.parcelas : 7 }));
+      return;
+    }
+    this.parcelasOutro.set(false);
+    this.modelo.update((m) => ({ ...m, parcelas: v, parcelaInicial: Math.min(m.parcelaInicial, v) }));
+    if (v === 1) this.emAndamento.set(false);
   }
 
   protected escolherFatura(f: MesISO): void {
@@ -396,6 +454,8 @@ export class Lancar {
       estorno: ehCartao && v.tipo === 'saida' && v.estorno,
       fatura: ehCartao ? this.fatura() || null : null,
       parcelas: this.mostrarParcelas() ? Math.trunc(v.parcelas || 1) : 1,
+      valorDaParcela: this.mostrarParcelas() && v.parcelas > 1 && v.valorDaParcela,
+      parcelaInicial: this.mostrarParcelas() && v.parcelas > 1 && this.emAndamento() ? Math.trunc(v.parcelaInicial || 1) : 1,
       repetirMeses: v.repetir && !this.editando() ? Math.trunc(v.repetirMeses || 1) : 1,
     };
   }
@@ -442,7 +502,9 @@ export class Lancar {
         this.snack.open(msg, 'Ver extrato', { duration: 3000 }).onAction().subscribe(() => void this.router.navigateByUrl('/extrato')),
       );
       // Pronto para o próximo: mantém tipo, conta, categoria e data.
-      this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', estorno: false, parcelas: 1, repetir: false, semFim: false }));
+      this.modelo.update((m) => ({ ...m, valor: 0, descricao: '', estorno: false, parcelas: 1, valorDaParcela: false, parcelaInicial: 1, repetir: false, semFim: false }));
+      this.parcelasOutro.set(false);
+      this.emAndamento.set(false);
       this.categoriaManual = false;
       this.f().reset();
     } catch (e) {

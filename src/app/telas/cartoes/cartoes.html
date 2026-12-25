@@ -30,6 +30,48 @@
       <span class="dias">fecha dia {{ c.cartao.diaFechamento }} · vence dia {{ c.cartao.diaVencimento }}</span>
     </div>
 
+    <div class="painel">
+      <a mat-flat-button class="nova-compra" [routerLink]="['/lancar']" [queryParams]="{ conta: c.cartao.id }"><mat-icon>add_shopping_cart</mat-icon> Nova compra</a>
+      @if (c.limite; as l) {
+        <div class="bloco">
+          <div class="linha-topo"><span class="rotulo">Limite disponível</span><strong [class.negativo]="l.disponivel < 0"><app-valor [centavos]="l.disponivel" /></strong></div>
+          <div class="barra-limite" role="meter" [attr.aria-valuenow]="l.usado" aria-valuemin="0" [attr.aria-valuemax]="l.limite" aria-label="Limite usado">
+            <span [style.width.%]="l.usado >= l.limite ? 100 : (l.usado / l.limite) * 100" [class.estourado]="l.usado > l.limite"></span>
+          </div>
+          <span class="sub">{{ l.usado | dinheiro }} usados de {{ l.limite | dinheiro }} (inclui parcelas futuras)</span>
+        </div>
+      } @else {
+        <a class="sub link" routerLink="/configuracao">Informe o limite na configuração para ver o disponível</a>
+      }
+      @if (c.proximas.length) {
+        <div class="bloco">
+          <div class="linha-topo"><span class="rotulo">Próximas faturas</span><span class="sub">{{ c.aPagar | dinheiro }} no total</span></div>
+          <ul class="proximas" aria-label="Próximas faturas">
+            @for (f of c.proximas; track f.fatura) {
+              <li><span class="mes-curto">{{ f.fatura | mes }}</span><span class="trilho"><span [style.width.%]="f.largura"></span></span><span class="valor"><app-valor [centavos]="f.total" /></span></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    @if (c.parcelamentos.length) {
+      <h3>Parcelamentos em andamento · faltam {{ c.restanteParcelado | dinheiro }}</h3>
+      <ul class="parcelamentos" aria-label="Parcelamentos em andamento">
+        @for (x of c.parcelamentos; track x.grupoId) {
+          <li>
+            <app-icone-categoria [nome]="nomes().get(x.categoriaId ?? '')" [pequeno]="true" />
+            <span class="texto">
+              <strong>{{ x.descricao }}</strong>
+              <span class="sub">{{ x.pagas }}/{{ x.totalParcelas }} pagas · {{ x.restantes }}x de {{ x.valorParcela | dinheiro }} · até {{ x.ultimaFatura | mes }}</span>
+              <span class="progresso" aria-hidden="true"><span [style.width.%]="(x.pagas / x.totalParcelas) * 100"></span></span>
+            </span>
+            <span class="valor"><app-valor [centavos]="x.valorRestante" /></span>
+          </li>
+        }
+      </ul>
+    }
+
     <h3>Em aberto</h3>
     <mat-accordion multi>
       @for (f of c.emAberto; track f.fatura) {

@@ -1,4 +1,6 @@
-.cartao { margin-bottom: 32px; }
+.cartao { margin-bottom: 32px; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.cartao > :not(.plastico):not(.painel) { grid-column: 1 / -1; }
+@media (max-width: 899px) { .cartao { grid-template-columns: 1fr; } }
 h2 { font: var(--mat-sys-title-large); margin: 16px 0 4px; }
 h2 .sub { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin-left: 8px; }
 h3 { font: var(--mat-sys-title-small); margin: 16px 0 8px; color: var(--mat-sys-on-surface-variant); }
@@ -24,9 +26,32 @@ mat-panel-description { justify-content: space-between; gap: 8px; }
   color: #ffffff;
   .plastico-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .nome { font: var(--mat-sys-title-medium); }
-  .rotulo { font: var(--mat-sys-label-large); opacity: 0.9; }
-  .total { font: var(--mat-sys-display-small); font-weight: 500; }
+  .rotulo { font: var(--mat-sys-label-large); opacity: 0.9; color: #ffffff; }
+  .total { font: var(--mat-sys-display-small); font-weight: 500; color: #ffffff; }
   .datas { font: var(--mat-sys-body-medium); opacity: 0.95; }
   .dias { font: var(--mat-sys-body-small); opacity: 0.8; margin-top: 8px; }
   .pagar { justify-self: start; margin-top: 8px; --mat-button-filled-container-color: #ffffff; --mat-button-filled-label-text-color: #0b2a5c; }
 }
+
+// Painel ao lado do cartão: nova compra, limite e próximas faturas
+.painel { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+.nova-compra { align-self: flex-start; }
+.bloco { padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); display: flex; flex-direction: column; gap: 6px; }
+.linha-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.linha-topo strong { font: var(--mat-sys-title-large); }
+.rotulo { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.link { text-decoration: underline; }
+.negativo { color: var(--mat-sys-error); }
+.barra-limite, .trilho, .progresso { display: block; height: 8px; border-radius: 999px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
+.barra-limite span, .trilho span, .progresso span { display: block; height: 100%; border-radius: 999px; background: var(--mat-sys-primary); }
+.barra-limite span.estourado { background: var(--mat-sys-error); }
+.proximas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.proximas li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; }
+.mes-curto { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+.proximas .valor { font: var(--mat-sys-body-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.parcelamentos { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.parcelamentos li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+.parcelamentos .texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.parcelamentos .progresso { height: 4px; max-width: 220px; }
+.parcelamentos .valor { font: var(--mat-sys-title-small); white-space: nowrap; }
