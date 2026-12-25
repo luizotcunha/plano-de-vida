@@ -3,11 +3,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
+import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
 import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-entrar',
-  imports: [MatButtonModule, MatProgressSpinnerModule],
+  imports: [MatButtonModule, MatProgressSpinnerModule, FaixaAtualizacao],
   template: `
     <main>
       <div class="cartao">
@@ -18,6 +19,7 @@ import { environment } from '../../../environments/environment';
           @if (entrando()) { <mat-spinner diameter="20" /> } @else { Entrar com Google }
         </button>
         <p class="ajuda">O primeiro login em cada aparelho precisa de internet; depois o app funciona offline.</p>
+        <app-faixa-atualizacao />
         @if (emulador) {
           <p class="aviso">Modo de desenvolvimento (emulador). Use o e-mail <strong>dono&#64;teste.local</strong> na janela de login de teste.</p>
         }

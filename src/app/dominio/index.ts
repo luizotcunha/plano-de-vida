@@ -23,3 +23,4 @@ export * from './previsao';
 export * from './importacao';
 export * from './calculadoras';
 export * from './lembretes';
+export * from './atualizacao';

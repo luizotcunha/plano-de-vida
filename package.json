@@ -1,6 +1,6 @@
 {
   "name": "plano-de-vida",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -15,6 +15,7 @@
     "e2e": "node scripts/regras-dev.mjs && firebase emulators:exec --config firebase.dev.json --only auth,firestore \"node e2e/rodar.mjs\"",
     "icones": "node scripts/icones.mjs",
     "android": "scripts/android.sh release",
+    "publicar": "scripts/publicar.sh",
     "android:debug": "scripts/android.sh debug"
   },
   "private": true,

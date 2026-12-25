@@ -9,6 +9,7 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkAc
 import { filter, map } from 'rxjs';
 import { Diretorio } from '../../core/diretorio';
 import { Dados } from '../../dados/dados';
+import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
 
 interface ItemMenu {
@@ -23,7 +24,7 @@ export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', 
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
   selector: 'app-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })

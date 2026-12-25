@@ -58,6 +58,7 @@ android/app/google-services.json.bak
 *.keystore
 *.jks
 keystore.properties
+client_secret*.json
 .env
 .env.*
 

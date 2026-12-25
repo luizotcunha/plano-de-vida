@@ -11,6 +11,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { pedirArmazenamentoPersistente } from './core/firebase';
 import { Android } from './core/android';
+import { Atualizacao } from './core/atualizacao';
 import { Lembretes } from './core/lembretes';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
@@ -26,6 +27,7 @@ export const appConfig: ApplicationConfig = {
       void pedirArmazenamentoPersistente();
       inject(Android).iniciar();
       inject(Lembretes).iniciar();
+      inject(Atualizacao).iniciar();
     }),
     // PWA: abre e lança sem internet. Registra logo, sem esperar o app
     // ficar "estável" (a conexão do Firestore fica sempre aberta).
