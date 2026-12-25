@@ -1,5 +1,3 @@
-<h1>{{ editando() ? 'Editar lançamento' : 'Lançar' }}</h1>
-
 @if (travado()) {
   <p class="aviso" role="alert">Esta compra é de uma fatura já paga e está travada. Para alterar, desfaça o pagamento na tela Cartões.</p>
 }
@@ -17,122 +15,154 @@
     <mat-button-toggle value="transferencia">Transferência</mat-button-toggle>
   </mat-button-toggle-group>
 
-  <mat-form-field class="valor">
-    <mat-label>Valor (R$)</mat-label>
-    <input matInput appDinheiro [vazioQuandoZero]="true" [formField]="f.valor" autofocus placeholder="0,00" />
-    @if (f.valor().touched() && f.valor().errors().length) { <mat-error>{{ f.valor().errors()[0].message }}</mat-error> }
-  </mat-form-field>
+  <label class="valor-grande" [class.entrada]="modelo().tipo === 'entrada'">
+    <span class="moeda">R$</span>
+    <input appDinheiro [vazioQuandoZero]="true" [formField]="f.valor" autofocus placeholder="0,00" aria-label="Valor (R$)" />
+  </label>
+  @if (f.valor().touched() && f.valor().errors().length) { <p class="erro centro">{{ f.valor().errors()[0].message }}</p> }
 
-  <div class="grade">
-    <mat-form-field>
-      <mat-label>{{ modelo().tipo === 'transferencia' ? 'De' : 'Conta' }}</mat-label>
-      <mat-select [formField]="f.contaId">
-        @for (c of contasDoTipo(); track c.id) {
-          <mat-option [value]="c.id">{{ c.nome }}{{ c.tipo === 'cartao' ? ' (cartão)' : '' }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field>
-      <mat-label>Data</mat-label>
-      <input matInput type="date" [formField]="f.data" />
-    </mat-form-field>
-
-    @switch (modelo().tipo) {
-      @case ('transferencia') {
-        <mat-form-field>
-          <mat-label>Para</mat-label>
-          <mat-select [formField]="f.contaDestinoId">
-            @for (c of contasDestino(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-      }
-      @case ('aporte') {
-        <mat-form-field>
-          <mat-label>Destino do aporte</mat-label>
-          <mat-select [formField]="f.destinoAporte">
-            <mat-option value="reserva">Reserva de emergência</mat-option>
-            <mat-option value="meta">Meta</mat-option>
-            <mat-option value="longoPrazo">Longo prazo</mat-option>
-          </mat-select>
-        </mat-form-field>
-        @if (modelo().destinoAporte === 'meta') {
-          <mat-form-field>
-            <mat-label>Meta</mat-label>
-            <mat-select [formField]="f.metaId">
-              @for (m of metas(); track m.id) { <mat-option [value]="m.id">{{ m.nome }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-        }
-      }
-      @default {
-        <mat-form-field>
-          <mat-label>Categoria</mat-label>
-          <mat-select [formField]="f.categoriaId" (selectionChange)="aoEscolherCategoria()">
-            @for (c of categoriasDoTipo(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-          </mat-select>
-          @if (nomeSugestao(); as n) {
-            <mat-hint><button type="button" class="link" (click)="aplicarSugestao()">Usar sugestão: {{ n }}</button></mat-hint>
-          } @else if (sugestao(); as s) {
-            <mat-hint>Sugerida pela {{ s.origem === 'regra' ? 'regra' : 'descrição' }}</mat-hint>
-          }
-        </mat-form-field>
-      }
-    }
-
-    @if (cartaoSelecionado()) {
-      <mat-form-field>
-        <mat-label>Fatura (vencimento)</mat-label>
-        <mat-select [value]="fatura()" (valueChange)="escolherFatura($event)">
-          @for (op of opcoesFatura(); track op) { <mat-option [value]="op">{{ op | mes }}</mat-option> }
-        </mat-select>
-        <mat-hint>Sugerida pela data da compra; pode trocar</mat-hint>
-      </mat-form-field>
-    }
-  </div>
-
-  @if (cartaoSelecionado() && modelo().tipo === 'saida') {
-    <div class="opcoes">
-      <mat-checkbox [formField]="f.estorno">Estorno (valor volta para o cartão)</mat-checkbox>
-      @if (mostrarParcelas()) {
-        <mat-form-field class="pequeno">
-          <mat-label>Parcelas</mat-label>
-          <input matInput type="number" inputmode="numeric" [formField]="f.parcelas" />
-          @if (valorParcela(); as vp) { <mat-hint>{{ modelo().parcelas }}x de ~{{ vp | dinheiro }}</mat-hint> }
-        </mat-form-field>
-      }
-    </div>
-  }
-
-  @if (mostrarRepetir()) {
-    <div class="opcoes">
-      <mat-checkbox [formField]="f.repetir">Repetir todo mês</mat-checkbox>
-      @if (modelo().repetir) {
-        @if (modelo().tipo !== 'transferencia') {
-          <mat-checkbox [formField]="f.semFim">Sem data para acabar (conta fixa)</mat-checkbox>
-        }
-        @if (!modelo().semFim || modelo().tipo === 'transferencia') {
-          <mat-form-field class="pequeno">
-            <mat-label>Por quantos meses</mat-label>
-            <input matInput type="number" inputmode="numeric" [formField]="f.repetirMeses" />
-          </mat-form-field>
-        }
-      }
-    </div>
-  }
-
-  <mat-form-field class="cheio">
+  <mat-form-field class="cheio" subscriptSizing="dynamic">
     <mat-label>Descrição (opcional)</mat-label>
     <input matInput [formField]="f.descricao" [matAutocomplete]="auto" (input)="aoMudarDescricao($any($event.target).value)" />
     <mat-autocomplete #auto="matAutocomplete" (optionSelected)="escolherDescricao($event.option.value)">
       @for (d of descricoesSugeridas(); track d) { <mat-option [value]="d">{{ d }}</mat-option> }
     </mat-autocomplete>
+    @if (nomeSugestao(); as n) {
+      <mat-hint><button type="button" class="link" (click)="aplicarSugestao()">Usar sugestão: {{ n }}</button></mat-hint>
+    }
   </mat-form-field>
+
+  @switch (modelo().tipo) {
+    @case ('transferencia') {
+      <div class="grupo">
+        <span class="rotulo">De</span>
+        <mat-chip-listbox aria-label="De" [value]="modelo().contaId" (change)="escolherConta($event.value)" [hideSingleSelectionIndicator]="true">
+          @for (c of contasDoTipo(); track c.id) { <mat-chip-option [value]="c.id">{{ c.nome }}</mat-chip-option> }
+        </mat-chip-listbox>
+      </div>
+      <div class="grupo">
+        <span class="rotulo">Para</span>
+        <mat-chip-listbox aria-label="Para" [value]="modelo().contaDestinoId" (change)="escolherDestino($event.value)" [hideSingleSelectionIndicator]="true">
+          @for (c of contasDestino(); track c.id) { <mat-chip-option [value]="c.id">{{ c.nome }}</mat-chip-option> }
+        </mat-chip-listbox>
+      </div>
+    }
+    @case ('aporte') {
+      <div class="grupo">
+        <span class="rotulo">Destino</span>
+        <mat-chip-listbox aria-label="Destino do aporte" [value]="modelo().destinoAporte" (change)="escolherDestinoAporte($event.value)" [hideSingleSelectionIndicator]="true">
+          <mat-chip-option value="reserva">Reserva</mat-chip-option>
+          <mat-chip-option value="meta">Meta</mat-chip-option>
+          <mat-chip-option value="longoPrazo">Longo prazo</mat-chip-option>
+        </mat-chip-listbox>
+      </div>
+      @if (modelo().destinoAporte === 'meta') {
+        <mat-form-field class="cheio" subscriptSizing="dynamic">
+          <mat-label>Meta</mat-label>
+          <mat-select [formField]="f.metaId">
+            @for (m of metas(); track m.id) { <mat-option [value]="m.id">{{ m.nome }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+      }
+    }
+    @default {
+      <div class="grupo">
+        <span class="rotulo">Categoria</span>
+        <mat-chip-listbox aria-label="Categoria" class="categorias" [value]="modelo().categoriaId" (change)="escolherCategoria($event.value)" [hideSingleSelectionIndicator]="true">
+          @for (c of categoriasVisiveis(); track c.id) {
+            <mat-chip-option [value]="c.id">
+              <app-icone-categoria matChipAvatar [nome]="c.nome" [tipo]="modelo().tipo" [pequeno]="true" />{{ c.nome }}
+            </mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (temMaisCategorias()) { <button type="button" mat-button (click)="todasCategorias.set(true)">Mais categorias</button> }
+        @if (sugestao(); as s) { @if (s.categoriaId === modelo().categoriaId) { <span class="dica">Sugerida pela {{ s.origem === 'regra' ? 'regra' : 'descrição' }}</span> } }
+      </div>
+    }
+  }
+
+  @if (modelo().tipo !== 'transferencia') {
+    <div class="grupo">
+      <span class="rotulo">Conta</span>
+      <mat-chip-listbox aria-label="Conta" [value]="modelo().contaId" (change)="escolherConta($event.value)" [hideSingleSelectionIndicator]="true">
+        @for (c of contasDoTipo(); track c.id) {
+          <mat-chip-option [value]="c.id">
+            <mat-icon matChipAvatar aria-hidden="true">{{ c.tipo === 'cartao' ? 'credit_card' : 'account_balance' }}</mat-icon>{{ c.nome }}
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
+  }
+
+  <div class="grupo">
+    <span class="rotulo">Data</span>
+    <mat-chip-listbox aria-label="Data" [hideSingleSelectionIndicator]="true">
+      <mat-chip-option [selected]="modelo().data === datas().hoje && !escolhendoData()" (click)="escolherData('hoje')">Hoje</mat-chip-option>
+      <mat-chip-option [selected]="modelo().data === datas().ontem && !escolhendoData()" (click)="escolherData('ontem')">Ontem</mat-chip-option>
+      <mat-chip-option [selected]="datas().outra || escolhendoData()" (click)="escolherData('outra')">
+        {{ datas().outra ? (modelo().data.split('-').reverse().join('/')) : 'Outra data' }}
+      </mat-chip-option>
+    </mat-chip-listbox>
+  </div>
+  @if (escolhendoData() || datas().outra) {
+    <mat-form-field class="data" subscriptSizing="dynamic">
+      <mat-label>Data</mat-label>
+      <input matInput type="date" [formField]="f.data" />
+    </mat-form-field>
+  }
+
+  @if (cartaoSelecionado() && modelo().tipo === 'saida' && mostrarParcelas()) {
+    <div class="linha-parcelas">
+      <mat-form-field class="pequeno" subscriptSizing="dynamic">
+        <mat-label>Parcelas</mat-label>
+        <input matInput type="number" inputmode="numeric" [formField]="f.parcelas" />
+      </mat-form-field>
+      @if (valorParcela(); as vp) { <span class="dica">{{ modelo().parcelas }}x de ~{{ vp | dinheiro }}</span> }
+      <span class="dica">Fatura {{ fatura() | mes }}</span>
+    </div>
+  }
+
+  <button type="button" class="mais" (click)="maisOpcoes.set(!maisOpcoes())" [attr.aria-expanded]="maisOpcoes()">
+    <mat-icon aria-hidden="true">{{ maisOpcoes() ? 'expand_less' : 'expand_more' }}</mat-icon> Mais opções
+  </button>
+  @if (maisOpcoes()) {
+    <div class="opcoes">
+      @if (cartaoSelecionado()) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Fatura (vencimento)</mat-label>
+          <mat-select [value]="fatura()" (valueChange)="escolherFatura($event)">
+            @for (op of opcoesFatura(); track op) { <mat-option [value]="op">{{ op | mes }}</mat-option> }
+          </mat-select>
+          <mat-hint>Sugerida pela data da compra</mat-hint>
+        </mat-form-field>
+        @if (modelo().tipo === 'saida') {
+          <mat-checkbox [formField]="f.estorno">Estorno (valor volta para o cartão)</mat-checkbox>
+        }
+      }
+      @if (mostrarRepetir()) {
+        <mat-checkbox [formField]="f.repetir">Repetir todo mês</mat-checkbox>
+        @if (modelo().repetir) {
+          @if (modelo().tipo !== 'transferencia') {
+            <mat-checkbox [formField]="f.semFim">Sem data para acabar (conta fixa)</mat-checkbox>
+          }
+          @if (!modelo().semFim || modelo().tipo === 'transferencia') {
+            <mat-form-field class="pequeno" subscriptSizing="dynamic">
+              <mat-label>Por quantos meses</mat-label>
+              <input matInput type="number" inputmode="numeric" [formField]="f.repetirMeses" />
+            </mat-form-field>
+          }
+        }
+      }
+      @if (!escolhendoData() && !datas().outra) {
+        <button type="button" mat-button (click)="escolherData('outra')">Escolher outra data</button>
+      }
+    </div>
+  }
 
   @for (e of erros(); track e) { <p class="erro" role="alert">{{ e }}</p> }
 
   <div class="acoes">
-    <button mat-flat-button type="submit" [disabled]="travado()">{{ editando() ? 'Salvar' : 'Lançar' }}</button>
     <a mat-button [routerLink]="editando() ? '/extrato' : '/painel'">{{ editando() ? 'Cancelar' : 'Voltar' }}</a>
+    <button mat-flat-button type="submit" class="salvar" [disabled]="travado()">{{ editando() ? 'Salvar' : 'Lançar' }}</button>
   </div>
 </form>
