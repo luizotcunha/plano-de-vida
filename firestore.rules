@@ -205,7 +205,7 @@ service cloud.firestore {
     function recorrenciaValida(d) {
       return comum(d)
         && somente(d, ['descricao', 'tipo', 'valor', 'contaId', 'categoriaId', 'destinoAporte',
-                       'metaId', 'dia', 'inicio', 'fim', 'ultimoMesGerado', 'ativa'])
+                       'metaId', 'dia', 'diaUtil', 'inicio', 'fim', 'ultimoMesGerado', 'ativa'])
         && nomeValido(d.descricao)
         && d.tipo in ['entrada', 'saida', 'aporte']
         && d.valor is int && d.valor > 0
@@ -215,6 +215,7 @@ service cloud.firestore {
         && (opcional(d, 'destinoAporte') == null || d.destinoAporte in ['reserva', 'meta', 'longoPrazo'])
         && (d.tipo != 'aporte' || opcional(d, 'destinoAporte') != null)
         && inteiroEntre(d.dia, 1, 31)
+        && (opcional(d, 'diaUtil') == null || d.diaUtil in ['anterior', 'proximo'])
         && mesValido(d.inicio)
         && (opcional(d, 'fim') == null || mesValido(d.fim))
         && (opcional(d, 'ultimoMesGerado') == null || mesValido(d.ultimoMesGerado))

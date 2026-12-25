@@ -364,6 +364,10 @@ describe('v1.1: ajuste, recorrências, regras e importação', () => {
     await assertFails(gravar('recorrencias', 'r2', { ...r, dia: 32 }));
     await assertFails(gravar('recorrencias', 'r3', { ...r, valor: 0 }));
     await assertFails(gravar('recorrencias', 'r4', { ...r, tipo: 'transferencia' }));
+    await assertSucceeds(gravar('recorrencias', 'r5', { ...r, diaUtil: 'anterior' }));
+    await assertSucceeds(gravar('recorrencias', 'r6', { ...r, diaUtil: 'proximo' }));
+    await assertSucceeds(gravar('recorrencias', 'r7', { ...r, diaUtil: null }));
+    await assertFails(gravar('recorrencias', 'r8', { ...r, diaUtil: 'qualquer' }));
     await assertFails(gravar('recorrencias', 'r5', { ...r, tipo: 'aporte' }));
     await assertFails(gravar('recorrencias', 'r6', { ...r, extra: 1 }));
   });
