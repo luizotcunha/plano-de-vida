@@ -1,0 +1,220 @@
+import { dataNoMes, diasNoMes, mesDaData, partesData, somarMeses } from './datas';
+import { dividirEmPartes } from './dinheiro';
+import {
+  ativo,
+  Cartao,
+  Centavos,
+  DataISO,
+  idPagamentoFatura,
+  Lancamento,
+  MesISO,
+  PagamentoFatura,
+} from './tipos';
+
+/**
+ * Fatura (AAAA-MM do vencimento) sugerida para uma compra.
+ * - Compra no dia do fechamento ou depois vai para a próxima fatura.
+ * - Vencimento > fechamento: vence no mesmo mês em que fecha; senão, no seguinte.
+ * - Dia maior que o último dia do mês: usar o último dia.
+ */
+export function faturaDaCompra(
+  dataCompra: DataISO,
+  diaFechamento: number,
+  diaVencimento: number,
+): MesISO {
+  validarDia(diaFechamento);
+  validarDia(diaVencimento);
+  const p = partesData(dataCompra);
+  const fechamentoNoMes = Math.min(diaFechamento, diasNoMes(p.ano, p.mes));
+  const mesCompra = mesDaData(dataCompra);
+  const mesFechamento = p.dia >= fechamentoNoMes ? somarMeses(mesCompra, 1) : mesCompra;
+  return diaVencimento > diaFechamento ? mesFechamento : somarMeses(mesFechamento, 1);
+}
+
+/** Data de vencimento de uma fatura. */
+export function vencimentoDaFatura(fatura: MesISO, diaVencimento: number): DataISO {
+  return dataNoMes(fatura, diaVencimento);
+}
+
+/** Data de fechamento de uma fatura. */
+export function fechamentoDaFatura(
+  fatura: MesISO,
+  diaFechamento: number,
+  diaVencimento: number,
+): DataISO {
+  const mesFechamento = diaVencimento > diaFechamento ? fatura : somarMeses(fatura, -1);
+  return dataNoMes(mesFechamento, diaFechamento);
+}
+
+function validarDia(dia: number): void {
+  if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
+    throw new RangeError(`Dia inválido: ${dia}`);
+  }
+}
+
+/** Pagamento ativo de uma fatura, se houver. */
+export function pagamentoDaFatura(
+  cartaoId: string,
+  fatura: MesISO,
+  pagamentos: readonly PagamentoFatura[],
+): PagamentoFatura | undefined {
+  const id = idPagamentoFatura(cartaoId, fatura);
+  return pagamentos.find(
+    (p) => ativo(p) && (p.id === id || (p.cartaoId === cartaoId && p.fatura === fatura)),
+  );
+}
+
+export function faturaPaga(
+  cartaoId: string,
+  fatura: MesISO,
+  pagamentos: readonly PagamentoFatura[],
+): boolean {
+  return pagamentoDaFatura(cartaoId, fatura, pagamentos) !== undefined;
+}
+
+/**
+ * Fatura sugerida para uma compra nova: a fatura da data da compra ou,
+ * se ela já estiver paga, a próxima em aberto.
+ */
+export function faturaSugerida(
+  cartao: Cartao,
+  dataCompra: DataISO,
+  pagamentos: readonly PagamentoFatura[],
+): MesISO {
+  let fatura = faturaDaCompra(dataCompra, cartao.diaFechamento, cartao.diaVencimento);
+  while (faturaPaga(cartao.id, fatura, pagamentos)) {
+    fatura = somarMeses(fatura, 1);
+  }
+  return fatura;
+}
+
+/** Compras (e estornos) ativas de uma fatura. */
+export function comprasDaFatura(
+  cartaoId: string,
+  fatura: MesISO,
+  lancamentos: readonly Lancamento[],
+): Lancamento[] {
+  return lancamentos.filter(
+    (l) => ativo(l) && l.tipo === 'saida' && l.contaId === cartaoId && l.fatura === fatura,
+  );
+}
+
+/** Total da fatura: compras - estornos + fatura inicial (se for o mês dela). */
+export function totalDaFatura(
+  cartao: Cartao,
+  fatura: MesISO,
+  lancamentos: readonly Lancamento[],
+): Centavos {
+  const compras = comprasDaFatura(cartao.id, fatura, lancamentos).reduce(
+    (soma, l) => soma + l.valor,
+    0,
+  );
+  const inicial = cartao.faturaInicialMes === fatura ? cartao.faturaInicial : 0;
+  return compras + inicial;
+}
+
+/** Faturas (meses) que têm compras ou fatura inicial, em ordem. */
+export function faturasDoCartao(cartao: Cartao, lancamentos: readonly Lancamento[]): MesISO[] {
+  const meses = new Set<MesISO>();
+  for (const l of lancamentos) {
+    if (ativo(l) && l.tipo === 'saida' && l.contaId === cartao.id && l.fatura) {
+      meses.add(l.fatura);
+    }
+  }
+  if (cartao.faturaInicialMes && cartao.faturaInicial !== 0) meses.add(cartao.faturaInicialMes);
+  return [...meses].sort();
+}
+
+export type ResultadoValidacao = { ok: true } | { ok: false; motivo: string };
+
+/**
+ * Pagamento parcial está fora desta versão: o valor pago deve ser igual
+ * ao total da fatura.
+ */
+export function validarPagamento(
+  cartao: Cartao,
+  fatura: MesISO,
+  valorPago: Centavos,
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+): ResultadoValidacao {
+  if (faturaPaga(cartao.id, fatura, pagamentos)) {
+    return { ok: false, motivo: 'Esta fatura já está paga.' };
+  }
+  const total = totalDaFatura(cartao, fatura, lancamentos);
+  if (valorPago !== total) {
+    return {
+      ok: false,
+      motivo: 'O valor pago deve ser igual ao total da fatura (pagamento parcial não é aceito).',
+    };
+  }
+  return { ok: true };
+}
+
+/** Compra pode ser alterada? Compras de fatura paga ficam travadas. */
+export function compraTravada(
+  lancamento: Lancamento,
+  pagamentos: readonly PagamentoFatura[],
+): boolean {
+  return (
+    lancamento.tipo === 'saida' &&
+    !!lancamento.fatura &&
+    faturaPaga(lancamento.contaId, lancamento.fatura, pagamentos)
+  );
+}
+
+export interface DiferencaFatura {
+  cartaoId: string;
+  fatura: MesISO;
+  pago: Centavos;
+  total: Centavos;
+  diferenca: Centavos;
+}
+
+/**
+ * Faturas pagas cujo total mudou depois do pagamento (ex.: compras
+ * feitas offline em outro aparelho). O usuário deve resolver.
+ */
+export function diferencasEmFaturasPagas(
+  cartoes: readonly Cartao[],
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+): DiferencaFatura[] {
+  const resultado: DiferencaFatura[] = [];
+  for (const p of pagamentos) {
+    if (!ativo(p)) continue;
+    const cartao = cartoes.find((c) => c.id === p.cartaoId);
+    if (!cartao) continue;
+    const total = totalDaFatura(cartao, p.fatura, lancamentos);
+    if (total !== p.valor) {
+      resultado.push({
+        cartaoId: p.cartaoId,
+        fatura: p.fatura,
+        pago: p.valor,
+        total,
+        diferenca: total - p.valor,
+      });
+    }
+  }
+  return resultado;
+}
+
+export interface Parcela {
+  parcela: number;
+  totalParcelas: number;
+  valor: Centavos;
+  fatura: MesISO;
+}
+
+/**
+ * Divide uma compra em parcelas, em faturas seguidas a partir da
+ * primeira. A diferença de centavos fica na primeira parcela.
+ */
+export function parcelar(total: Centavos, totalParcelas: number, primeiraFatura: MesISO): Parcela[] {
+  return dividirEmPartes(total, totalParcelas).map((valor, i) => ({
+    parcela: i + 1,
+    totalParcelas,
+    valor,
+    fatura: somarMeses(primeiraFatura, i),
+  }));
+}
