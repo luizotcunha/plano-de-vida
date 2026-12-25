@@ -1,0 +1,64 @@
+/* Paleta validada (scripts/validate_palette.js do dataviz): slots 1-3. */
+:host {
+  display: block;
+  --serie-1: #2a78d6;
+  --serie-2: #eb6834;
+  --serie-3: #1baf7a;
+  --grade: #e4e3df;
+  --texto-1: var(--mat-sys-on-surface);
+  --texto-2: var(--mat-sys-on-surface-variant);
+}
+@media (prefers-color-scheme: dark) {
+  :host {
+    --serie-1: #3987e5;
+    --serie-2: #d95926;
+    --serie-3: #199e70;
+    --grade: #34332f;
+  }
+}
+.grafico { margin: 0; }
+.cabecalho { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.titulo { font: var(--mat-sys-title-medium); color: var(--texto-1); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font: var(--mat-sys-body-small); color: var(--texto-2); }
+.item { display: inline-flex; align-items: center; gap: 6px; }
+.chave { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--texto-2); }
+.chave.ref { height: 0; border-top: 1px solid var(--texto-2); }
+.chave.s1, .ponto.s1, .marcador.s1 { background: var(--serie-1); fill: var(--serie-1); }
+.chave.s2, .ponto.s2, .marcador.s2 { background: var(--serie-2); fill: var(--serie-2); }
+.chave.s3, .ponto.s3, .marcador.s3 { background: var(--serie-3); fill: var(--serie-3); }
+.area { position: relative; width: 100%; overflow: hidden; }
+svg { display: block; touch-action: pan-y; outline-offset: 2px; }
+.grade { stroke: var(--grade); stroke-width: 1; }
+.eixo { fill: var(--texto-2); font-size: 11px; font-family: inherit; }
+.eixo.forte { fill: var(--texto-1); font-weight: 500; }
+.alvo { stroke: var(--texto-2); stroke-width: 1; }
+.ref { stroke: var(--texto-2); stroke-width: 1; }
+.linha { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.linha.s1 { stroke: var(--serie-1); }
+.linha.s2 { stroke: var(--serie-2); }
+.linha.s3 { stroke: var(--serie-3); }
+.guia { stroke: var(--texto-2); stroke-width: 1; }
+.rotulo { fill: var(--texto-1); font-size: 12px; font-family: inherit; }
+.mira { stroke: var(--texto-2); stroke-width: 1; }
+.marcador { stroke: var(--mat-sys-surface); stroke-width: 2; }
+.dica {
+  position: absolute; top: 8px; transform: translateX(12px); pointer-events: none;
+  background: var(--mat-sys-surface-container-highest); color: var(--texto-1);
+  border-radius: 8px; padding: 8px 10px; font: var(--mat-sys-body-small);
+  box-shadow: var(--mat-sys-level2); min-width: 160px;
+}
+.dica.direita { transform: translateX(calc(-100% - 12px)); }
+.dica-titulo { color: var(--texto-2); margin-bottom: 4px; }
+.dica-linha { display: flex; align-items: center; gap: 6px; }
+.dica-linha strong { font-variant-numeric: tabular-nums; }
+.dica-linha .nome { color: var(--texto-2); }
+.alternar {
+  margin-top: 4px; background: none; border: 0; padding: 4px 0; cursor: pointer;
+  color: var(--mat-sys-primary); font: var(--mat-sys-label-large);
+}
+.tabela-rolagem { max-height: 320px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font: var(--mat-sys-body-small); }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--grade); text-align: left; }
+th { position: sticky; top: 0; background: var(--mat-sys-surface); color: var(--texto-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.destaque td { font-weight: 600; }
