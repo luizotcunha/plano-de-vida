@@ -32,6 +32,7 @@ import {
   previstasNoMes,
   TipoLancamento,
   totaisExtrato,
+  totalPrevistoDoMes,
   travados,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
@@ -187,6 +188,20 @@ export class Extrato {
     }
     return { entradas, saidas };
   });
+
+  /** Como o mês fecha: lançado + recorrentes previstas + faturas do mês. Sempre do mês todo, sem filtros. */
+  protected readonly totalPrevisto = computed(() =>
+    totalPrevistoDoMes({
+      mes: this.mes(),
+      hoje: this.relogio.hoje(),
+      contas: this.dados.contas(),
+      lancamentos: this.dados.lancamentos(),
+      pagamentos: this.dados.pagamentosFatura(),
+      recorrencias: this.dados.recorrencias(),
+      idsExistentes: new Set(this.dados.todos('lancamentos').map((l) => l.id)),
+    }),
+  );
+  protected readonly mesPassado = computed(() => this.mes() < this.mesAtual);
 
   /** Ajusta só este mês (ou pula) uma recorrente prevista. */
   protected ajustar(o: DadosOcorrencia, mes: string): void {

@@ -101,6 +101,9 @@ describe('Cartão', () => {
     assert.equal(await bloco.locator('li').count(), 2);
     await bloco.getByText(/vence em 10\/02/).first().waitFor();
     await p().getByText(/\+ R\$\s199,90 em faturas \(compras de outros meses\)/).waitFor();
+    const total = p().getByRole('group', { name: 'Total previsto' });
+    await total.getByText(/entra R\$\s0,00 · sai R\$\s199,90/).waitFor();
+    assert.match((await total.locator('app-valor').textContent()).replace(/\u00a0/g, ' '), /−R\$ 199,90/);
     const faturas = p().getByRole('region', { name: 'Faturas do cartão' });
     await faturas.getByRole('link', { name: 'Ver fatura Cartão' }).getByText(/vence em 10\/02/).waitFor();
     assert.equal(await faturas.locator('li').count(), 1);
