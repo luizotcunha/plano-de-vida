@@ -1,4 +1,4 @@
-import { mesDaDespesa, despesasPorMes } from './despesas';
+import { mesDaDespesa, despesasPorMes, parcelasDoMes } from './despesas';
 import { faturaDaCompra } from './cartao';
 import { mesDaData, somarMeses } from './datas';
 import { patrimonioLiquido } from './patrimonio';
@@ -53,14 +53,19 @@ export function resumoDoMes(
 export interface TotalPrevisto extends ResumoMes {
   /** Entradas - saídas - aportes. */
   total: Centavos;
+  /** O que já aconteceu até hoje. */
+  jaEntrou: Centavos;
+  jaSaiu: Centavos;
+  /** De que são feitas as saídas: emContas + recorrentes + faturas. */
+  emContas: Centavos;
+  /** Saídas recorrentes em conta ainda não lançadas. */
+  recorrentes: Centavos;
+  faturas: Centavos;
+  /** Parte das faturas que é de compras parceladas. */
+  parcelas: Centavos;
 }
 
-/**
- * Como o mês deve fechar: o resumo do mês somando as recorrentes ainda não
- * lançadas. O cartão conta pela fatura do mês (com parcelas e assinaturas),
- * não pela data da compra. Transferências e ajustes de saldo não entram.
- */
-export function totalPrevistoDoMes(params: {
+export interface ParametrosMes {
   mes: MesISO;
   hoje: DataISO;
   contas: readonly Conta[];
@@ -69,16 +74,46 @@ export function totalPrevistoDoMes(params: {
   recorrencias: readonly Recorrencia[];
   /** IDs já criados, inclusive na lixeira (ocorrência pulada não volta). */
   idsExistentes: ReadonlySet<string>;
-}): TotalPrevisto {
-  const { mes, contas, lancamentos, pagamentos, recorrencias, idsExistentes } = params;
-  const mesAtual = mesDaData(params.hoje);
+}
+
+/** Recorrentes ainda não lançadas que pesam no mês (em conta, ou no cartão pela fatura). */
+export function previstasQuePesamNoMes(p: ParametrosMes): Lancamento[] {
+  const mesAtual = mesDaData(p.hoje);
   // Assinatura no cartão pode cair na fatura de até 2 meses depois da data dela.
-  const previstas = [-2, -1, 0]
-    .map((n) => somarMeses(mes, n))
+  return [-2, -1, 0]
+    .map((n) => somarMeses(p.mes, n))
     .filter((m) => m >= mesAtual)
-    .flatMap((m) => previstasNoMes({ recorrencias, mes: m, idsExistentes, contas, pagamentos }));
+    .flatMap((mes) => previstasNoMes({ ...p, mes }))
+    .filter((l) => (l.fatura ?? mesDaData(l.data)) === p.mes);
+}
+
+/**
+ * Como o mês deve fechar: o resumo do mês somando as recorrentes ainda não
+ * lançadas. O cartão conta pela fatura do mês (com parcelas e assinaturas),
+ * não pela data da compra. Transferências e ajustes de saldo não entram.
+ */
+export function totalPrevistoDoMes(p: ParametrosMes): TotalPrevisto {
+  const { mes, hoje, contas, lancamentos, pagamentos } = p;
+  const previstas = previstasQuePesamNoMes(p);
   const r = resumoDoMes(mes, contas, [...lancamentos, ...previstas], pagamentos);
-  return { ...r, total: r.sobra - r.aportes };
+  const cartoes = new Set(contas.filter((c) => c.tipo === 'cartao').map((c) => c.id));
+  const soma = (lista: readonly { valor: Centavos }[]) => lista.reduce((s, x) => s + x.valor, 0);
+  const noMes = lancamentos.filter((l) => ativo(l) && mesDaData(l.data) === mes);
+  const saidasEmConta = noMes.filter((l) => l.tipo === 'saida' && !cartoes.has(l.contaId));
+  const emContas = soma(saidasEmConta);
+  const recorrentes = soma(previstas.filter((l) => l.tipo === 'saida' && !cartoes.has(l.contaId)));
+  return {
+    ...r,
+    total: r.sobra - r.aportes,
+    jaEntrou: soma(noMes.filter((l) => l.tipo === 'entrada' && l.data <= hoje)),
+    jaSaiu:
+      soma(saidasEmConta.filter((l) => l.data <= hoje)) +
+      soma(pagamentos.filter((x) => ativo(x) && mesDaData(x.data) === mes && x.data <= hoje)),
+    emContas,
+    recorrentes,
+    faturas: r.saidas - emContas - recorrentes,
+    parcelas: soma(parcelasDoMes(mes, contas, lancamentos, pagamentos).map((x) => x.l)),
+  };
 }
 
 export interface LinhaCategoria {

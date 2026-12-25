@@ -53,4 +53,12 @@ describe('total previsto do mês', () => {
     expect(total('2026-12', { pagamentos }).saidas).toBe(400);
     expect(total('2027-01', { pagamentos }).saidas).toBe(1500);
   });
+
+  it('já aconteceu e composição das saídas (contas + recorrentes + faturas)', () => {
+    expect(total('2026-12')).toMatchObject({ jaEntrou: 5000, jaSaiu: 300, emContas: 300, recorrentes: 0, faturas: 0, parcelas: 0 });
+    expect(total('2027-01')).toMatchObject({ jaEntrou: 0, jaSaiu: 0, emContas: 0, recorrentes: 1500, faturas: 100, parcelas: 100 });
+    expect(total('2027-02')).toMatchObject({ recorrentes: 1500, faturas: 140, parcelas: 100 });
+    const pagamentos = [{ id: 'c1_2027-01', cartaoId: 'c1', fatura: '2027-01', contaId: 'cc', data: '2026-12-24', valor: 100 }] as PagamentoFatura[];
+    expect(total('2026-12', { pagamentos })).toMatchObject({ jaSaiu: 400, faturas: 100 });
+  });
 });

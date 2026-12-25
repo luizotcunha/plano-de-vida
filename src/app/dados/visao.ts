@@ -6,6 +6,10 @@ import {
   despesasPorMes,
   diferencasEmFaturasPagas,
   dividirAporte,
+  MesISO,
+  ParametrosMes,
+  previstasQuePesamNoMes,
+  totalPrevistoDoMes,
   gastoMedioMensal,
   investimentosAtuais,
   ParametrosProjecao,
@@ -123,6 +127,28 @@ export class Visao {
       metas: this.metas().map((m) => ({ prazo: m.meta.prazo, porMes: m.porMes })),
     };
   });
+
+  private parametrosDoMes(mes: MesISO): ParametrosMes {
+    return {
+      mes,
+      hoje: this.hoje(),
+      contas: this.dados.contas(),
+      lancamentos: this.dados.lancamentos(),
+      pagamentos: this.dados.pagamentosFatura(),
+      recorrencias: this.dados.recorrencias(),
+      idsExistentes: new Set(this.dados.todos('lancamentos').map((l) => l.id)),
+    };
+  }
+
+  /** Como o mês deve fechar (Início e Extrato mostram o mesmo número). */
+  previstoNoMes(mes: MesISO) {
+    return totalPrevistoDoMes(this.parametrosDoMes(mes));
+  }
+
+  /** Lançamentos mais as recorrentes ainda não lançadas que pesam no mês. */
+  lancamentosComPrevistas(mes: MesISO) {
+    return [...this.dados.lancamentos(), ...previstasQuePesamNoMes(this.parametrosDoMes(mes))];
+  }
 
   /** Previsão do saldo das contas nos próximos 12 meses. */
   readonly previsao = computed(() =>
