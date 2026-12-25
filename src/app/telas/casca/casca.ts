@@ -3,10 +3,9 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Dados } from '../../dados/dados';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
@@ -17,48 +16,70 @@ interface ItemMenu {
   icone: string;
 }
 
-/** Estrutura das telas: menu lateral no computador, menu inferior no celular. */
+/** Rotas que ficam sob "Planejar" no celular. */
+export const ROTAS_PLANEJAR = ['/planejar', '/orcamento', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
+
+/** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
   selector: 'app-casca',
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    MatSidenavModule,
-    MatToolbarModule,
-    MatListModule,
-    MatIconModule,
-    MatButtonModule,
-    IndicadorSincronizacao,
-  ],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })
 export class Casca {
   private readonly dados = inject(Dados);
+  private readonly router = inject(Router);
   protected readonly celular = toSignal(
     inject(BreakpointObserver).observe('(max-width: 839px)').pipe(map((r) => r.matches)),
     { initialValue: false },
   );
-  protected readonly carregado = computed(() => this.dados.carregado());
+  protected readonly carregado = this.dados.carregado;
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
   protected readonly configuracaoConcluida = this.dados.configuracaoConcluida;
-  private readonly router = inject(Router);
-  private readonly url = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map(() => this.router.url),
-    ),
-    { initialValue: this.router.url },
-  );
+
+  private readonly navegacao = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), { initialValue: null });
+  private readonly url = computed(() => (this.navegacao(), this.router.url));
+  /** Título da tela atual (do "title" da rota). */
+  protected readonly titulo = computed(() => {
+    this.navegacao();
+    let r: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
+    let titulo = '';
+    while (r) {
+      if (r.title) titulo = r.title;
+      r = r.firstChild;
+    }
+    return titulo;
+  });
   protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao'));
   protected readonly naTelaLancar = computed(() => this.url().startsWith('/lancar'));
+  protected readonly emPlanejar = computed(() => ROTAS_PLANEJAR.some((r) => this.url().startsWith(r)));
 
-  protected readonly menu: ItemMenu[] = [
-    { rota: '/painel', rotulo: 'Painel', icone: 'dashboard' },
-    { rota: '/extrato', rotulo: 'Extrato', icone: 'receipt_long' },
-    { rota: '/cartoes', rotulo: 'Cartões', icone: 'credit_card' },
-    { rota: '/projecao', rotulo: 'Projeção', icone: 'trending_up' },
-    { rota: '/ajustes', rotulo: 'Ajustes', icone: 'settings' },
+  protected readonly grupos: { titulo: string; itens: ItemMenu[] }[] = [
+    {
+      titulo: 'Dia a dia',
+      itens: [
+        { rota: '/painel', rotulo: 'Início', icone: 'home' },
+        { rota: '/extrato', rotulo: 'Extrato', icone: 'receipt_long' },
+        { rota: '/cartoes', rotulo: 'Cartões', icone: 'credit_card' },
+        { rota: '/recorrencias', rotulo: 'Contas fixas', icone: 'event_repeat' },
+      ],
+    },
+    {
+      titulo: 'Planejamento',
+      itens: [
+        { rota: '/orcamento', rotulo: 'Orçamento', icone: 'table_chart' },
+        { rota: '/metas', rotulo: 'Metas', icone: 'flag' },
+        { rota: '/previsao', rotulo: 'Previsão', icone: 'query_stats' },
+        { rota: '/projecao', rotulo: 'Projeção', icone: 'trending_up' },
+      ],
+    },
+    {
+      titulo: 'Ferramentas',
+      itens: [
+        { rota: '/importar', rotulo: 'Importar extrato', icone: 'upload_file' },
+        { rota: '/calculadoras', rotulo: 'Calculadoras', icone: 'calculate' },
+        { rota: '/regras', rotulo: 'Regras de categoria', icone: 'rule' },
+      ],
+    },
   ];
 }

@@ -15,7 +15,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'painel' },
       {
         path: 'painel',
-        title: 'Painel',
+        title: 'Início',
         loadComponent: () => import('./telas/painel/painel').then((m) => m.Painel),
       },
       {
@@ -77,6 +77,16 @@ export const routes: Routes = [
         path: 'calculadoras',
         title: 'Calculadoras',
         loadComponent: () => import('./telas/calculadoras/calculadoras').then((m) => m.Calculadoras),
+      },
+      {
+        path: 'planejar',
+        title: 'Planejar',
+        loadComponent: () => import('./telas/planejar/planejar').then((m) => m.Planejar),
+      },
+      {
+        path: 'metas',
+        title: 'Metas',
+        loadComponent: () => import('./telas/metas/metas').then((m) => m.Metas),
       },
       {
         path: 'lixeira',

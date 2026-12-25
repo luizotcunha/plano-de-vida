@@ -1,56 +1,70 @@
 <mat-sidenav-container class="container">
   @if (!celular()) {
     <mat-sidenav mode="side" opened class="lateral">
-      <div class="marca">Plano de Vida</div>
-      <mat-nav-list>
-        @for (item of menu; track item.rota) {
-          <a mat-list-item [routerLink]="item.rota" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
-            <mat-icon matListItemIcon>{{ item.icone }}</mat-icon>
-            <span matListItemTitle>{{ item.rotulo }}</span>
-          </a>
+      <div class="marca">
+        <img src="icons/icone.svg" alt="" width="32" height="32" />
+        <span>Plano de Vida</span>
+      </div>
+      <a mat-flat-button class="botao-lancar" routerLink="/lancar"><mat-icon>add</mat-icon> Lançar</a>
+      <nav aria-label="Menu principal">
+        @for (g of grupos; track g.titulo) {
+          <div class="grupo">{{ g.titulo }}</div>
+          @for (item of g.itens; track item.rota) {
+            <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: false }">
+              <mat-icon aria-hidden="true">{{ item.icone }}</mat-icon><span>{{ item.rotulo }}</span>
+            </a>
+          }
         }
-      </mat-nav-list>
+      </nav>
+      <div class="rodape">
+        <a class="item" routerLink="/ajustes" routerLinkActive="ativo"><mat-icon aria-hidden="true">settings</mat-icon><span>Ajustes</span></a>
+        <app-indicador-sincronizacao />
+      </div>
     </mat-sidenav>
   }
 
   <mat-sidenav-content class="conteudo">
-    <mat-toolbar class="barra">
-      @if (celular()) { <span class="marca-barra">Plano de Vida</span> }
-      <span class="espaco"></span>
-      <app-indicador-sincronizacao />
-    </mat-toolbar>
+    <header class="barra">
+      <h1 class="titulo">{{ titulo() }}</h1>
+      @if (celular()) {
+        <app-indicador-sincronizacao [compacto]="true" />
+        <a mat-icon-button routerLink="/ajustes" aria-label="Ajustes"><mat-icon>settings</mat-icon></a>
+      }
+    </header>
 
     @if (versaoMaisNova()) {
-      <div class="faixa-erro" role="alert">
-        Os dados foram gravados por uma versão mais nova do app. Atualize este app; nada será gravado até lá.
-      </div>
+      <div class="faixa erro" role="alert">Os dados foram gravados por uma versão mais nova do app. Atualize este app; nada será gravado até lá.</div>
     }
-
     @if (carregado() && !configuracaoConcluida() && !naConfiguracao()) {
-      <div class="faixa-config">
-        <span>Configuração inicial não concluída.</span>
+      <div class="faixa">
+        <mat-icon aria-hidden="true">rocket_launch</mat-icon>
+        <span>Falta terminar a configuração inicial.</span>
         <a mat-button routerLink="/configuracao">Continuar configuração</a>
       </div>
     }
 
-    <main class="pagina">
-      <router-outlet />
+    <main class="pagina" [class.celular]="celular()">
+      @if (carregado()) {
+        <router-outlet />
+      } @else {
+        <div class="carregando" aria-busy="true" aria-label="Carregando">
+          <div class="esqueleto" style="height: 120px"></div>
+          <div class="esqueleto" style="height: 64px"></div>
+          <div class="esqueleto" style="height: 64px"></div>
+          <div class="esqueleto" style="height: 200px"></div>
+        </div>
+      }
     </main>
-
-    @if (!naTelaLancar()) {
-      <a mat-fab class="lancar" [class.celular]="celular()" routerLink="/lancar" aria-label="Lançar">
-        <mat-icon>add</mat-icon>
-      </a>
-    }
 
     @if (celular()) {
       <nav class="inferior" aria-label="Menu">
-        @for (item of menu; track item.rota) {
-          <a [routerLink]="item.rota" routerLinkActive="ativo">
-            <mat-icon>{{ item.icone }}</mat-icon>
-            <span>{{ item.rotulo }}</span>
-          </a>
-        }
+        <a routerLink="/painel" routerLinkActive="ativo"><mat-icon>home</mat-icon><span>Início</span></a>
+        <a routerLink="/extrato" routerLinkActive="ativo"><mat-icon>receipt_long</mat-icon><span>Extrato</span></a>
+        <a routerLink="/lancar" class="lancar" [class.ativo]="naTelaLancar()" aria-label="Lançar">
+          <span class="bolha"><mat-icon>add</mat-icon></span>
+        </a>
+        <a routerLink="/cartoes" routerLinkActive="ativo"><mat-icon>credit_card</mat-icon><span>Cartões</span></a>
+        <a routerLink="/planejar" [class.ativo]="emPlanejar()"><mat-icon>insights</mat-icon><span>Planejar</span></a>
       </nav>
     }
   </mat-sidenav-content>
