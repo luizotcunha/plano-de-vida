@@ -55,6 +55,8 @@ export interface Perfil extends DocumentoBase {
   /** Data em que o app começou a ser usado (para o gasto médio). */
   inicioUso: DataISO;
   ultimaCopia: DataISO | null;
+  /** Progresso da configuração inicial (pode parar e continuar). */
+  configuracao: { passo: number; concluida: boolean };
   cenarios: Record<NomeCenario, Cenario>;
   classes: ClasseInvestimento[];
 }

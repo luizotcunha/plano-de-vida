@@ -218,3 +218,44 @@ export function parcelar(total: Centavos, totalParcelas: number, primeiraFatura:
     fatura: somarMeses(primeiraFatura, i),
   }));
 }
+
+export type SituacaoFatura = 'aberta' | 'fechada' | 'paga';
+
+export interface ResumoFatura {
+  fatura: MesISO;
+  fechamento: DataISO;
+  vencimento: DataISO;
+  total: Centavos;
+  situacao: SituacaoFatura;
+  pagamento: PagamentoFatura | undefined;
+  /** Mês em que as compras desta fatura contam como despesa. */
+  mesDaDespesa: MesISO;
+}
+
+/**
+ * Faturas do cartão com situação: paga, fechada (passou do fechamento e
+ * não foi paga) ou aberta. Inclui sempre a fatura atual em aberto.
+ */
+export function resumoDasFaturas(
+  cartao: Cartao,
+  lancamentos: readonly Lancamento[],
+  pagamentos: readonly PagamentoFatura[],
+  hoje: DataISO,
+): ResumoFatura[] {
+  const meses = new Set(faturasDoCartao(cartao, lancamentos));
+  meses.add(faturaSugerida(cartao, hoje, pagamentos));
+  for (const p of pagamentos) if (ativo(p) && p.cartaoId === cartao.id) meses.add(p.fatura);
+  return [...meses].sort().map((fatura) => {
+    const pagamento = pagamentoDaFatura(cartao.id, fatura, pagamentos);
+    const fechamento = fechamentoDaFatura(fatura, cartao.diaFechamento, cartao.diaVencimento);
+    return {
+      fatura,
+      fechamento,
+      vencimento: vencimentoDaFatura(fatura, cartao.diaVencimento),
+      total: totalDaFatura(cartao, fatura, lancamentos),
+      situacao: pagamento ? 'paga' : hoje >= fechamento ? 'fechada' : 'aberta',
+      pagamento,
+      mesDaDespesa: pagamento ? mesDaData(pagamento.data) : fatura,
+    };
+  });
+}
