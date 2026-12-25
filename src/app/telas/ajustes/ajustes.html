@@ -6,14 +6,13 @@
       <span class="texto"><strong>{{ auth.usuario()?.email }}</strong><span class="sub">Versão {{ versao }}@if (emulador) { · emulador }</span></span>
       <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
     </div>
-    @if (atualizacao.disponivel) {
       <div class="linha">
         <mat-icon aria-hidden="true">update</mat-icon>
         <span class="texto"><strong>Atualização do app</strong><span class="sub">
           @switch (atualizacao.estado()) {
             @case ('verificando') { Procurando versão nova… }
             @case ('baixando') { Baixando a versão {{ atualizacao.nova()?.versao }}… }
-            @case ('pronta') { Versão {{ atualizacao.nova()?.versao }} pronta para instalar }
+            @case ('pronta') { Versão {{ atualizacao.nova()?.versao }} pronta }
             @case ('instalando') { Instalando a versão {{ atualizacao.nova()?.versao }}… }
             @case ('erro') { {{ atualizacao.erro() }} }
             @case ('em-dia') { Você está na versão mais recente }
@@ -26,7 +25,11 @@
           <button mat-button (click)="atualizacao.verificar(true)" [disabled]="atualizacao.ocupada()">Verificar</button>
         }
       </div>
-    }
+      <div class="linha">
+        <mat-icon aria-hidden="true">sync</mat-icon>
+        <span class="texto"><strong>Cache geral</strong><span class="sub">Baixa de novo o app e os dados do servidor. Nada é apagado da sua conta.</span></span>
+        <button mat-stroked-button (click)="limparCache()" [disabled]="ocupado()">Atualizar cache geral</button>
+      </div>
     @if (diretorio.ehDono()) {
       <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Quem usa o app</strong><span class="sub">Contas, último acesso e última alteração (só você vê)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
     }

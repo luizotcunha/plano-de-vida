@@ -54,7 +54,8 @@
   <div>
     <span class="rotulo">Saídas</span><app-valor [centavos]="totais().saidas" />
     @if (totaisPrevistos().saidas) { <span class="previsto-total">+ {{ totaisPrevistos().saidas | dinheiro }} previsto</span> }
-    @if (parcelasDeOutrosMeses()) { <span class="previsto-total">+ {{ parcelasDeOutrosMeses() | dinheiro }} em parcelas de outros meses</span> }
+    @if (faturasDeOutrosMeses()) { <span class="previsto-total">+ {{ faturasDeOutrosMeses() | dinheiro }} em faturas (compras de outros meses)</span> }
+    @else if (parcelasDeOutrosMeses()) { <span class="previsto-total">+ {{ parcelasDeOutrosMeses() | dinheiro }} em parcelas de outros meses</span> }
   </div>
 </div>
 
@@ -84,10 +85,33 @@
   </section>
 }
 
+@if (faturas().length) {
+  <section class="previstos" aria-label="Faturas do cartão">
+    <div class="dia-cabecalho">
+      <span><mat-icon class="mini" aria-hidden="true">receipt_long</mat-icon> Faturas do cartão</span>
+      <app-valor class="suave" [centavos]="-totalFaturas()" />
+    </div>
+    <ul class="itens">
+      @for (f of faturas(); track f.cartao.id + f.fatura) {
+        <li>
+          <a class="lancamento previsto" routerLink="/cartoes" [attr.aria-label]="'Ver fatura ' + f.cartao.nome">
+            <mat-icon class="icone-fatura" aria-hidden="true">credit_card</mat-icon>
+            <span class="corpo">
+              <span class="titulo">Fatura {{ f.cartao.nome }} <span class="etiqueta">{{ f.situacao }}</span></span>
+              <span class="sub">{{ f.situacao === 'paga' ? 'paga em' : 'vence em' }} {{ f.data | data: true }}</span>
+            </span>
+            <app-valor class="valor" [centavos]="-f.valor" [sinal]="f.valor < 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 @if (parcelas().length) {
   <section class="previstos" aria-label="Parcelas deste mês">
     <div class="dia-cabecalho">
-      <span><mat-icon class="mini" aria-hidden="true">credit_card</mat-icon> Parcelas deste mês</span>
+      <span><mat-icon class="mini" aria-hidden="true">credit_card</mat-icon> Parcelas deste mês <span class="sub">(já dentro das faturas)</span></span>
       <app-valor class="suave" [centavos]="-totalParcelas()" />
     </div>
     <ul class="itens">
@@ -131,7 +155,7 @@
     </ul>
   </section>
 } @empty {
-  @if (!previstas().length && !parcelas().length) {
+  @if (!previstas().length && !parcelas().length && !faturas().length) {
   <div class="vazio">
     <mat-icon aria-hidden="true">receipt_long</mat-icon>
     <p>Nenhum lançamento {{ temFiltro() ? 'com esses filtros' : 'neste mês' }}.</p>

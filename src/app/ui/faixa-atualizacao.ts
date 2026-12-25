@@ -1,9 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Atualizacao } from '../core/atualizacao';
 
-/** Aviso de versão nova já baixada (só no app Android). */
+/** Aviso de versão nova (app Android ou site). */
 @Component({
   selector: 'app-faixa-atualizacao',
   imports: [MatButtonModule, MatIconModule],
@@ -11,7 +11,7 @@ import { Atualizacao } from '../core/atualizacao';
     @if (atualizacao.estado() === 'pronta' || atualizacao.estado() === 'instalando') {
       <div class="faixa" role="status">
         <mat-icon aria-hidden="true">update</mat-icon>
-        <span>{{ atualizacao.erro() ?? 'Versão ' + atualizacao.nova()?.versao + ' pronta. O app fecha para atualizar; é só abrir de novo.' }}</span>
+        <span>{{ texto() }}</span>
         <button mat-flat-button (click)="atualizacao.instalar()" [disabled]="atualizacao.estado() === 'instalando'">Atualizar</button>
       </div>
     }
@@ -25,4 +25,8 @@ import { Atualizacao } from '../core/atualizacao';
 })
 export class FaixaAtualizacao {
   protected readonly atualizacao = inject(Atualizacao);
+  protected readonly texto = computed(() => {
+    const a = this.atualizacao;
+    return a.erro() ?? `Versão ${a.nova()?.versao} pronta. ${a.android ? 'O app fecha para atualizar; é só abrir de novo.' : 'A página recarrega para atualizar.'}`;
+  });
 }

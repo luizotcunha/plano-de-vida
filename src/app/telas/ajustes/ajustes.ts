@@ -72,6 +72,14 @@ export class Ajustes {
   protected readonly confirmado = computed(() => this.confirmacaoModelo().texto.trim().toUpperCase() === this.PALAVRA);
   protected readonly PALAVRA = 'RESTAURAR';
 
+  protected async limparCache(): Promise<void> {
+    this.ocupado.set(true);
+    const motivo = await this.atualizacao.limparCache();
+    if (!motivo) return; // a página está recarregando
+    this.ocupado.set(false);
+    this.snack.open(motivo, 'OK', { duration: 6000 });
+  }
+
   protected async exportarExcel(): Promise<void> {
     this.ocupado.set(true);
     try {
