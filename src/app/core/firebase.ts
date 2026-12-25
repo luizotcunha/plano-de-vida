@@ -1,0 +1,50 @@
+import { InjectionToken } from '@angular/core';
+import { FirebaseApp, initializeApp } from 'firebase/app';
+import { Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  CACHE_SIZE_UNLIMITED,
+  connectFirestoreEmulator,
+  Firestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
+import { environment } from '../../environments/environment';
+
+export interface Firebase {
+  app: FirebaseApp;
+  auth: Auth;
+  db: Firestore;
+}
+
+/** Inicializa o Firebase com cache persistente (seção 7). */
+export function iniciarFirebase(): Firebase {
+  const app = initializeApp(environment.firebase);
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+      cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+    }),
+  });
+  const auth = getAuth(app);
+  if (environment.usarEmulador) {
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
+  return { app, auth, db };
+}
+
+export const FIREBASE = new InjectionToken<Firebase>('Firebase', {
+  providedIn: 'root',
+  factory: iniciarFirebase,
+});
+
+/** Pede ao navegador para não apagar o armazenamento local sozinho. */
+export async function pedirArmazenamentoPersistente(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persisted && (await navigator.storage.persisted())) return true;
+    return (await navigator.storage?.persist?.()) ?? false;
+  } catch {
+    return false;
+  }
+}

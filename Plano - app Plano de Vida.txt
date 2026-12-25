@@ -56,13 +56,13 @@ SITUAÇÃO ATUAL: nada do app foi construído ainda. Existe só a planilha
 3. PREPARAÇÃO
 ======================================================================
 No Linux:
-- Git (já instalado e configurado)
-- Node.js LTS (instalado v26; conferir a versão exigida pelo Angular)
+- Git, Node.js 26 e npm (instalados)
+- JDK 21 (instalado): serve para o emulador e para o Android.
+  Por isso o Firebase CLI está fixado na versão 15; a versão 16 exige
+  JDK 25. Ao trocar, instalar jdk25-openjdk e testar o Android junto.
 - Firebase CLI, Angular CLI e Capacitor CLI como dependências do
   projeto (usar npx)
-- JDK: necessário para o emulador do Firebase e para o Android
-  (conferir a versão exigida por cada um). Ainda NÃO instalado.
-- Google Chrome ou Chromium, para testes
+- Google Chrome (instalado), usado pelos testes de ponta a ponta
 - Só na Etapa 5: Android Studio, ou apenas o SDK de linha de comando
 
 No Firebase (feito pelo dono da conta):
@@ -112,7 +112,10 @@ estreita): menu inferior e cartões. Escolher pelo tamanho da tela.
 ======================================================================
 5. DADOS
 ======================================================================
-Tudo fica em usuarios/{uid}/...
+Tudo fica em usuarios/{uid}/<coleção>/<documento>:
+  config/perfil, config/app, contas, categorias, lancamentos,
+  pagamentosFatura, metas, patrimonio, historicoPatrimonio/{AAAA-MM},
+  orcamentos/{AAAA}
 
 Convenções:
 - Dinheiro em CENTAVOS, número inteiro (R$ 10,50 = 1050)
@@ -129,8 +132,8 @@ Convenções:
 - Gravar com update/merge dos campos alterados, não sobrescrever o
   documento inteiro, para reduzir conflitos entre aparelhos.
 
-perfil (1 documento)
-  versaoDados, idade, anoBase, idadeAlvo, aporteMensal,
+config/perfil (1 documento)
+  versaoDados, inicioUso (AAAA-MM-DD), idade, anoBase, idadeAlvo, aporteMensal,
   crescimentoAporte, rendaDesejada, taxaRetirada, mesesReserva,
   pctReserva, gastoMedioManual, ultimaCopia,
   cenarios { pessimista, base, otimista: inflacao, ajuste },
@@ -148,15 +151,15 @@ contas
   nome, tipo (conta | cartao), ativa
   conta:  saldoInicial, dataSaldo
   cartao: diaFechamento, diaVencimento, faturaInicial (valor da fatura
-          já em andamento quando o app começou a ser usado; entra na
-          primeira fatura em aberto)
+          já em andamento quando o app começou a ser usado),
+          faturaInicialMes (AAAA-MM da fatura em que ela entra)
 
 categorias
   nome, tipo (entrada | saida), ordem, ativa
   Categoria com lançamentos não é apagada: fica inativa.
 
-orcamentos/{ano}
-  por categoria, 12 valores mensais
+orcamentos/{AAAA}
+  ano, valores { categoriaId: [12 valores mensais] }
 
 lancamentos
   tipo (entrada | saida | aporte | transferencia), data, valor,
@@ -175,9 +178,12 @@ pagamentosFatura/{cartaoId_AAAA-MM}
 metas
   nome, valorHoje, guardadoInicial, prazo
 
-patrimonio
-  itens (bens, investimentos e dívidas) com saldo e data do saldo;
-  histórico mensal do patrimônio líquido
+patrimonio (um documento por item)
+  nome, tipo (reserva | investimento | bem | divida), saldo, dataSaldo
+  (dívida com saldo positivo; o sinal vem do tipo)
+
+historicoPatrimonio/{AAAA-MM}
+  mes, valor (patrimônio líquido do mês)
 
 Arquivo de cópia (JSON): versaoDados, data da cópia e todas as coleções
 acima, no mesmo formato do banco.
@@ -200,15 +206,17 @@ ARREDONDAMENTO
 SALDO DA CONTA (calculado, nunca gravado)
   saldo inicial + entradas - saídas - aportes - transferências enviadas
   + transferências recebidas - faturas pagas
-  Considerar só movimentos de dataSaldo até hoje.
+  Considerar só movimentos de dataSaldo até hoje, inclusive os dois
+  dias (saldoInicial = saldo no começo do dia dataSaldo).
   Ignorar lançamentos com excluidoEm preenchido.
 
 GASTO MÉDIO MENSAL
   Média das saídas dos últimos 6 meses COMPLETOS, contando o cartão
   pela regra do mês em que a despesa conta (abaixo). Não inclui aportes,
   transferências nem pagamento de fatura.
-  Enquanto houver menos de 3 meses completos de uso, usar
-  gastoMedioManual. Mostrar na tela qual dos dois está valendo.
+  Enquanto houver menos de 3 meses completos de uso (contados a partir
+  de perfil.inicioUso), usar gastoMedioManual. Com 3 a 5 meses, média
+  dos meses disponíveis. Mostrar na tela qual dos dois está valendo.
 
 CARTÃO
 - Compra no dia do fechamento ou depois vai para a próxima fatura.
@@ -243,8 +251,10 @@ APORTES, nesta ordem (sugestão de divisão)
 GUARDADO (calculado, nunca gravado)
   guardado da meta = guardadoInicial + aportes com destino "meta" e
                      aquele metaId
-  reserva atual    = saldo do item de reserva no patrimônio + aportes
+  reserva atual    = saldo dos itens "reserva" do patrimônio + aportes
                      com destino "reserva" depois da data desse saldo
+  investimentos    = saldo dos itens "investimento" + aportes "longo
+                     prazo" depois da data de saldo mais recente deles
 
 METAS
   meses = máximo entre 1 e os meses até o prazo
@@ -369,7 +379,9 @@ CÓPIA E RESTAURAÇÃO
   google-services.json não são segredo; quem protege os dados são as
   regras.
 - Não guardar números de conta, cartão nem senhas de banco no app.
-- Desenvolver e testar no emulador, nunca com os dados reais.
+- Desenvolver e testar no emulador, nunca com os dados reais. No
+  emulador, o "dono" é o usuário de teste dono@teste.local (o arquivo
+  firestore.dev.rules é gerado a partir do firestore.rules).
 
 ======================================================================
 9. TELAS
@@ -455,7 +467,8 @@ ETAPA 6 - COMEÇAR A USAR
   repositório remoto.
 - Não ativar o plano Blaze nem serviço pago.
 - Escrever primeiro os testes das regras da seção 6.
-- Rodar testes, lint e build antes de cada commit.
+- Rodar "npm run verificar" antes de cada commit (testes do domínio,
+  testes das regras, testes de ponta a ponta e build).
 - Informar com clareza o que foi testado e o que não foi.
 
 ======================================================================

@@ -1,0 +1,23 @@
+.container { height: 100dvh; }
+.lateral { width: 232px; border-right: 1px solid var(--mat-sys-outline-variant); }
+.marca { font: var(--mat-sys-title-large); padding: 20px 16px 12px; }
+.marca-barra { font: var(--mat-sys-title-medium); }
+.barra { position: sticky; top: 0; z-index: 2; background: var(--mat-sys-surface); gap: 8px; }
+.espaco { flex: 1; }
+.pagina { padding: 16px; max-width: 1200px; margin: 0 auto; padding-bottom: 96px; box-sizing: border-box; }
+.faixa-erro { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); padding: 8px 16px; }
+.lancar { position: fixed; right: 24px; bottom: 24px; z-index: 3; }
+.lancar.celular { bottom: 80px; right: 16px; }
+.inferior {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: flex; justify-content: space-around;
+  height: 64px; padding-bottom: env(safe-area-inset-bottom);
+  background: var(--mat-sys-surface-container);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; text-decoration: none; color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-label-small);
+    &.ativo { color: var(--mat-sys-primary); font-weight: 600; }
+  }
+}

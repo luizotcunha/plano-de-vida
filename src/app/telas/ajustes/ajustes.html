@@ -1,0 +1,70 @@
+<h1>Ajustes</h1>
+
+<div class="grade">
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Conta</mat-card-title>
+      <mat-card-subtitle>{{ auth.usuario()?.email }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="muted">Versão {{ versao }}@if (emulador) { · emulador }</p>
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Sincronização</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <mat-list>
+        <mat-list-item>
+          <span matListItemTitle>Estado</span>
+          <span matListItemLine>
+            @switch (sinc.estado()) {
+              @case ('offline') { Sem internet }
+              @case ('pendente') { Pendente de envio }
+              @default { Sincronizado }
+            }
+          </span>
+        </mat-list-item>
+        <mat-list-item>
+          <span matListItemTitle>Leituras do servidor hoje (aprox.)</span>
+          <span matListItemLine>{{ leituras.hoje() | number }} de {{ limiteLeituras | number }} por dia (plano gratuito)</span>
+        </mat-list-item>
+      </mat-list>
+      @for (erro of sinc.erros(); track $index) {
+        <p class="erro">{{ erro }}</p>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-stroked-button (click)="dados.recarregarTudo()"><mat-icon>sync</mat-icon> Recarregar tudo</button>
+      @if (sinc.erros().length) {
+        <button mat-button (click)="sinc.limparErros()">Limpar avisos</button>
+      }
+    </mat-card-actions>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Teste offline (Etapa 1)</mat-card-title>
+      <mat-card-subtitle>Cria um registro de teste para conferir a sincronização</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <p>{{ registrosTeste().length }} registro(s) de teste.</p>
+      <ul>
+        @for (r of registrosTeste(); track r.id) {
+          <li>{{ r.nome }}</li>
+        }
+      </ul>
+    </mat-card-content>
+    <mat-card-actions>
+      <button mat-flat-button (click)="criarRegistroTeste()"><mat-icon>add</mat-icon> Criar registro de teste</button>
+      @if (registrosTeste().length) {
+        <button mat-button (click)="excluirRegistrosTeste()">Apagar registros de teste</button>
+      }
+    </mat-card-actions>
+  </mat-card>
+</div>
