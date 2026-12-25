@@ -41,13 +41,21 @@ beforeEach(async () => {
   await ambiente.clearFirestore();
 });
 
-const dbDono = () => ambiente.authenticatedContext(DONO).firestore();
-const dbOutro = () => ambiente.authenticatedContext(OUTRO).firestore();
+const token = (email, extra = {}) => ({ email, email_verified: true, ...extra });
+const dbDono = () => ambiente.authenticatedContext(DONO, token('dono@exemplo.com')).firestore();
+const dbOutro = () => ambiente.authenticatedContext(OUTRO, token('outro@exemplo.com')).firestore();
 const dbAnonimo = () => ambiente.unauthenticatedContext().firestore();
-const CONVIDADO = 'uid-convidado';
-const dbConvidado = (extra = {}) =>
-  ambiente.authenticatedContext(CONVIDADO, { email: 'Amiga@Exemplo.com', email_verified: true, ...extra }).firestore();
-const convite = () => ({ nome: 'Amiga', convidadoEm: serverTimestamp() });
+const USUARIA = 'uid-usuaria';
+const dbUsuaria = (extra = {}) => ambiente.authenticatedContext(USUARIA, token('usuaria@exemplo.com', extra)).firestore();
+const ficha = (extra = {}) => ({
+  email: 'usuaria@exemplo.com',
+  nome: 'Usuária',
+  plataforma: 'web',
+  versao: '1.5.0',
+  primeiroAcesso: serverTimestamp(),
+  ultimoAcesso: serverTimestamp(),
+  ...extra,
+});
 
 const comum = () => ({ criadoEm: '2026-12-25T10:00:00.000Z', atualizadoEm: serverTimestamp(), excluidoEm: null });
 
@@ -70,61 +78,60 @@ async function semear(colecao, id, dados) {
   });
 }
 
-describe('vários usuários (convites)', () => {
-  async function convidar(email = 'amiga@exemplo.com') {
-    await ambiente.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), `acesso/${email}`), { nome: 'Amiga', convidadoEm: new Date() });
-    });
-  }
-
-  it('sem convite: a conta Google não lê nem grava nem os próprios dados', async () => {
-    const db = dbConvidado();
-    await assertFails(setDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1')), lancamento()));
-    await assertFails(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
+describe('vários usuários', () => {
+  it('qualquer conta Google usa só os próprios dados', async () => {
+    const db = dbUsuaria();
+    await assertSucceeds(setDoc(doc(db, caminho(USUARIA, 'lancamentos', 'l1')), lancamento()));
+    await assertSucceeds(getDoc(doc(db, caminho(USUARIA, 'lancamentos', 'l1'))));
   });
 
-  it('convidado (e-mail em qualquer caixa) usa os próprios dados', async () => {
-    await convidar();
-    const db = dbConvidado();
-    await assertSucceeds(getDoc(doc(db, 'acesso/amiga@exemplo.com')));
-    await assertSucceeds(setDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1')), lancamento()));
-    await assertSucceeds(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
-  });
-
-  it('convidado não lê os dados do dono nem de outro usuário, e o dono não lê os do convidado', async () => {
-    await convidar();
+  it('ninguém lê os dados de outro, nem o dono', async () => {
     await semear('lancamentos', 'l1', { ...lancamento(), atualizadoEm: new Date() });
-    await assertFails(getDoc(doc(dbConvidado(), caminho(DONO, 'lancamentos', 'l1'))));
-    await assertSucceeds(setDoc(doc(dbConvidado(), caminho(CONVIDADO, 'lancamentos', 'l9')), lancamento()));
-    await assertFails(getDoc(doc(dbDono(), caminho(CONVIDADO, 'lancamentos', 'l9'))));
-    await assertFails(getDoc(doc(dbOutro(), caminho(CONVIDADO, 'lancamentos', 'l9'))));
+    await assertFails(getDoc(doc(dbUsuaria(), caminho(DONO, 'lancamentos', 'l1'))));
+    await assertFails(getDocs(collection(dbUsuaria(), `usuarios/${DONO}/lancamentos`)));
+    await assertSucceeds(setDoc(doc(dbUsuaria(), caminho(USUARIA, 'lancamentos', 'l9')), lancamento()));
+    await assertFails(getDoc(doc(dbDono(), caminho(USUARIA, 'lancamentos', 'l9'))));
+    await assertFails(getDoc(doc(dbOutro(), caminho(USUARIA, 'lancamentos', 'l9'))));
+    await assertFails(getDocs(collection(dbDono(), 'usuarios')));
   });
 
-  it('e-mail não verificado não vale como convite', async () => {
-    await convidar();
-    const db = dbConvidado({ email_verified: false });
-    await assertFails(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  it('e-mail não verificado não entra', async () => {
+    const db = dbUsuaria({ email_verified: false });
+    await assertFails(setDoc(doc(db, caminho(USUARIA, 'lancamentos', 'l1')), lancamento()));
+  });
+});
+
+describe('diretório de uso', () => {
+  it('cada um grava a própria ficha e lê só a própria', async () => {
+    const db = dbUsuaria();
+    await assertSucceeds(setDoc(doc(db, 'diretorio', USUARIA), ficha()));
+    await assertSucceeds(getDoc(doc(db, 'diretorio', USUARIA)));
+    await assertSucceeds(setDoc(doc(db, 'diretorio', USUARIA), { ultimoAcesso: serverTimestamp(), ultimaAlteracao: serverTimestamp() }, { merge: true }));
   });
 
-  it('convite removido: perde o acesso na hora', async () => {
-    await convidar();
-    await assertSucceeds(deleteDoc(doc(dbDono(), 'acesso/amiga@exemplo.com')));
-    await assertFails(getDoc(doc(dbConvidado(), caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  it('só o dono lista as fichas; os outros não veem e-mails de ninguém', async () => {
+    await assertSucceeds(setDoc(doc(dbUsuaria(), 'diretorio', USUARIA), ficha()));
+    await assertSucceeds(getDocs(collection(dbDono(), 'diretorio')));
+    await assertSucceeds(getDoc(doc(dbDono(), 'diretorio', USUARIA)));
+    await assertFails(getDocs(collection(dbUsuaria(), 'diretorio')));
+    await assertFails(getDocs(collection(dbOutro(), 'diretorio')));
+    await assertFails(getDoc(doc(dbOutro(), 'diretorio', USUARIA)));
+    await assertFails(getDocs(collection(dbAnonimo(), 'diretorio')));
   });
 
-  it('só o dono cria, lista e remove convites; convidado não se promove nem convida', async () => {
-    await assertSucceeds(setDoc(doc(dbDono(), 'acesso/novo@exemplo.com'), convite()));
-    await assertSucceeds(getDocs(collection(dbDono(), 'acesso')));
-    await assertFails(setDoc(doc(dbDono(), 'acesso/Maiusculo@exemplo.com'), convite()));
-    await assertFails(setDoc(doc(dbDono(), 'acesso/novo2@exemplo.com'), { ...convite(), admin: true }));
-    await convidar();
-    const db = dbConvidado();
-    await assertFails(setDoc(doc(db, 'acesso/outra@exemplo.com'), convite()));
-    await assertFails(setDoc(doc(db, 'acesso/amiga@exemplo.com'), convite()));
-    await assertFails(deleteDoc(doc(db, 'acesso/amiga@exemplo.com')));
-    await assertFails(getDoc(doc(db, 'acesso/novo@exemplo.com')));
-    await assertFails(getDoc(doc(dbOutro(), 'acesso/novo@exemplo.com')));
-    await assertFails(getDocs(collection(db, 'acesso')));
+  it('não dá para gravar a ficha de outro, fingir outro e-mail, inventar datas ou campos', async () => {
+    const db = dbUsuaria();
+    await assertFails(setDoc(doc(db, 'diretorio', OUTRO), ficha()));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), ficha({ email: 'dono@exemplo.com' })));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), ficha({ ultimoAcesso: new Date('2020-01-01') })));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), ficha({ admin: true })));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), ficha({ plataforma: 'ios' })));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), ficha({ nome: 'x'.repeat(81) })));
+    await assertSucceeds(setDoc(doc(db, 'diretorio', USUARIA), ficha()));
+    await assertFails(setDoc(doc(db, 'diretorio', USUARIA), { primeiroAcesso: new Date('2020-01-01') }, { merge: true }));
+    await assertFails(setDoc(doc(dbDono(), 'diretorio', USUARIA), { nome: 'Outro' }, { merge: true }));
+    await assertFails(deleteDoc(doc(db, 'diretorio', USUARIA)));
+    await assertSucceeds(deleteDoc(doc(dbDono(), 'diretorio', USUARIA)));
   });
 });
 
@@ -144,9 +151,9 @@ describe('acesso', () => {
     await assertFails(deleteDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
   });
 
-  it('outro usuário não grava nem no próprio espaço (só o dono usa o app)', async () => {
-    await assertFails(setDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l1')), lancamento()));
-    await assertFails(getDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l1'))));
+  it('outro usuário usa o próprio espaço, com as mesmas validações de formato', async () => {
+    await assertSucceeds(setDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l1')), lancamento()));
+    await assertFails(setDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l2')), lancamento({ valor: 'muito' })));
   });
 
   it('sem login, tudo negado', async () => {
