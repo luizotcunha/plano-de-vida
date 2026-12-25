@@ -10,4 +10,5 @@ export const environment: Ambiente = {
   serviceWorker: false,
   usarEmulador: false,
   firebase: FIREBASE_PRODUCAO,
+  dono: { uid: 'dQRav6Rex4chL74uIpAuR1PkvAC3' },
 };

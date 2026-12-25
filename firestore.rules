@@ -2,11 +2,13 @@ rules_version = '2';
 
 // Regras do Plano de Vida (seção 8 do plano).
 // - Nega tudo por padrão.
-// - Libera usuarios/{uid} só para o dono logado.
+// - Libera usuarios/{uid} só para o próprio usuário (dono ou convidado).
 // - Valida o formato dos dados gravados.
 //
-// UID do dono (conta Google do dono, primeiro login em 25/12/2026).
-// Só este usuário lê e grava. Outro login qualquer é recusado.
+// Vários usuários por convite:
+// - o dono (UID abaixo, conta Google do dono) sempre tem acesso e administra os convites;
+// - outra conta Google só entra se o e-mail (verificado) estiver em acesso/{email};
+// - cada usuário lê e grava só usuarios/{seu uid}. Ninguém lê os dados de outro, nem o dono.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -14,8 +16,22 @@ service cloud.firestore {
       return uid == 'dQRav6Rex4chL74uIpAuR1PkvAC3'; // DONO
     }
 
+    function souDono() {
+      return request.auth != null && ehDono(request.auth.uid);
+    }
+
+    function emailVerificado() {
+      return request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', null) is string;
+    }
+
+    function convidado() {
+      return emailVerificado()
+        && exists(/databases/$(database)/documents/acesso/$(request.auth.token.email.lower()));
+    }
+
     function autorizado(uid) {
-      return request.auth != null && request.auth.uid == uid && ehDono(uid);
+      return request.auth != null && request.auth.uid == uid && (ehDono(uid) || convidado());
     }
 
     // ---------- formatos ----------
@@ -231,7 +247,22 @@ service cloud.firestore {
         || (colecao == 'config' && docId == 'app' && configAppValida(d));
     }
 
-    // ---------- acesso ----------
+    // ---------- convites ----------
+    // ID = e-mail em minúsculas. Só o dono cria, lista e remove; o convidado lê o próprio.
+    match /acesso/{email} {
+      allow get: if souDono()
+        || (request.auth != null && emailVerificado() && request.auth.token.email.lower() == email);
+      allow list, delete: if souDono();
+      allow create, update: if souDono()
+        && email == email.lower()
+        && email.matches('^[^@/ ]{1,64}@[^@/ ]{1,190}$')
+        && request.resource.data.keys().hasOnly(['nome', 'convidadoEm'])
+        && request.resource.data.convidadoEm == request.time
+        && (request.resource.data.get('nome', null) == null
+            || (request.resource.data.nome is string && request.resource.data.nome.size() <= 80));
+    }
+
+    // ---------- dados de cada usuário ----------
     match /usuarios/{uid} {
       allow read, write: if false;
 

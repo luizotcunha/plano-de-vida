@@ -11,4 +11,5 @@ export const environment: Ambiente = {
     projectId: 'demo-plano-de-vida',
     appId: 'demo-app',
   },
+  dono: { email: 'dono@teste.local' },
 };
