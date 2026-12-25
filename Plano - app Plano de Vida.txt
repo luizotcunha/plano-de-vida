@@ -465,7 +465,7 @@ ETAPA 5 - ANDROID
     config/app.versaoAndroid.
   Pronto quando: em modo avião, dá para fechar, abrir e lançar; ao voltar
   a internet, o lançamento aparece no computador.
-  Feito em 25/12/2026 (falta só o teste no celular real):
+  Feito em 25/12/2026 e confirmado pelo dono no celular real:
   - Pacote br.com.planodevida.app; APK: npm run android
     -> dist/apk/plano-de-vida-<versão>-release.apk
   - Keystore de produção e senha: ~/plano-de-vida-chaves/ (fora do
@@ -478,6 +478,17 @@ ETAPA 5 - ANDROID
 ETAPA 6 - COMEÇAR A USAR
   Apagar os dados de teste, preencher a configuração real e baixar a
   primeira cópia dos dados.
+  Situação em 25/12/2026: banco real começou vazio (todos os testes
+  foram no emulador). Falta o dono preencher a configuração real e
+  baixar a primeira cópia (Ajustes > Baixar cópia).
+
+COMO ATUALIZAR O APP DEPOIS
+  1. Subir a versão em package.json e src/app/versao.ts (ex.: 1.0.1)
+  2. npm run verificar
+  3. Web: npm run build && npx firebase deploy --only hosting --project producao
+  4. Android: npm run android -> instalar dist/apk/plano-de-vida-<versão>-release.apk
+     por cima do app atual (mesma keystore; os dados continuam)
+  5. Commit e tag v<versão>
 
 ======================================================================
 11. ORIENTAÇÕES PARA O CLAUDE NO LINUX
