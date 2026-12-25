@@ -4,7 +4,7 @@ import { lancamentoDeAjuste } from './conferencia';
 import { idTransacao, lancamentoImportado, lerCsv, lerExtrato, lerOfx, prepararImportacao } from './importacao';
 import { agendaDeLembretes, idNumerico } from './lembretes';
 import { preverSaldo } from './previsao';
-import { detectarRecorrentes, ocorrenciasAGerar, totalMensalRecorrencias } from './recorrencias';
+import { dataDaOcorrencia, detectarRecorrentes, ocorrenciasAGerar, proximaOcorrencia, totalMensalRecorrencias } from './recorrencias';
 import { saldoDaConta } from './saldo';
 import { Cartao, Categoria, ContaCorrente, Lancamento, PagamentoFatura, Recorrencia, RegraCategoria } from './tipos';
 
@@ -39,6 +39,37 @@ describe('categoria sugerida', () => {
   });
   it('descrições frequentes para completar', () => {
     expect(descricoesFrequentes(hist)[0]).toMatch(/Padaria/i);
+  });
+});
+
+describe('recorrências com dia útil', () => {
+  it('dia útil anterior / próximo / manter', () => {
+    // 05/12/2026 é sábado
+    expect(dataDaOcorrencia({ dia: 5, diaUtil: 'anterior' }, '2026-12')).toBe('2026-12-04');
+    expect(dataDaOcorrencia({ dia: 5, diaUtil: 'proximo' }, '2026-12')).toBe('2026-12-07');
+    expect(dataDaOcorrencia({ dia: 5, diaUtil: null }, '2026-12')).toBe('2026-12-05');
+    // dia 31 em fevereiro vira 28 (sábado em 2026) -> sexta 27
+    expect(dataDaOcorrencia({ dia: 31, diaUtil: 'anterior' }, '2026-02')).toBe('2026-02-27');
+  });
+
+  it('gera o lançamento na data ajustada; a do mês que vem entra se já chegou', () => {
+    // 01/01/2027 é feriado (sexta): com "anterior", a de janeiro cai em 31/12/2026
+    const r = rec({ dia: 1, diaUtil: 'anterior', inicio: '2026-12', ultimoMesGerado: '2026-12' });
+    const antes = ocorrenciasAGerar({ recorrencias: [r], hoje: '2026-12-30', idsExistentes: new Set(), contas, pagamentos: [] });
+    expect(antes.lancamentos).toEqual([]);
+    const { lancamentos, ultimoGerado } = ocorrenciasAGerar({ recorrencias: [r], hoje: '2026-12-31', idsExistentes: new Set(), contas, pagamentos: [] });
+    expect(lancamentos.map((l) => [l.id, l.data])).toEqual([['r1_2027-01', '2026-12-31']]);
+    expect(ultimoGerado.get('r1')).toBe('2027-01');
+    // no mês seguinte não duplica
+    const depois = ocorrenciasAGerar({ recorrencias: [{ ...r, ultimoMesGerado: '2027-01' }], hoje: '2027-01-15', idsExistentes: new Set(['r1_2027-01']), contas, pagamentos: [] });
+    expect(depois.lancamentos).toEqual([]);
+  });
+
+  it('próxima ocorrência', () => {
+    const r = rec({ dia: 5, diaUtil: 'anterior', inicio: '2026-01' });
+    expect(proximaOcorrencia(r, '2026-12-01')).toBe('2026-12-04');
+    expect(proximaOcorrencia(r, '2026-12-05')).toBe('2027-01-05');
+    expect(proximaOcorrencia({ ...r, fim: '2026-11' }, '2026-12-01')).toBeNull();
   });
 });
 

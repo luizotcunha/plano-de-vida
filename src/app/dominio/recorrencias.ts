@@ -1,5 +1,6 @@
 import { faturaSugerida } from './cartao';
 import { dataNoMes, diferencaMeses, mesDaData, somarMeses } from './datas';
+import { ajustarDiaUtil } from './dias-uteis';
 import { chaveDescricao } from './texto';
 import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura, Recorrencia } from './tipos';
 
@@ -8,9 +9,24 @@ export function valeNoMes(r: Recorrencia, mes: MesISO): boolean {
   return ativo(r) && r.ativa && mes >= r.inicio && (r.fim == null || mes <= r.fim);
 }
 
-/** Data da ocorrência no mês (último dia se o mês for menor). */
-export function dataDaOcorrencia(r: Recorrencia, mes: MesISO): DataISO {
-  return dataNoMes(mes, r.dia);
+/**
+ * Data da ocorrência do mês (último dia se o mês for menor), levada ao dia útil
+ * anterior ou ao próximo se configurado. Pode cair no mês vizinho (ex.: dia 1º num
+ * domingo com "dia útil anterior" vai para o fim do mês anterior).
+ */
+export function dataDaOcorrencia(r: Pick<Recorrencia, 'dia' | 'diaUtil'>, mes: MesISO): DataISO {
+  return ajustarDiaUtil(dataNoMes(mes, r.dia), r.diaUtil);
+}
+
+/** Próxima ocorrência a partir de hoje (inclusive), ou nulo se já acabou. */
+export function proximaOcorrencia(r: Recorrencia, hoje: DataISO): DataISO | null {
+  let mes = somarMeses(mesDaData(hoje), -1);
+  if (mes < r.inicio) mes = r.inicio;
+  for (let i = 0; i < 3 && (r.fim == null || mes <= r.fim); i++, mes = somarMeses(mes, 1)) {
+    const d = dataDaOcorrencia(r, mes);
+    if (d >= hoje) return d;
+  }
+  return null;
 }
 
 /** ID fixo da ocorrência: dois aparelhos offline geram o mesmo documento. */
@@ -42,7 +58,10 @@ export function ocorrenciasAGerar(params: {
     if (mes < r.inicio) mes = r.inicio;
     const conta = params.contas.find((c) => c.id === r.contaId);
     let gerou = false;
-    for (; mes <= mesAtual && (r.fim == null || mes <= r.fim); mes = somarMeses(mes, 1)) {
+    // Com "dia útil anterior", a do mês que vem pode cair ainda neste mês.
+    const proximo = somarMeses(mesAtual, 1);
+    const limite = dataDaOcorrencia(r, proximo) <= params.hoje ? proximo : mesAtual;
+    for (; mes <= limite && (r.fim == null || mes <= r.fim); mes = somarMeses(mes, 1)) {
       gerou = true;
       const id = idOcorrencia(r, mes);
       if (params.idsExistentes.has(id)) continue;
@@ -68,7 +87,7 @@ export function ocorrenciasAGerar(params: {
       });
     }
     if (gerou) {
-      const ultimo = r.fim != null && r.fim < mesAtual ? r.fim : mesAtual;
+      const ultimo = r.fim != null && r.fim < limite ? r.fim : limite;
       if (!r.ultimoMesGerado || ultimo > r.ultimoMesGerado) ultimoGerado.set(r.id, ultimo);
     }
   }
