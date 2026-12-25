@@ -20,6 +20,7 @@ const REGRAS: { palavras: string[]; visual: Visual }[] = [
   { palavras: ['compra', 'roupa', 'shopping', 'presente'], visual: { icone: 'shopping_bag', cor: '#b8860b' } },
   { palavras: ['assinatura', 'streaming', 'internet', 'telefone', 'celular'], visual: { icone: 'subscriptions', cor: '#7a5af5' } },
   { palavras: ['imposto', 'taxa', 'tarifa', 'iptu', 'ipva'], visual: { icone: 'receipt_long', cor: '#6b7280' } },
+  { palavras: ['pensao', 'filho', 'filha', 'crianca'], visual: { icone: 'family_restroom', cor: '#c05621' } },
   { palavras: ['pet', 'cachorro', 'gato'], visual: { icone: 'pets', cor: '#a16207' } },
 ];
 const PADRAO_SAIDA: Visual = { icone: 'payments', cor: '#6b7280' };

@@ -470,7 +470,7 @@ export class Lancar {
     gravarLocal(`ultimo:${novo.tipo}`, { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
     void noAparelho.then(() =>
       this.snack
-        .open('Conta fixa criada: repete todo mês.', 'Ver contas fixas', { duration: 4000 })
+        .open('Recorrente criada: repete todo mês.', 'Ver recorrentes', { duration: 4000 })
         .onAction()
         .subscribe(() => void this.router.navigateByUrl('/recorrencias')),
     );

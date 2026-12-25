@@ -191,10 +191,13 @@ historicoPatrimonio/{AAAA-MM}
 regras (v1.1) - categoria automática
   contem (texto), tipo (entrada | saida), categoriaId
 
-recorrencias (v1.1) - contas fixas e assinaturas
+recorrencias (v1.1) - recorrentes (entradas, saídas e aportes de todo mês)
   descricao, tipo (entrada | saida | aporte), valor, contaId, categoriaId,
   destinoAporte, metaId, dia, inicio (AAAA-MM), fim (AAAA-MM ou nulo),
   ultimoMesGerado, ativa
+  diaUtil (v1.6, opcional): anterior | proximo | nulo - se o dia cair em fim
+  de semana ou feriado nacional, usa o dia útil anterior/próximo (pode cair
+  no mês vizinho; o ID continua pelo mês de competência).
   O lançamento de cada mês tem ID fixo "<recorrência>_<AAAA-MM>" e
   criadoEm fixo: dois aparelhos offline geram o mesmo documento.
 

@@ -75,7 +75,7 @@ export class Planejar {
       { rota: '/previsao', titulo: 'Previsão de saldo', icone: 'query_stats', descricao: 'Próximos 12 meses e quanto dá para gastar', destaque: `Seguro para gastar: ${formatarDinheiro(seguro.valor)}` },
       { rota: '/orcamento', titulo: 'Orçamento', icone: 'table_chart', descricao: 'Quanto prever por categoria em cada mês' },
       { rota: '/metas', titulo: 'Metas', icone: 'flag', descricao: 'Objetivos com prazo e quanto guardar por mês', destaque: metas.length ? `${metas.length} meta(s) · ${formatarDinheiro(metas.reduce((s, m) => s + m.porMes, 0))}/mês` : undefined },
-      { rota: '/recorrencias', titulo: 'Contas fixas', icone: 'event_repeat', descricao: 'Aluguel, assinaturas, salário', destaque: fixas ? `${formatarDinheiro(fixas)} por mês` : undefined },
+      { rota: '/recorrencias', titulo: 'Recorrentes', icone: 'event_repeat', descricao: 'Entradas e saídas de todo mês', destaque: fixas ? `${formatarDinheiro(fixas)} por mês` : undefined },
       { rota: '/projecao', titulo: 'Projeção', icone: 'trending_up', descricao: 'Patrimônio no longo prazo em 3 cenários', destaque: projecao ? `Independência aos ${projecao.idadeAlvo}` : undefined },
     ];
   });

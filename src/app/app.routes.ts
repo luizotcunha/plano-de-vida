@@ -66,7 +66,7 @@ export const routes: Routes = [
       },
       {
         path: 'recorrencias',
-        title: 'Contas fixas',
+        title: 'Recorrentes',
         loadComponent: () => import('./telas/recorrencias/recorrencias').then((m) => m.Recorrencias),
       },
       {

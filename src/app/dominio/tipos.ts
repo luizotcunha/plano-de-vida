@@ -134,6 +134,8 @@ export interface Recorrencia extends DocumentoBase {
   metaId?: string | null;
   /** Dia do mês (último dia se o mês for menor). */
   dia: number;
+  /** Se o dia cair em fim de semana/feriado: dia útil anterior ou próximo (nulo = mantém). */
+  diaUtil?: 'anterior' | 'proximo' | null;
   /** Primeiro mês. */
   inicio: MesISO;
   /** Último mês (inclusive), ou nulo para sem fim. */

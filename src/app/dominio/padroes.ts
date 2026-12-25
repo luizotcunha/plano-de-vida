@@ -11,6 +11,7 @@ export const CATEGORIAS_PADRAO: { nome: string; tipo: 'entrada' | 'saida' }[] = 
   { nome: 'Salário', tipo: 'entrada' },
   { nome: 'Renda extra', tipo: 'entrada' },
   { nome: 'Rendimentos', tipo: 'entrada' },
+  { nome: 'Pensão', tipo: 'entrada' },
   { nome: 'Outras entradas', tipo: 'entrada' },
   { nome: 'Moradia', tipo: 'saida' },
   { nome: 'Alimentação', tipo: 'saida' },
@@ -21,6 +22,7 @@ export const CATEGORIAS_PADRAO: { nome: string; tipo: 'entrada' | 'saida' }[] = 
   { nome: 'Compras', tipo: 'saida' },
   { nome: 'Assinaturas', tipo: 'saida' },
   { nome: 'Impostos e taxas', tipo: 'saida' },
+  { nome: 'Pensão', tipo: 'saida' },
   { nome: 'Outras saídas', tipo: 'saida' },
 ];
 
@@ -56,3 +58,13 @@ export function perfilPadrao(hoje: string, versaoDados: number): DadosPerfil {
     classes: [{ nome: 'Carteira', percentual: 10000, rendimento: 900 }],
   };
 }
+
+/**
+ * Categorias que passaram a ser padrão depois que o usuário já configurou o app.
+ * Entram uma vez, com ID fixo (dois aparelhos não duplicam); se o usuário
+ * excluir, não voltam (a exclusão fica no documento).
+ */
+export const CATEGORIAS_NOVAS: { id: string; nome: string; tipo: 'entrada' | 'saida' }[] = [
+  { id: 'padrao-pensao-saida', nome: 'Pensão', tipo: 'saida' },
+  { id: 'padrao-pensao-entrada', nome: 'Pensão', tipo: 'entrada' },
+];
