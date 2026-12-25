@@ -68,7 +68,7 @@ export class Casca {
         { rota: '/painel', rotulo: 'Início', icone: 'home' },
         { rota: '/extrato', rotulo: 'Extrato', icone: 'receipt_long' },
         { rota: '/cartoes', rotulo: 'Cartões', icone: 'credit_card' },
-        { rota: '/recorrencias', rotulo: 'Contas fixas', icone: 'event_repeat' },
+        { rota: '/recorrencias', rotulo: 'Recorrentes', icone: 'event_repeat' },
       ],
     },
     {

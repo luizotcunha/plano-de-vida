@@ -2,7 +2,7 @@
 // importação de extrato, conferência de saldo, calculadoras e lembretes.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, FIRESTORE, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
 
 let b;
 const p = () => b.pagina;
@@ -63,13 +63,13 @@ describe('v1.1', () => {
     assert.match(await esperarValor(() => opcaoEscolhida(p(), 'Categoria').catch(() => ''), (t) => t.includes('Alimentação')), /Alimentação/);
   });
 
-  it('conta fixa: "sem data para acabar" gera o lançamento do mês com ID fixo', async () => {
+  it('recorrente: "sem data para acabar" gera o lançamento do mês com ID fixo', async () => {
     await lancar({ valor: '1.500,00', descricao: 'Aluguel', categoria: 'Moradia', conta: 'Conta corrente' });
     await p().getByRole('button', { name: 'Mais opções' }).click();
     await p().getByText('Repetir todo mês').click();
-    await p().getByText('Sem data para acabar (conta fixa)').click();
+    await p().getByText('Sem data para acabar (recorrente)').click();
     await p().getByRole('button', { name: 'Lançar', exact: true }).click();
-    await p().getByText('Conta fixa criada: repete todo mês.').waitFor();
+    await p().getByText('Recorrente criada: repete todo mês.').waitFor();
     const recs = await esperarValor(() => documentosNoEmulador('recorrencias'), (d) => d.length === 1 && d[0].campos.ultimoMesGerado?.stringValue === '2026-12');
     assert.equal(recs[0].campos.ultimoMesGerado.stringValue, '2026-12');
     const idRec = recs[0].caminho.split('/').pop();
@@ -79,10 +79,39 @@ describe('v1.1', () => {
     assert.equal(gerado.campos.recorrenciaId.stringValue, idRec);
 
     await p().goto(`${URL_APP}/recorrencias`);
-    await p().getByText('Saídas fixas por mês').waitFor();
-    const resumo = await esperarValor(async () => (await p().locator('.resumo').textContent()).replace(/ /g, ' '), (t) => /R\$ 18\.000,00 por ano/.test(t));
-    assert.match(resumo, /R\$ 1\.500,00.*R\$ 18\.000,00 por ano/);
-    await capturar(p(), 'v11-recorrencias');
+    await p().getByText('Saídas por mês').waitFor();
+    const resumo = await esperarValor(async () => (await p().locator('.resumo').textContent()).replace(/\u00a0/g, ' '), (t) => /R\$ 18\.000,00 por ano/.test(t));
+    assert.match(resumo, /R\$ 18\.000,00 por ano/);
+    await p().getByRole('list', { name: 'Saídas recorrentes' }).getByText('Aluguel').waitFor();
+  });
+
+  it('recorrente de entrada (Pensão) no dia útil anterior', async () => {
+    await p().getByRole('radio', { name: /Entradas/ }).click();
+    await p().getByRole('button', { name: 'Nova entrada' }).click();
+    const d = p().getByRole('dialog');
+    await d.getByLabel('Descrição').fill('Pensão');
+    await d.getByLabel('Valor (R$)').fill('800,00');
+    await d.getByRole('combobox', { name: 'Categoria' }).click();
+    await p().getByRole('option', { name: 'Pensão' }).click();
+    // dia 2: em jan/2027 cai num sábado -> dia útil anterior = 31/12/2026
+    await d.getByLabel('Todo dia').fill('2');
+    await d.getByRole('combobox', { name: 'Se cair em fim de semana ou feriado' }).click();
+    await p().getByRole('option', { name: 'Dia útil anterior' }).click();
+    await d.getByText(/Próximas datas:.*31\/12/).waitFor();
+    await d.getByRole('button', { name: 'Salvar' }).click();
+    await p().getByText('Recorrente salva.').waitFor();
+    const item = p().getByRole('list', { name: 'Entradas recorrentes' }).getByRole('button', { name: /Pensão/ });
+    await item.getByText(/dia útil anterior/).waitFor();
+    await item.getByText(/Próxima: 31\/12/).waitFor();
+
+    const recs = await esperarValor(() => documentosNoEmulador('recorrencias'), (r) => r.some((x) => x.campos.descricao?.stringValue === 'Pensão'));
+    const rec = recs.find((x) => x.campos.descricao.stringValue === 'Pensão');
+    assert.equal(rec.campos.diaUtil.stringValue, 'anterior');
+    const idRec = rec.caminho.split('/').pop();
+    // dezembro: dia 2 é quarta -> lançado em 02/12
+    const lancs = await esperarValor(() => documentosNoEmulador('lancamentos'), (l) => l.some((x) => x.caminho.endsWith(`/${idRec}_2026-12`)));
+    assert.equal(lancs.find((x) => x.caminho.endsWith(`/${idRec}_2026-12`)).campos.data.stringValue, '2026-12-02');
+    await capturar(p(), 'v15-recorrentes');
   });
 
   it('previsão de saldo: seguro para gastar e 12 meses', async () => {
@@ -188,6 +217,34 @@ describe('v1.1', () => {
   it('lembretes: no navegador avisa que é só no Android', async () => {
     await p().goto(`${URL_APP}/ajustes`);
     await p().getByText('Disponível no app Android').waitFor();
+  });
+
+  it('quem já tinha configurado sem "Pensão" ganha a categoria uma vez (entrada e saída)', async () => {
+    // Simula um usuário antigo: renomeia as "Pensão" que vieram no padrão.
+    const cats = await documentosNoEmulador('categorias');
+    const pensoes = cats.filter((c) => c.campos.nome?.stringValue === 'Pensão');
+    assert.equal(pensoes.length, 2);
+    for (const c of pensoes) {
+      const url = `${FIRESTORE}/v1/${c.caminho}?updateMask.fieldPaths=nome&updateMask.fieldPaths=atualizadoEm`;
+      const r = await fetch(url, {
+        method: 'PATCH',
+        headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { nome: { stringValue: 'Antiga' }, atualizadoEm: { timestampValue: new Date(Date.now() + 60000).toISOString() } } }),
+      });
+      assert.equal(r.status, 200);
+    }
+    await p().goto(`${URL_APP}/painel`);
+    await p().reload();
+    const novas = await esperarValor(
+      () => documentosNoEmulador('categorias'),
+      (d) => ['padrao-pensao-saida', 'padrao-pensao-entrada'].every((id) => d.some((c) => c.caminho.endsWith(`/${id}`))),
+      10000,
+    );
+    assert.equal(novas.filter((c) => c.campos.nome?.stringValue === 'Pensão').length, 2);
+    // abrir de novo não duplica
+    await p().reload();
+    await p().waitForTimeout(1500);
+    assert.equal((await documentosNoEmulador('categorias')).filter((c) => c.campos.nome?.stringValue === 'Pensão').length, 2);
   });
 
   it('nenhum erro do Angular', () => {

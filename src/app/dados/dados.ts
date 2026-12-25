@@ -29,6 +29,8 @@ import {
   Recorrencia,
   RegraCategoria,
   ocorrenciasAGerar,
+  CATEGORIAS_NOVAS,
+  normalizar,
 } from '../dominio';
 import { ColecaoSincronizada, DocumentoComId } from './colecao-sincronizada';
 import { COLECOES, MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS } from './colecoes';
@@ -143,6 +145,12 @@ export class Dados {
       if (!this.carregado() || !p || this.versaoMaisNova() || (p.versaoDados ?? 0) >= VERSAO_DADOS) return;
       untracked(() => this.atualizar('config', 'perfil', { versaoDados: VERSAO_DADOS }));
     });
+    // Categorias que viraram padrão depois (ex.: Pensão): entram uma vez para quem já configurou.
+    effect(() => {
+      if (!this.carregado() || this.versaoMaisNova() || !this.configuracaoConcluida() || this.categoriasNovasConferidas) return;
+      this.categoriasNovasConferidas = true;
+      untracked(() => this.garantirCategoriasNovas());
+    });
     // Contas fixas: gera os lançamentos dos meses que chegaram.
     effect(() => {
       const recorrencias = this.recorrencias();
@@ -159,6 +167,21 @@ export class Dados {
   }
 
   private lixeiraLimpa = false;
+  private categoriasNovasConferidas = false;
+
+  /** Cria as categorias de CATEGORIAS_NOVAS que faltam (inclusive na lixeira conta como existente). */
+  private garantirCategoriasNovas(): void {
+    const todas = this.todos('categorias') as Categoria[];
+    const existe = (n: { id: string; nome: string; tipo: string }) =>
+      todas.some((c) => c.id === n.id || (c.tipo === n.tipo && normalizar(c.nome) === normalizar(n.nome)));
+    const ops: OperacaoLote[] = [];
+    for (const n of CATEGORIAS_NOVAS) {
+      if (existe(n)) continue;
+      const ordem = Math.max(0, ...todas.filter((c) => c.tipo === n.tipo).map((c) => c.ordem ?? 0)) + 1;
+      ops.push({ tipo: 'criar', colecao: 'categorias', id: n.id, dados: { nome: n.nome, tipo: n.tipo, ordem, ativa: true } });
+    }
+    if (ops.length) this.lote(ops);
+  }
 
   /** Apaga de vez os itens com mais de 30 dias na lixeira. Retorna quantos. */
   limparLixeiraVencida(): number {
