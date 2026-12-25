@@ -8,8 +8,10 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   deleteDoc,
   doc,
+  getDocs,
   getDoc,
   serverTimestamp,
   setDoc,
@@ -42,6 +44,10 @@ beforeEach(async () => {
 const dbDono = () => ambiente.authenticatedContext(DONO).firestore();
 const dbOutro = () => ambiente.authenticatedContext(OUTRO).firestore();
 const dbAnonimo = () => ambiente.unauthenticatedContext().firestore();
+const CONVIDADO = 'uid-convidado';
+const dbConvidado = (extra = {}) =>
+  ambiente.authenticatedContext(CONVIDADO, { email: 'Amiga@Exemplo.com', email_verified: true, ...extra }).firestore();
+const convite = () => ({ nome: 'Amiga', convidadoEm: serverTimestamp() });
 
 const comum = () => ({ criadoEm: '2026-12-25T10:00:00.000Z', atualizadoEm: serverTimestamp(), excluidoEm: null });
 
@@ -63,6 +69,64 @@ async function semear(colecao, id, dados) {
     await setDoc(doc(ctx.firestore(), caminho(DONO, colecao, id)), dados);
   });
 }
+
+describe('vários usuários (convites)', () => {
+  async function convidar(email = 'amiga@exemplo.com') {
+    await ambiente.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `acesso/${email}`), { nome: 'Amiga', convidadoEm: new Date() });
+    });
+  }
+
+  it('sem convite: a conta Google não lê nem grava nem os próprios dados', async () => {
+    const db = dbConvidado();
+    await assertFails(setDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1')), lancamento()));
+    await assertFails(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  });
+
+  it('convidado (e-mail em qualquer caixa) usa os próprios dados', async () => {
+    await convidar();
+    const db = dbConvidado();
+    await assertSucceeds(getDoc(doc(db, 'acesso/amiga@exemplo.com')));
+    await assertSucceeds(setDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1')), lancamento()));
+    await assertSucceeds(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  });
+
+  it('convidado não lê os dados do dono nem de outro usuário, e o dono não lê os do convidado', async () => {
+    await convidar();
+    await semear('lancamentos', 'l1', { ...lancamento(), atualizadoEm: new Date() });
+    await assertFails(getDoc(doc(dbConvidado(), caminho(DONO, 'lancamentos', 'l1'))));
+    await assertSucceeds(setDoc(doc(dbConvidado(), caminho(CONVIDADO, 'lancamentos', 'l9')), lancamento()));
+    await assertFails(getDoc(doc(dbDono(), caminho(CONVIDADO, 'lancamentos', 'l9'))));
+    await assertFails(getDoc(doc(dbOutro(), caminho(CONVIDADO, 'lancamentos', 'l9'))));
+  });
+
+  it('e-mail não verificado não vale como convite', async () => {
+    await convidar();
+    const db = dbConvidado({ email_verified: false });
+    await assertFails(getDoc(doc(db, caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  });
+
+  it('convite removido: perde o acesso na hora', async () => {
+    await convidar();
+    await assertSucceeds(deleteDoc(doc(dbDono(), 'acesso/amiga@exemplo.com')));
+    await assertFails(getDoc(doc(dbConvidado(), caminho(CONVIDADO, 'lancamentos', 'l1'))));
+  });
+
+  it('só o dono cria, lista e remove convites; convidado não se promove nem convida', async () => {
+    await assertSucceeds(setDoc(doc(dbDono(), 'acesso/novo@exemplo.com'), convite()));
+    await assertSucceeds(getDocs(collection(dbDono(), 'acesso')));
+    await assertFails(setDoc(doc(dbDono(), 'acesso/Maiusculo@exemplo.com'), convite()));
+    await assertFails(setDoc(doc(dbDono(), 'acesso/novo2@exemplo.com'), { ...convite(), admin: true }));
+    await convidar();
+    const db = dbConvidado();
+    await assertFails(setDoc(doc(db, 'acesso/outra@exemplo.com'), convite()));
+    await assertFails(setDoc(doc(db, 'acesso/amiga@exemplo.com'), convite()));
+    await assertFails(deleteDoc(doc(db, 'acesso/amiga@exemplo.com')));
+    await assertFails(getDoc(doc(db, 'acesso/novo@exemplo.com')));
+    await assertFails(getDoc(doc(dbOutro(), 'acesso/novo@exemplo.com')));
+    await assertFails(getDocs(collection(db, 'acesso')));
+  });
+});
 
 describe('acesso', () => {
   it('dono lê e grava os próprios dados', async () => {
