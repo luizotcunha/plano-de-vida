@@ -4,7 +4,7 @@ import { lancamentoDeAjuste } from './conferencia';
 import { idTransacao, lancamentoImportado, lerCsv, lerExtrato, lerOfx, prepararImportacao } from './importacao';
 import { agendaDeLembretes, idNumerico } from './lembretes';
 import { preverSaldo } from './previsao';
-import { dataDaOcorrencia, detectarRecorrentes, ocorrenciasAGerar, proximaOcorrencia, totalMensalRecorrencias } from './recorrencias';
+import { dataDaOcorrencia, detectarRecorrentes, ocorrenciasAGerar, previstasNoMes, proximaOcorrencia, totalMensalRecorrencias } from './recorrencias';
 import { saldoDaConta } from './saldo';
 import { Cartao, Categoria, ContaCorrente, Lancamento, PagamentoFatura, Recorrencia, RegraCategoria } from './tipos';
 
@@ -63,6 +63,18 @@ describe('recorrências com dia útil', () => {
     // no mês seguinte não duplica
     const depois = ocorrenciasAGerar({ recorrencias: [{ ...r, ultimoMesGerado: '2027-01' }], hoje: '2027-01-15', idsExistentes: new Set(['r1_2027-01']), contas, pagamentos: [] });
     expect(depois.lancamentos).toEqual([]);
+  });
+
+  it('previstas no mês: pela data ajustada, sem as já criadas (ajustadas ou puladas)', () => {
+    const salario = rec({ id: 'sal', tipo: 'entrada', descricao: 'Salário', dia: 1, diaUtil: 'anterior', inicio: '2026-10', valor: 500000 });
+    const aluguel = rec({ id: 'alu', dia: 10, inicio: '2026-10' });
+    // jan/2027: salário de jan cai em 31/12 (fica em dezembro); o de fev (01/02, segunda) fica em fevereiro
+    const jan = previstasNoMes({ recorrencias: [salario, aluguel], mes: '2027-01', idsExistentes: new Set(), contas, pagamentos: [] });
+    expect(jan.map((l) => [l.id, l.data])).toEqual([['alu_2027-01', '2027-01-10']]);
+    const dez = previstasNoMes({ recorrencias: [salario], mes: '2026-12', idsExistentes: new Set(['sal_2026-12']), contas, pagamentos: [] });
+    expect(dez.map((l) => [l.id, l.data])).toEqual([['sal_2027-01', '2026-12-31']]);
+    const pulado = previstasNoMes({ recorrencias: [aluguel], mes: '2027-01', idsExistentes: new Set(['alu_2027-01']), contas, pagamentos: [] });
+    expect(pulado).toEqual([]);
   });
 
   it('próxima ocorrência', () => {
@@ -162,13 +174,6 @@ describe('previsão de saldo', () => {
     const gerada = lanc({ id: 'r1_2026-12', tipo: 'saida', data: '2026-12-28', valor: 150000, recorrenciaId: 'r1' });
     const r = preverSaldo({ ...base, meses: 1, lancamentos: [gerada], recorrencias });
     expect(r.meses[0].saidas).toBe(150000);
-  });
-  it('inclui o que falta do orçamento', () => {
-    const lancamentos = [lanc({ tipo: 'saida', data: '2026-12-10', valor: 30000, categoriaId: 'ali' })];
-    const orc = () => ({ ali: Array(12).fill(80000), sal: Array(12).fill(0) });
-    const r = preverSaldo({ ...base, meses: 2, lancamentos, recorrencias: [], orcamento: orc });
-    expect(r.meses.map((m) => m.saidas)).toEqual([50000, 80000]);
-    expect(r.seguroParaGastar.valor).toBe(100000); // orçamento não entra no "seguro para gastar"
   });
 });
 

@@ -25,9 +25,7 @@ delete
 delete_forever
 directions_car
 download
-east
 edit
-error
 event_repeat
 expand_less
 expand_more
@@ -67,7 +65,6 @@ smartphone
 subscriptions
 swap_horiz
 sync
-table_chart
 trending_down
 trending_up
 tune

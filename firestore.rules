@@ -164,12 +164,6 @@ service cloud.firestore {
       return comum(d) && somente(d, ['mes', 'valor']) && mesValido(docId) && d.mes == docId && d.valor is int;
     }
 
-    function orcamentoValido(d, docId) {
-      return comum(d) && somente(d, ['ano', 'valores'])
-        && docId.matches('^[0-9]{4}$') && d.ano == int(docId)
-        && d.valores is map && d.valores.size() <= 200;
-    }
-
     function perfilValido(d) {
       return comum(d)
         && somente(d, ['versaoDados', 'inicioUso', 'idade', 'anoBase', 'idadeAlvo', 'aporteMensal',
@@ -238,7 +232,6 @@ service cloud.firestore {
         || (colecao == 'metas' && metaValida(d))
         || (colecao == 'patrimonio' && itemPatrimonioValido(d))
         || (colecao == 'historicoPatrimonio' && historicoValido(d, docId))
-        || (colecao == 'orcamentos' && orcamentoValido(d, docId))
         || (colecao == 'regras' && regraValida(d))
         || (colecao == 'recorrencias' && recorrenciaValida(d))
         || (colecao == 'config' && docId == 'perfil' && perfilValido(d))

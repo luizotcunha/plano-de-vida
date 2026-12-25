@@ -47,9 +47,41 @@
 @if (temFiltro()) { <button mat-button (click)="limparFiltros()">Limpar filtros</button> }
 
 <div class="totais">
-  <div><span class="rotulo">Entradas</span><app-valor [centavos]="totais().entradas" sinal="entrada" /></div>
-  <div><span class="rotulo">Saídas</span><app-valor [centavos]="totais().saidas" /></div>
+  <div>
+    <span class="rotulo">Entradas</span><app-valor [centavos]="totais().entradas" sinal="entrada" />
+    @if (totaisPrevistos().entradas) { <span class="previsto-total">+ {{ totaisPrevistos().entradas | dinheiro }} previsto</span> }
+  </div>
+  <div>
+    <span class="rotulo">Saídas</span><app-valor [centavos]="totais().saidas" />
+    @if (totaisPrevistos().saidas) { <span class="previsto-total">+ {{ totaisPrevistos().saidas | dinheiro }} previsto</span> }
+  </div>
 </div>
+
+@if (previstas().length) {
+  <section class="previstos" aria-label="Previstos (recorrentes)">
+    <div class="dia-cabecalho">
+      <span><mat-icon class="mini" aria-hidden="true">event_repeat</mat-icon> Previstos (recorrentes)</span>
+      <span class="suave">
+        @if (totaisPrevistos().entradas) { <app-valor [centavos]="totaisPrevistos().entradas" sinal="entrada" [mostrarMais]="true" /> }
+        @if (totaisPrevistos().saidas) { <app-valor [centavos]="-totaisPrevistos().saidas" /> }
+      </span>
+    </div>
+    <ul class="itens">
+      @for (p of previstas(); track p.o.id) {
+        <li>
+          <button class="lancamento previsto" (click)="ajustar(p.o, p.mesCompetencia)" [attr.aria-label]="'Ajustar ' + p.o.descricao + ' só neste mês'">
+            <app-icone-categoria [nome]="p.categoria" [tipo]="p.o.tipo" />
+            <span class="corpo">
+              <span class="titulo">{{ p.o.descricao }} <span class="etiqueta">previsto</span></span>
+              <span class="sub">{{ p.o.data | data: true }} · {{ p.conta }} · toque para ajustar só este mês</span>
+            </span>
+            <app-valor class="valor" [centavos]="p.valor" [sinal]="p.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
 
 @for (g of dias(); track g.data) {
   <section class="dia">
@@ -75,9 +107,11 @@
     </ul>
   </section>
 } @empty {
+  @if (!previstas().length) {
   <div class="vazio">
     <mat-icon aria-hidden="true">receipt_long</mat-icon>
     <p>Nenhum lançamento {{ temFiltro() ? 'com esses filtros' : 'neste mês' }}.</p>
   </div>
+  }
 }
 <p class="nota">Compras no cartão aparecem pela data da compra.</p>

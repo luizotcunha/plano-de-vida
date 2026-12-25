@@ -125,20 +125,7 @@ describe('Etapa 3', () => {
     assert.equal(await esperarValor(() => p().locator('figure table tbody tr').count(), (n) => n === 40), 40);
   });
 
-  it('orçamento: repete o valor no ano e aparece no previsto x realizado', async () => {
-    await p().goto(`${URL_APP}/orcamento`);
-    const campoDez = p().getByLabel('Alimentação dez');
-    await p().getByLabel('Alimentação jan').fill('800,00');
-    await p().getByRole('button', { name: 'Repetir Alimentação nos 12 meses' }).click();
-    assert.equal(await esperarValor(() => campoDez.inputValue(), (v) => v === '800,00'), '800,00');
-    await p().getByRole('button', { name: 'Salvar orçamento de 2026' }).click();
-    await p().getByText('Orçamento de 2026 salvo.').waitFor();
-    // espera a gravação chegar ao banco antes de recarregar a página
-    const orcs = await esperarValor(() => documentosNoEmulador('orcamentos'), (d) => d.length === 1);
-    assert.equal(orcs.length, 1);
-    await capturar(p(), 'orcamento');
-
-    // lança uma saída de Alimentação e confere no painel
+  it('Início mostra o gasto do mês por categoria', async () => {
     await p().goto(`${URL_APP}/lancar`);
     await p().getByLabel('Valor (R$)').fill('250,00');
     await escolherOpcao(p(), 'Conta', 'Conta corrente');
@@ -149,9 +136,9 @@ describe('Etapa 3', () => {
     await p().getByRole('link', { name: 'Início' }).click();
     const linha = p().locator('.categoria').filter({ hasText: 'Alimentação' });
     await linha.waitFor();
-    const lerLinha = async () => (await linha.textContent()).replace(/ /g, ' ');
-    const texto = await esperarValor(lerLinha, (t) => /R\$ 250,00.*R\$ 800,00/.test(t));
-    assert.match(texto, /R\$ 250,00.*R\$ 800,00/);
+    const texto = await esperarValor(async () => (await linha.textContent()).replace(/\u00a0/g, ' '), (t) => /R\$ 250,00/.test(t));
+    assert.match(texto, /R\$ 250,00/);
+    assert.equal(await p().getByRole('link', { name: /Orçamento/ }).count(), 0);
   });
 
   it('exporta Excel', async () => {
@@ -192,7 +179,7 @@ describe('Etapa 3', () => {
     if (n !== 1) {
       const avisos = await p().locator('.erro').allTextContents();
       const todos = {};
-      for (const c of ['config', 'contas', 'categorias', 'lancamentos', 'metas', 'patrimonio', 'historicoPatrimonio', 'orcamentos']) {
+      for (const c of ['config', 'contas', 'categorias', 'lancamentos', 'metas', 'patrimonio', 'historicoPatrimonio']) {
         todos[c] = (await documentosNoEmulador(c)).length;
       }
       console.log('FALHA RESTAURAR', JSON.stringify({ avisos, todos }));

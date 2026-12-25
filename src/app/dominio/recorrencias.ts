@@ -36,6 +36,53 @@ export function idOcorrencia(r: Recorrencia, mes: MesISO): string {
 
 export type DadosOcorrencia = Omit<Lancamento, 'id'> & { id: string; criadoEm: string };
 
+/** O lançamento que a recorrência gera no mês (ID e criadoEm fixos). */
+export function dadosDaOcorrencia(r: Recorrencia, mes: MesISO, conta: Conta | undefined, pagamentos: readonly PagamentoFatura[]): DadosOcorrencia {
+  const data = dataDaOcorrencia(r, mes);
+  return {
+    id: idOcorrencia(r, mes),
+    criadoEm: `${data}T00:00:00.000Z`,
+    tipo: r.tipo,
+    data,
+    valor: r.valor,
+    contaId: r.contaId,
+    contaDestinoId: null,
+    categoriaId: r.tipo === 'aporte' ? null : (r.categoriaId ?? null),
+    destinoAporte: r.tipo === 'aporte' ? (r.destinoAporte ?? null) : null,
+    metaId: r.tipo === 'aporte' && r.destinoAporte === 'meta' ? (r.metaId ?? null) : null,
+    descricao: r.descricao,
+    grupoId: null,
+    parcela: null,
+    totalParcelas: null,
+    fatura: conta?.tipo === 'cartao' ? faturaSugerida(conta as Cartao, data, pagamentos) : null,
+    recorrenciaId: r.id,
+    importadoId: null,
+  };
+}
+
+/**
+ * Lançamentos previstos das recorrências que caem no mês (pela data, já com o
+ * ajuste de dia útil) e ainda não foram criados. Uma ocorrência ajustada ou
+ * pulada (excluída) já existe como documento e não aparece aqui.
+ */
+export function previstasNoMes(params: {
+  recorrencias: readonly Recorrencia[];
+  mes: MesISO;
+  idsExistentes: ReadonlySet<string>;
+  contas: readonly Conta[];
+  pagamentos: readonly PagamentoFatura[];
+}): DadosOcorrencia[] {
+  const lista: DadosOcorrencia[] = [];
+  for (const r of params.recorrencias) {
+    for (const m of [somarMeses(params.mes, -1), params.mes, somarMeses(params.mes, 1)]) {
+      if (!valeNoMes(r, m) || params.idsExistentes.has(idOcorrencia(r, m))) continue;
+      if (mesDaData(dataDaOcorrencia(r, m)) !== params.mes) continue;
+      lista.push(dadosDaOcorrencia(r, m, params.contas.find((c) => c.id === r.contaId), params.pagamentos));
+    }
+  }
+  return lista.sort((a, b) => a.data.localeCompare(b.data) || a.descricao!.localeCompare(b.descricao!, 'pt-BR'));
+}
+
 /**
  * Lançamentos a criar para as recorrências, do mês seguinte ao último
  * gerado até o mês atual (inclusive). Ocorrências já existentes (inclusive
@@ -65,26 +112,7 @@ export function ocorrenciasAGerar(params: {
       gerou = true;
       const id = idOcorrencia(r, mes);
       if (params.idsExistentes.has(id)) continue;
-      const data = dataDaOcorrencia(r, mes);
-      lancamentos.push({
-        id,
-        criadoEm: `${data}T00:00:00.000Z`,
-        tipo: r.tipo,
-        data,
-        valor: r.valor,
-        contaId: r.contaId,
-        contaDestinoId: null,
-        categoriaId: r.tipo === 'aporte' ? null : (r.categoriaId ?? null),
-        destinoAporte: r.tipo === 'aporte' ? (r.destinoAporte ?? null) : null,
-        metaId: r.tipo === 'aporte' && r.destinoAporte === 'meta' ? (r.metaId ?? null) : null,
-        descricao: r.descricao,
-        grupoId: null,
-        parcela: null,
-        totalParcelas: null,
-        fatura: conta?.tipo === 'cartao' ? faturaSugerida(conta as Cartao, data, params.pagamentos) : null,
-        recorrenciaId: r.id,
-        importadoId: null,
-      });
+      lancamentos.push(dadosDaOcorrencia(r, mes, conta, params.pagamentos));
     }
     if (gerou) {
       const ultimo = r.fim != null && r.fim < limite ? r.fim : limite;

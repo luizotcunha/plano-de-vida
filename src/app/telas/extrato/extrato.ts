@@ -3,7 +3,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { firstValueFrom } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { AcaoLancamento, AcoesLancamento, DadosAcoes } from './acoes-lancamento';
+import { AjustarOcorrencia, DadosAjuste, ResultadoAjuste } from './ajustar-ocorrencia';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { Valor } from '../../ui/valor';
 import { form, FormField } from '@angular/forms/signals';
@@ -23,13 +25,15 @@ import {
   esteEProximos,
   filtrarExtrato,
   Lancamento,
+  DadosOcorrencia,
   mesDaData,
+  previstasNoMes,
   TipoLancamento,
   totaisExtrato,
   travados,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
-import { MesPipe } from '../../ui/formatos';
+import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
 
 interface LinhaExtrato {
@@ -56,6 +60,8 @@ interface LinhaExtrato {
     MatTooltipModule,
     SeletorMes,
     MesPipe,
+    DataPipe,
+    DinheiroPipe,
   ],
   templateUrl: './extrato.html',
   styleUrl: './extrato.scss',
@@ -125,6 +131,56 @@ export class Extrato {
     return [f.contaId, f.categoriaId, f.tipo].filter(Boolean).length;
   });
   private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly dialog = inject(MatDialog);
+  private readonly mesAtual = mesDaData(this.relogio.hoje());
+
+  /** Recorrentes previstas no mês escolhido (deste mês em diante), com os mesmos filtros. */
+  protected readonly previstas = computed(() => {
+    if (this.mes() < this.mesAtual) return [];
+    const f = this.filtroAtivo();
+    const busca = f.busca.trim().toLowerCase();
+    const nomes = this.dados.nomes();
+    return previstasNoMes({
+      recorrencias: this.dados.recorrencias(),
+      mes: this.mes(),
+      idsExistentes: new Set(this.dados.todos('lancamentos').map((l) => l.id)),
+      contas: this.dados.contas(),
+      pagamentos: this.dados.pagamentosFatura(),
+    })
+      .filter((o) => (!f.contaId || o.contaId === f.contaId) && (!f.categoriaId || o.categoriaId === f.categoriaId) && (!f.tipo || o.tipo === f.tipo))
+      .filter((o) => !busca || (o.descricao ?? '').toLowerCase().includes(busca))
+      .map((o) => ({
+        o,
+        categoria: o.categoriaId ? (nomes.get(o.categoriaId) ?? null) : null,
+        conta: nomes.get(o.contaId) ?? '',
+        valor: o.tipo === 'entrada' ? o.valor : -o.valor,
+        mesCompetencia: o.id.slice(-7),
+      }));
+  });
+  protected readonly totaisPrevistos = computed(() => {
+    let entradas = 0;
+    let saidas = 0;
+    for (const p of this.previstas()) {
+      if (p.valor > 0) entradas += p.valor;
+      else saidas -= p.valor;
+    }
+    return { entradas, saidas };
+  });
+
+  /** Ajusta só este mês (ou pula) uma recorrente prevista. */
+  protected ajustar(o: DadosOcorrencia, mes: string): void {
+    this.dialog
+      .open<AjustarOcorrencia, DadosAjuste, ResultadoAjuste>(AjustarOcorrencia, { data: { ocorrencia: o, mes }, width: '440px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((r) => {
+        if (r === 'ajustado') this.snack.open('Ajustado só neste mês.', undefined, { duration: 3000 });
+        if (r === 'pulado')
+          this.snack
+            .open('Não vai lançar neste mês.', 'Desfazer', { duration: 5000 })
+            .onAction()
+            .subscribe(() => this.dados.apagarDeVez('lancamentos', o.id));
+      });
+  }
 
   /** Abre os detalhes e as ações do lançamento. */
   protected async abrir(x: LinhaExtrato): Promise<void> {

@@ -1,11 +1,10 @@
 import { comprasDaFatura, faturaPaga, faturaSugerida, vencimentoDaFatura } from './cartao';
 import { mesDaData, somarMeses, dataNoMes } from './datas';
 import { mesDaDespesa } from './despesas';
-import { ValoresOrcamento } from './planejamento';
 import { dataDaOcorrencia, idOcorrencia, valeNoMes } from './recorrencias';
 import { ativo, Categoria, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura, Recorrencia } from './tipos';
 
-export type TipoEvento = 'entrada' | 'saida' | 'fatura' | 'orcamento' | 'orcamentoEntrada';
+export type TipoEvento = 'entrada' | 'saida' | 'fatura';
 
 /** Movimento futuro que muda o total das contas (não cartões). */
 export interface EventoPrevisto {
@@ -41,8 +40,6 @@ export interface ParametrosPrevisao {
   pagamentos: readonly PagamentoFatura[];
   recorrencias: readonly Recorrencia[];
   categorias: readonly Categoria[];
-  /** Orçamento do ano, para estimar os gastos variáveis ainda não lançados. */
-  orcamento?: (ano: number) => ValoresOrcamento | undefined;
 }
 
 /**
@@ -51,7 +48,6 @@ export interface ParametrosPrevisao {
  * - contas fixas/assinaturas ainda não geradas;
  * - faturas de cartão em aberto, pagas no vencimento (com as parcelas e
  *   assinaturas no cartão);
- * - opcional: o que falta gastar (ou receber) do orçamento de cada mês.
  */
 export function preverSaldo(p: ParametrosPrevisao): Previsao {
   const mesAtual = mesDaData(p.hoje);
@@ -121,36 +117,6 @@ export function preverSaldo(p: ParametrosPrevisao): Previsao {
     }
   }
 
-  // 4) Orçamento: o que ainda falta gastar/receber em cada mês.
-  if (p.orcamento) {
-    const mapaContas = new Map(p.contas.map((c) => [c.id, c]));
-    const todos = [...p.lancamentos.filter(ativo), ...futurosEmCartao, ...recorrenciasVirtuaisEmContas(p, mesAtual, ultimoMes, existentes)];
-    for (let m = mesAtual; m <= ultimoMes; m = somarMeses(m, 1)) {
-      const valores = p.orcamento(Number(m.slice(0, 4)));
-      if (!valores) continue;
-      const indice = Number(m.slice(5, 7)) - 1;
-      const realizado = new Map<string, Centavos>();
-      for (const l of todos) {
-        if (!l.categoriaId) continue;
-        const mes = l.tipo === 'entrada' ? mesDaData(l.data) : mesDaDespesa(l, mapaContas, p.pagamentos);
-        if (mes === m) realizado.set(l.categoriaId, (realizado.get(l.categoriaId) ?? 0) + l.valor);
-      }
-      const fimDoMes = dataNoMes(m, 31);
-      for (const cat of p.categorias) {
-        if (!ativo(cat) || !cat.ativa) continue;
-        const previsto = valores[cat.id]?.[indice] ?? 0;
-        const falta = previsto - (realizado.get(cat.id) ?? 0);
-        if (falta <= 0) continue;
-        const data = fimDoMes <= p.hoje ? amanha : fimDoMes;
-        eventos.push(
-          cat.tipo === 'saida'
-            ? { data, valor: -falta, tipo: 'orcamento', descricao: `${cat.nome} (orçamento)` }
-            : { data, valor: falta, tipo: 'orcamentoEntrada', descricao: `${cat.nome} (orçamento)` },
-        );
-      }
-    }
-  }
-
   eventos.sort((a, b) => a.data.localeCompare(b.data) || b.valor - a.valor);
 
   // Meses
@@ -168,7 +134,7 @@ export function preverSaldo(p: ParametrosPrevisao): Previsao {
     meses.push({ mes: m, entradas, saidas, saldoFim: saldo });
   }
 
-  // Seguro para gastar: até a próxima entrada conhecida (sem contar o orçamento).
+  // Seguro para gastar: até a próxima entrada conhecida.
   const proximaEntrada = eventos.find((e) => e.tipo === 'entrada');
   const ate = proximaEntrada ? proximaEntrada.data : dataNoMes(mesAtual, 31);
   const compromissos = eventos

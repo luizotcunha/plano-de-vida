@@ -33,8 +33,9 @@ export type AcaoLancamento = 'editar' | 'duplicar' | 'excluir';
       <app-valor class="valor" [centavos]="d.valor" [sinal]="d.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
     </div>
     @if (d.travado) { <p class="aviso">Compra de fatura paga: travada. Desfaça o pagamento em Cartões para alterar.</p> }
+    @if (d.l.recorrenciaId && !d.travado) { <p class="aviso">Lançamento de uma recorrente: editar aqui muda só este mês. Para mudar todos os meses, use o menu Recorrentes.</p> }
     <mat-nav-list>
-      <button mat-list-item (click)="escolher('editar')" [disabled]="d.travado"><mat-icon matListItemIcon>edit</mat-icon><span matListItemTitle>Editar</span></button>
+      <button mat-list-item (click)="escolher('editar')" [disabled]="d.travado"><mat-icon matListItemIcon>edit</mat-icon><span matListItemTitle>{{ d.l.recorrenciaId ? 'Editar só este mês' : 'Editar' }}</span></button>
       <button mat-list-item (click)="escolher('duplicar')"><mat-icon matListItemIcon>content_copy</mat-icon><span matListItemTitle>Duplicar</span></button>
       <button mat-list-item (click)="escolher('excluir')" [disabled]="d.travado"><mat-icon matListItemIcon>delete</mat-icon><span matListItemTitle>Excluir</span></button>
     </mat-nav-list>

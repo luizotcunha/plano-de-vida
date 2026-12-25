@@ -17,9 +17,6 @@ import {
   PagamentoFatura,
 } from './tipos';
 
-/** Valores do orçamento de um ano: categoriaId -> 12 valores (jan..dez). */
-export type ValoresOrcamento = Record<string, Centavos[]>;
-
 export interface ResumoMes {
   mes: MesISO;
   entradas: Centavos;
@@ -51,30 +48,25 @@ export function resumoDoMes(
   return { mes, entradas, saidas, aportes, sobra: entradas - saidas };
 }
 
-export interface LinhaPrevistoRealizado {
+export interface LinhaCategoria {
   categoriaId: string | null;
   nome: string;
   tipo: 'entrada' | 'saida';
-  previsto: Centavos;
   realizado: Centavos;
-  /** realizado / previsto (0 quando não há previsto). */
-  proporcao: number;
 }
 
 /**
- * Previsto x realizado por categoria no mês. Saídas pelo mês em que a
- * despesa conta; entradas pela data. Saídas sem categoria (ex.: fatura
- * inicial do cartão) aparecem como "Sem categoria".
+ * Quanto entrou/saiu por categoria no mês. Saídas pelo mês em que a despesa
+ * conta (cartão: pagamento ou vencimento da fatura); entradas pela data.
+ * Saídas sem categoria (ex.: fatura inicial do cartão) aparecem como "Sem categoria".
  */
-export function previstoRealizado(
+export function realizadoPorCategoria(
   mes: MesISO,
   categorias: readonly Categoria[],
-  orcamento: ValoresOrcamento | undefined,
   contas: readonly Conta[],
   lancamentos: readonly Lancamento[],
   pagamentos: readonly PagamentoFatura[],
-): LinhaPrevistoRealizado[] {
-  const indiceMes = Number(mes.slice(5, 7)) - 1;
+): LinhaCategoria[] {
   const mapaContas = new Map(contas.map((c) => [c.id, c]));
   const realizado = new Map<string, Centavos>();
   const somar = (id: string, v: Centavos) => realizado.set(id, (realizado.get(id) ?? 0) + v);
@@ -87,20 +79,16 @@ export function previstoRealizado(
   const semCategoria = despesasPorMes(contas, [], pagamentos).get(mes) ?? 0;
   if (semCategoria) somar('', semCategoria);
 
-  const linhas: LinhaPrevistoRealizado[] = categorias
-    .filter((c) => ativo(c) && (c.ativa || realizado.has(c.id)))
-    .map((c) => {
-      const previsto = orcamento?.[c.id]?.[indiceMes] ?? 0;
-      const r = realizado.get(c.id) ?? 0;
-      return { categoriaId: c.id, nome: c.nome, tipo: c.tipo, previsto, realizado: r, proporcao: previsto ? r / previsto : 0 };
-    })
-    .filter((l) => l.previsto !== 0 || l.realizado !== 0);
-  linhas.sort((a, b) => (a.tipo === b.tipo ? b.previsto - a.previsto || b.realizado - a.realizado : a.tipo === 'entrada' ? -1 : 1));
+  const linhas: LinhaCategoria[] = categorias
+    .filter((c) => ativo(c) && realizado.has(c.id))
+    .map((c) => ({ categoriaId: c.id, nome: c.nome, tipo: c.tipo, realizado: realizado.get(c.id) ?? 0 }))
+    .filter((l) => l.realizado !== 0);
+  linhas.sort((a, b) => (a.tipo === b.tipo ? b.realizado - a.realizado : a.tipo === 'entrada' ? -1 : 1));
   // "Sem categoria" sempre por último.
   const conhecidas = new Set(categorias.map((c) => c.id));
   let orfas = 0;
   for (const [id, v] of realizado) if (!conhecidas.has(id)) orfas += v;
-  if (orfas) linhas.push({ categoriaId: null, nome: 'Sem categoria', tipo: 'saida', previsto: 0, realizado: orfas, proporcao: 0 });
+  if (orfas) linhas.push({ categoriaId: null, nome: 'Sem categoria', tipo: 'saida', realizado: orfas });
   return linhas;
 }
 

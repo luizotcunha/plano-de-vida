@@ -13,7 +13,6 @@ import {
   ResultadoLeitura,
   resumoDoMes,
   saldosDasContas,
-  ValoresOrcamento,
 } from '../dominio';
 import { Arquivos } from './arquivos';
 import { Relogio } from './relogio';
@@ -75,16 +74,6 @@ export class Exportacao {
       return [m, reais(r.entradas), reais(r.saidas), reais(r.aportes), reais(r.sobra)];
     });
 
-    const ano = Number(hoje.slice(0, 4));
-    const orc = this.dados.todos('orcamentos').find((o) => o.id === String(ano)) as
-      | { valores?: ValoresOrcamento }
-      | undefined;
-    const linhasOrc = this.dados.categoriasAtivas().map((c) => [
-      c.nome,
-      c.tipo === 'entrada' ? 'Entrada' : 'Saída',
-      ...Array.from({ length: 12 }, (_, i) => reais(orc?.valores?.[c.id]?.[i] ?? 0)),
-    ]);
-
     const sheets = [
       {
         sheet: 'Lançamentos',
@@ -106,14 +95,6 @@ export class Exportacao {
           ...contas.filter((c): c is Cartao => c.tipo === 'cartao' && ativo(c)).map((c) => [c.nome, c.diaFechamento, c.diaVencimento]),
         ],
         columns: [{ width: 22 }, { width: 16 }, { width: 10 }],
-      },
-      {
-        sheet: `Orçamento ${ano}`,
-        data: [
-          ['Categoria', 'Tipo', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'].map(titulo),
-          ...linhasOrc,
-        ],
-        columns: [{ width: 22 }, { width: 9 }, ...Array(12).fill({ width: 12 })],
       },
       {
         sheet: 'Metas',

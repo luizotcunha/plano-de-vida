@@ -293,8 +293,6 @@ describe('formato das outras coleções', () => {
     await assertSucceeds(gravar('patrimonio', 'p1', { ...comum(), nome: 'Reserva', tipo: 'reserva', saldo: 300000, dataSaldo: '2026-12-25' }));
     await assertSucceeds(gravar('historicoPatrimonio', '2026-12', { ...comum(), mes: '2026-12', valor: 800000 }));
     await assertFails(gravar('historicoPatrimonio', '2026-13', { ...comum(), mes: '2026-13', valor: 800000 }));
-    await assertSucceeds(gravar('orcamentos', '2027', { ...comum(), ano: 2027, valores: { k1: Array(12).fill(50000) } }));
-    await assertFails(gravar('orcamentos', '2027', { ...comum(), ano: 2026, valores: {} }));
   });
 
   it('perfil e config/app', async () => {

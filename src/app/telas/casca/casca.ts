@@ -18,7 +18,7 @@ interface ItemMenu {
 }
 
 /** Rotas que ficam sob "Planejar" no celular. */
-export const ROTAS_PLANEJAR = ['/planejar', '/orcamento', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
+export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
 
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
@@ -74,7 +74,6 @@ export class Casca {
     {
       titulo: 'Planejamento',
       itens: [
-        { rota: '/orcamento', rotulo: 'Orçamento', icone: 'table_chart' },
         { rota: '/metas', rotulo: 'Metas', icone: 'flag' },
         { rota: '/previsao', rotulo: 'Previsão', icone: 'query_stats' },
         { rota: '/projecao', rotulo: 'Projeção', icone: 'trending_up' },

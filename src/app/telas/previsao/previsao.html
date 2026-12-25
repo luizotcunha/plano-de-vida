@@ -1,4 +1,4 @@
-<p class="ajuda">Saldo somado das contas daqui para a frente: lançamentos futuros, contas fixas, faturas do cartão no vencimento{{ visao.previsaoComOrcamento() ? ' e o que falta gastar do orçamento' : '' }}.</p>
+<p class="ajuda">Saldo somado das contas daqui para a frente: lançamentos futuros (como parcelas), recorrentes e faturas do cartão no vencimento.</p>
 
 <div class="resumo">
   <div class="destaque">
@@ -19,10 +19,6 @@
 @if (negativo(); as n) {
   <p class="alerta" role="alert">Atenção: o saldo previsto fica negativo em {{ n.mes | mes: true }} ({{ n.saldoFim | dinheiro }}).</p>
 }
-
-<mat-slide-toggle [checked]="visao.previsaoComOrcamento()" (change)="visao.previsaoComOrcamento.set($event.checked)">
-  Incluir o que falta gastar (e receber) do orçamento
-</mat-slide-toggle>
 
 <mat-card appearance="outlined" class="tabela-card">
   <mat-card-content>
@@ -50,6 +46,6 @@
       <span class="valor" [class.negativo]="e.valor < 0">{{ e.valor | dinheiro }}</span>
     </li>
   } @empty {
-    <li class="ajuda">Nada previsto. Cadastre <a routerLink="/recorrencias">recorrentes</a> ou um <a routerLink="/orcamento">orçamento</a>.</li>
+    <li class="ajuda">Nada previsto. Cadastre <a routerLink="/recorrencias">recorrentes</a>.</li>
   }
 </ul>
