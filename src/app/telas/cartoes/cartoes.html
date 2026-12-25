@@ -1,4 +1,3 @@
-<h1>Cartões</h1>
 
 @for (d of diferencas(); track d.cartaoId + d.fatura) {
   <p class="aviso" role="alert">
@@ -10,7 +9,26 @@
 
 @for (c of cartoes(); track c.cartao.id) {
   <section class="cartao">
-    <h2>{{ c.cartao.nome }} <span class="sub">fecha dia {{ c.cartao.diaFechamento }} · vence dia {{ c.cartao.diaVencimento }}</span></h2>
+    <div class="plastico">
+      <div class="plastico-topo">
+        <span class="nome">{{ c.cartao.nome }}</span>
+        <mat-icon aria-hidden="true">credit_card</mat-icon>
+      </div>
+      @if (c.atual; as a) {
+        <span class="rotulo">Fatura de {{ a.fatura | mes: true }} · {{ a.situacao === 'fechada' ? 'fechada' : 'aberta' }}</span>
+        <span class="total"><app-valor [centavos]="a.total" /></span>
+        <span class="datas">
+          @if (a.situacao === 'aberta' && c.diasFechar !== null && c.diasFechar >= 0) { Fecha em {{ c.diasFechar }} dia(s) · }
+          Vence {{ a.vencimento | data: true }}@if (c.diasVencer !== null && c.diasVencer >= 0) { (em {{ c.diasVencer }} dia(s)) }
+        </span>
+        @if (a.total > 0) {
+          <button mat-flat-button class="pagar" (click)="pagar(c.cartao, a)">Pagar fatura</button>
+        }
+      } @else {
+        <span class="rotulo">Nenhuma fatura em aberto</span>
+      }
+      <span class="dias">fecha dia {{ c.cartao.diaFechamento }} · vence dia {{ c.cartao.diaVencimento }}</span>
+    </div>
 
     <h3>Em aberto</h3>
     <mat-accordion multi>

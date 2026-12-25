@@ -1,7 +1,11 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NgTemplateOutlet } from '@angular/common';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { firstValueFrom } from 'rxjs';
+import { AcaoLancamento, AcoesLancamento, DadosAcoes } from './acoes-lancamento';
+import { IconeCategoria } from '../../ui/categoria-visual';
+import { Valor } from '../../ui/valor';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -25,14 +29,25 @@ import {
   travados,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
-import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { MesPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
+
+interface LinhaExtrato {
+  l: Lancamento;
+  travado: boolean;
+  rotulo: string;
+  titulo: string;
+  categoria: string | null;
+  detalhe: string;
+  valor: number;
+}
 
 @Component({
   selector: 'app-extrato',
   imports: [
     FormField,
-    NgTemplateOutlet,
+    IconeCategoria,
+    Valor,
     MatButtonModule,
     MatIconModule,
     MatInputModule,
@@ -40,8 +55,6 @@ import { SeletorMes } from '../../ui/seletor-mes';
     MatSelectModule,
     MatTooltipModule,
     SeletorMes,
-    DinheiroPipe,
-    DataPipe,
     MesPipe,
   ],
   templateUrl: './extrato.html',
@@ -53,7 +66,8 @@ export class Extrato {
   private readonly dialogos = inject(Dialogos);
   private readonly snack = inject(MatSnackBar);
 
-  protected readonly mes = signal(mesDaData(inject(Relogio).hoje()));
+  private readonly relogio = inject(Relogio);
+  protected readonly mes = signal(mesDaData(this.relogio.hoje()));
   private readonly filtro = signal({ busca: '', contaId: '', categoriaId: '', tipo: '' as TipoLancamento | '' });
   protected readonly filtros = form(this.filtro);
 
@@ -74,16 +88,54 @@ export class Extrato {
   );
   protected readonly totais = computed(() => totaisExtrato(this.lista()));
   /** Linhas já preparadas para exibir (nada é calculado no template). */
-  protected readonly linhas = computed(() => {
+  protected readonly linhas = computed<LinhaExtrato[]>(() => {
     const pagamentos = this.dados.pagamentosFatura();
+    const nomes = this.dados.nomes();
     return this.lista().map((l) => ({
       l,
       travado: compraTravada(l, pagamentos),
       rotulo: this.rotuloTipo(l),
+      titulo: l.descricao || (l.categoriaId ? (nomes.get(l.categoriaId) ?? this.rotuloTipo(l)) : this.rotuloTipo(l)),
+      categoria: l.categoriaId ? (nomes.get(l.categoriaId) ?? null) : null,
       detalhe: this.detalhe(l),
       valor: l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor,
     }));
   });
+
+  /** Lançamentos agrupados por dia, com o saldo do dia. */
+  protected readonly dias = computed(() => {
+    const hoje = this.relogio.hoje();
+    const ontem = new Date(Date.parse(hoje) - 86_400_000).toISOString().slice(0, 10);
+    const grupos: { data: string; rotulo: string; total: number; itens: LinhaExtrato[] }[] = [];
+    for (const x of this.linhas()) {
+      let g = grupos[grupos.length - 1];
+      if (!g || g.data !== x.l.data) {
+        g = { data: x.l.data, rotulo: rotuloDia(x.l.data, hoje, ontem), total: 0, itens: [] };
+        grupos.push(g);
+      }
+      g.itens.push(x);
+      if (x.l.tipo !== 'transferencia') g.total += x.valor;
+    }
+    return grupos;
+  });
+  protected readonly mostrarBusca = signal(false);
+  protected readonly mostrarFiltros = signal(false);
+  protected readonly quantosFiltros = computed(() => {
+    const f = this.filtro();
+    return [f.contaId, f.categoriaId, f.tipo].filter(Boolean).length;
+  });
+  private readonly bottomSheet = inject(MatBottomSheet);
+
+  /** Abre os detalhes e as ações do lançamento. */
+  protected async abrir(x: LinhaExtrato): Promise<void> {
+    const ref = this.bottomSheet.open<AcoesLancamento, DadosAcoes, AcaoLancamento>(AcoesLancamento, {
+      data: { l: x.l, titulo: x.titulo, detalhe: x.detalhe, categoria: x.categoria, valor: x.valor, travado: x.travado },
+    });
+    const acao = await firstValueFrom(ref.afterDismissed());
+    if (acao === 'editar') this.editar(x.l);
+    else if (acao === 'duplicar') this.duplicar(x.l);
+    else if (acao === 'excluir') await this.excluir(x.l);
+  }
   private readonly filtroAtivo = computed(() => {
     const f = this.filtro();
     return { busca: f.busca, contaId: f.contaId || null, categoriaId: f.categoriaId || null, tipo: f.tipo || null };
@@ -166,3 +218,14 @@ export class Extrato {
       .subscribe(() => this.dados.lote(ids.map((id) => ({ tipo: 'restaurar' as const, colecao: 'lancamentos' as const, id }))));
   }
 }
+
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function rotuloDia(data: string, hoje: string, ontem: string): string {
+  if (data === hoje) return 'Hoje';
+  if (data === ontem) return 'Ontem';
+  const d = new Date(`${data}T12:00:00`);
+  return `${DIAS_SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES_CURTOS[d.getMonth()]}`;
+}
+

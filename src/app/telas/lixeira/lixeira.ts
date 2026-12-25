@@ -32,7 +32,6 @@ const ROTULOS: Partial<Record<NomeColecao, string>> = {
   selector: 'app-lixeira',
   imports: [MatButtonModule, MatIconModule, DinheiroPipe, DataPipe],
   template: `
-    <h1>Lixeira</h1>
     <p class="ajuda">Itens excluídos ficam aqui por 30 dias e depois são apagados de vez.</p>
     @if (itens().length) {
       <div class="acoes-topo">

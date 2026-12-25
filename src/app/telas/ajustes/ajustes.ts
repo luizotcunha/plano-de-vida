@@ -4,9 +4,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { Router, RouterLink } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
@@ -23,16 +21,24 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-ajustes',
-  imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatCardModule, MatIconModule, MatListModule, DecimalPipe],
+  imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatIconModule, DecimalPipe],
   templateUrl: './ajustes.html',
   styles: `
-    .grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-    mat-card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 16px; }
+    .colunas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; max-width: 1000px; }
+    .bloco { padding: 12px 16px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    h2 { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 4px 0 8px; }
+    .linha { display: flex; align-items: center; gap: 14px; min-height: 56px; color: inherit; text-decoration: none; border-radius: 12px; padding: 0 8px; margin: 0 -8px; }
+    .linha.clicavel:hover { background: var(--mat-sys-surface-container); }
+    .linha > mat-icon:first-child { color: var(--mat-sys-on-surface-variant); }
+    .texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+    .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .sub-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0 8px 38px; }
+    .sub-opcoes mat-form-field { width: 130px; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .erro { color: var(--mat-sys-error); }
-    .muted { color: var(--mat-sys-on-surface-variant); }
-    .restaurar { border: 1px solid var(--mat-sys-error); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+    .restaurar { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .restaurar mat-form-field { width: 100%; }
-    input[type='file'] { display: none; }
+    .perigo { --mat-button-filled-container-color: var(--mat-sys-error); --mat-button-filled-label-text-color: var(--mat-sys-on-error); }
   `,
 })
 export class Ajustes {

@@ -1,99 +1,83 @@
 <div class="topo">
-  <h1>Extrato</h1>
   <app-seletor-mes [(mes)]="mes" />
+  <span class="espaco"></span>
+  <button mat-icon-button (click)="mostrarBusca.set(!mostrarBusca())" [attr.aria-pressed]="mostrarBusca()" aria-label="Mostrar busca"><mat-icon>search</mat-icon></button>
+  <button mat-icon-button (click)="mostrarFiltros.set(!mostrarFiltros())" [attr.aria-pressed]="mostrarFiltros()" aria-label="Mostrar filtros" class="filtros-botao">
+    <mat-icon>tune</mat-icon>
+    @if (quantosFiltros()) { <span class="contador">{{ quantosFiltros() }}</span> }
+  </button>
 </div>
 
-<div class="filtros">
+@if (mostrarBusca() || filtro().busca) {
   <mat-form-field class="busca" subscriptSizing="dynamic">
-    <mat-label>Buscar</mat-label>
     <mat-icon matPrefix>search</mat-icon>
+    <mat-label>Buscar</mat-label>
     <input matInput [formField]="filtros.busca" />
   </mat-form-field>
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Conta</mat-label>
-    <mat-select [formField]="filtros.contaId">
-      <mat-option value="">Todas</mat-option>
-      @for (c of contas(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Categoria</mat-label>
-    <mat-select [formField]="filtros.categoriaId">
-      <mat-option value="">Todas</mat-option>
-      @for (c of categorias(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>Tipo</mat-label>
-    <mat-select [formField]="filtros.tipo">
-      <mat-option value="">Todos</mat-option>
-      <mat-option value="entrada">Entradas</mat-option>
-      <mat-option value="saida">Saídas</mat-option>
-      <mat-option value="aporte">Aportes</mat-option>
-      <mat-option value="transferencia">Transferências</mat-option>
-    </mat-select>
-  </mat-form-field>
-  @if (temFiltro()) { <button mat-button (click)="limparFiltros()">Limpar filtros</button> }
-</div>
+}
+@if (mostrarFiltros() || quantosFiltros()) {
+  <div class="filtros">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Conta</mat-label>
+      <mat-select [formField]="filtros.contaId">
+        <mat-option value="">Todas</mat-option>
+        @for (c of contas(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Categoria</mat-label>
+      <mat-select [formField]="filtros.categoriaId">
+        <mat-option value="">Todas</mat-option>
+        @for (c of categorias(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Tipo</mat-label>
+      <mat-select [formField]="filtros.tipo">
+        <mat-option value="">Todos</mat-option>
+        <mat-option value="entrada">Entradas</mat-option>
+        <mat-option value="saida">Saídas</mat-option>
+        <mat-option value="aporte">Aportes</mat-option>
+        <mat-option value="transferencia">Transferências</mat-option>
+        <mat-option value="ajuste">Ajustes</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+}
+@if (temFiltro()) { <button mat-button (click)="limparFiltros()">Limpar filtros</button> }
 
 <div class="totais">
-  <span>Entradas <strong class="positivo">{{ totais().entradas | dinheiro }}</strong></span>
-  <span>Saídas <strong class="negativo">{{ totais().saidas | dinheiro }}</strong></span>
-  <span class="nota">Compras no cartão aparecem pela data da compra.</span>
+  <div><span class="rotulo">Entradas</span><app-valor [centavos]="totais().entradas" sinal="entrada" /></div>
+  <div><span class="rotulo">Saídas</span><app-valor [centavos]="totais().saidas" /></div>
 </div>
 
-<ng-template #acoes let-l let-travado="travado">
-  <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Ações"><mat-icon>more_vert</mat-icon></button>
-  <mat-menu #menu="matMenu">
-    <button mat-menu-item (click)="editar(l)" [disabled]="travado"><mat-icon>edit</mat-icon> Editar</button>
-    <button mat-menu-item (click)="duplicar(l)"><mat-icon>content_copy</mat-icon> Duplicar</button>
-    <button mat-menu-item (click)="excluir(l)" [disabled]="travado"><mat-icon>delete</mat-icon> Excluir</button>
-  </mat-menu>
-</ng-template>
-
-@if (linhas().length === 0) {
-  <p class="vazio">Nenhum lançamento {{ temFiltro() ? 'com esses filtros' : 'neste mês' }}.</p>
-} @else if (celular()) {
-  <ul class="cartoes">
-    @for (x of linhas(); track x.l.id) {
-      @let l = x.l;
-      <li class="item">
-        <div class="principal">
-          <div class="titulo">
-            {{ l.descricao || x.rotulo }}
-            @if (l.totalParcelas) { <span class="etiqueta">{{ l.parcela }}/{{ l.totalParcelas }}</span> }
-            @if (x.travado) { <mat-icon class="cadeado" matTooltip="Fatura paga">lock</mat-icon> }
-          </div>
-          <div class="sub">{{ l.data | data: true }} · {{ x.detalhe }}@if (l.fatura) { · fatura {{ l.fatura | mes }} }</div>
-        </div>
-        <div class="valor" [class.positivo]="x.valor > 0" [class.negativo]="x.valor < 0">{{ x.valor | dinheiro }}</div>
-        <ng-container *ngTemplateOutlet="acoes; context: { $implicit: l, travado: x.travado }" />
-      </li>
-    }
-  </ul>
-} @else {
-  <table class="tabela">
-    <thead>
-      <tr><th>Data</th><th>Descrição</th><th>Categoria / conta</th><th>Fatura</th><th class="num">Valor</th><th></th></tr>
-    </thead>
-    <tbody>
-      @for (x of linhas(); track x.l.id) {
-        @let l = x.l;
-        <tr>
-          <td>{{ l.data | data }}</td>
-          <td>
-            {{ l.descricao || x.rotulo }}
-            @if (l.totalParcelas) { <span class="etiqueta">{{ l.parcela }}/{{ l.totalParcelas }}</span> }
-            @if (l.tipo !== 'saida' && l.tipo !== 'entrada') { <span class="etiqueta">{{ x.rotulo }}</span> }
-            @if (l.valor < 0) { <span class="etiqueta">Estorno</span> }
-            @if (x.travado) { <mat-icon class="cadeado" matTooltip="Fatura paga: travada">lock</mat-icon> }
-          </td>
-          <td>{{ x.detalhe }}</td>
-          <td>{{ l.fatura | mes }}</td>
-          <td class="num" [class.positivo]="x.valor > 0" [class.negativo]="x.valor < 0">{{ x.valor | dinheiro }}</td>
-          <td class="acoes-col"><ng-container *ngTemplateOutlet="acoes; context: { $implicit: l, travado: x.travado }" /></td>
-        </tr>
+@for (g of dias(); track g.data) {
+  <section class="dia">
+    <div class="dia-cabecalho"><span>{{ g.rotulo }}</span><app-valor class="suave" [centavos]="g.total" /></div>
+    <ul class="itens">
+      @for (x of g.itens; track x.l.id) {
+        <li>
+          <button class="lancamento" (click)="abrir(x)" [attr.aria-label]="x.titulo + ', ' + x.detalhe">
+            <app-icone-categoria [nome]="x.categoria" [tipo]="x.l.tipo" />
+            <span class="corpo">
+              <span class="titulo">
+                {{ x.titulo }}
+                @if (x.l.totalParcelas) { <span class="etiqueta">{{ x.l.parcela }}/{{ x.l.totalParcelas }}</span> }
+                @if (x.l.valor < 0 && x.l.tipo === 'saida') { <span class="etiqueta">Estorno</span> }
+                @if (x.travado) { <mat-icon class="cadeado" aria-label="Fatura paga">lock</mat-icon> }
+              </span>
+              <span class="sub">{{ x.detalhe }}@if (x.l.fatura) { · fatura {{ x.l.fatura | mes }} }</span>
+            </span>
+            <app-valor class="valor" [centavos]="x.valor" [sinal]="x.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
+          </button>
+        </li>
       }
-    </tbody>
-  </table>
+    </ul>
+  </section>
+} @empty {
+  <div class="vazio">
+    <mat-icon aria-hidden="true">receipt_long</mat-icon>
+    <p>Nenhum lançamento {{ temFiltro() ? 'com esses filtros' : 'neste mês' }}.</p>
+  </div>
 }
+<p class="nota">Compras no cartão aparecem pela data da compra.</p>

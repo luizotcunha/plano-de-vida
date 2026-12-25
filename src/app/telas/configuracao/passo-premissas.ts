@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, output, untracked } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, untracked } from '@angular/core';
 import { applyEach, form, FormField, max, min, maxLength, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,7 +37,7 @@ import { numeroValido } from '../../ui/validacoes';
       @if (f().invalid() && f().touched()) { <p class="erro">Confira os campos destacados.</p> }
       <div class="acoes">
         <button mat-stroked-button type="button" (click)="adicionar()"><mat-icon>add</mat-icon> Classe</button>
-        <button mat-flat-button type="submit" [disabled]="soma() !== 10000">Salvar e continuar</button>
+        <button mat-flat-button type="submit" [disabled]="soma() !== 10000">{{ rotuloSalvar() }}</button>
       </div>
     </form>
   `,
@@ -45,6 +45,7 @@ import { numeroValido } from '../../ui/validacoes';
 export class PassoPremissas {
   private readonly dados = inject(Dados);
   readonly salvo = output<void>();
+  readonly rotuloSalvar = input('Salvar e continuar');
 
   protected readonly nomesCenarios: { chave: NomeCenario; rotulo: string }[] = [
     { chave: 'pessimista', rotulo: 'Pessimista' },

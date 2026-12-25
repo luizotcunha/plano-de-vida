@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
@@ -8,37 +7,35 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-entrar',
-  imports: [MatButtonModule, MatCardModule, MatProgressSpinnerModule],
+  imports: [MatButtonModule, MatProgressSpinnerModule],
   template: `
     <main>
-      <mat-card appearance="outlined">
-        <mat-card-header>
-          <mat-card-title>Plano de Vida</mat-card-title>
-          <mat-card-subtitle>Controle financeiro pessoal</mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content>
-          <p>Entre com sua conta Google. O primeiro login em cada aparelho precisa de internet; depois o app funciona offline.</p>
-          @if (emulador) {
-            <p class="aviso">Modo de desenvolvimento (emulador). Use o e-mail <strong>dono&#64;teste.local</strong> na janela de login de teste.</p>
-          }
-          @if (auth.erro(); as erro) {
-            <p class="erro" role="alert">{{ erro }}</p>
-          }
-        </mat-card-content>
-        <mat-card-actions>
-          <button mat-flat-button (click)="entrar()" [disabled]="entrando()">
-            @if (entrando()) { <mat-spinner diameter="18" /> } @else { Entrar com Google }
-          </button>
-        </mat-card-actions>
-      </mat-card>
+      <div class="cartao">
+        <img src="icons/icone.svg" alt="" width="72" height="72" />
+        <h1>Plano de Vida</h1>
+        <p class="lema">Seu dinheiro organizado hoje e planejado para o futuro.</p>
+        <button mat-flat-button class="entrar" (click)="entrar()" [disabled]="entrando()">
+          @if (entrando()) { <mat-spinner diameter="20" /> } @else { Entrar com Google }
+        </button>
+        <p class="ajuda">O primeiro login em cada aparelho precisa de internet; depois o app funciona offline.</p>
+        @if (emulador) {
+          <p class="aviso">Modo de desenvolvimento (emulador). Use o e-mail <strong>dono&#64;teste.local</strong> na janela de login de teste.</p>
+        }
+        @if (auth.erro(); as erro) { <p class="erro" role="alert">{{ erro }}</p> }
+      </div>
     </main>
   `,
   styles: `
-    main { min-height: 100dvh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
-    mat-card { max-width: 420px; width: 100%; }
+    main { min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+      background: radial-gradient(circle at 20% 10%, var(--mat-sys-primary-container) 0%, transparent 55%), var(--mat-sys-surface); }
+    .cartao { width: 100%; max-width: 380px; display: grid; justify-items: center; gap: 12px; text-align: center; padding: 32px 24px; border-radius: 28px; background: var(--mat-sys-surface-container-low); }
+    img { border-radius: 20px; box-shadow: var(--mat-sys-level2); }
+    h1 { font: var(--mat-sys-headline-medium); margin: 8px 0 0; }
+    .lema { font: var(--mat-sys-body-large); color: var(--mat-sys-on-surface-variant); margin: 0 0 12px; }
+    .entrar { width: 100%; height: 52px; border-radius: 16px; font: var(--mat-sys-title-medium); }
+    .ajuda { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); margin: 0; }
     .erro { color: var(--mat-sys-error); }
-    .aviso { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); padding: 8px 12px; border-radius: 8px; }
-    mat-card-actions { padding: 8px 16px 16px; }
+    .aviso { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); padding: 8px 12px; border-radius: 12px; font: var(--mat-sys-body-small); }
   `,
 })
 export class Entrar {
