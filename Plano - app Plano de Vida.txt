@@ -606,3 +606,11 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   recorrentes ainda não lançadas. O cartão conta pela fatura do mês, não
   pela data da compra. Transferências e ajustes não entram. Em meses
   passados chama-se "Total do mês"; some quando há filtro.
+
+======================================================================
+19. VERSÃO 1.13 (25/12/2026)
+======================================================================
+- Início: resumo do mês com a mesma conta do Extrato (entra, sai, sobra
+  prevista), o que já aconteceu, de onde vem o gasto, próximos
+  compromissos, saldo das contas no fim do mês e os 3 meses seguintes.
+  "Ver extrato" abre no mês escolhido.

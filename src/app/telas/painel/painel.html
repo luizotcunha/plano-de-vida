@@ -42,17 +42,70 @@
     }
 
     <!-- Mês -->
-    <section class="bloco">
+    <section class="bloco" aria-label="Resumo do mês">
       <div class="cabecalho mes">
         <app-seletor-mes [(mes)]="mes" />
       </div>
       <div class="tres">
-        <div><span class="rotulo-p">Entrou</span><app-valor [centavos]="resumo().entradas" sinal="entrada" /></div>
-        <div><span class="rotulo-p">Saiu</span><app-valor [centavos]="resumo().saidas" /></div>
-        <div><span class="rotulo-p">Sobrou</span><app-valor [centavos]="resumo().sobra" [sinal]="resumo().sobra < 0 ? 'alerta' : 'neutro'" /></div>
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Entrou' : 'Entra' }}</span>
+          <app-valor [centavos]="resumo().entradas" sinal="entrada" />
+          @if (situacaoMes() === 'atual') { <span class="sub">já entrou {{ resumo().jaEntrou | dinheiro }}</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Saiu' : 'Sai' }}</span>
+          <app-valor [centavos]="resumo().saidas" />
+          @if (situacaoMes() === 'atual') { <span class="sub">já saiu {{ resumo().jaSaiu | dinheiro }}</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Sobrou' : 'Sobra prevista' }}</span>
+          <app-valor [centavos]="resumo().total" [sinal]="resumo().total < 0 ? 'alerta' : 'neutro'" />
+          @if (saldoFim() !== null) { <span class="sub">contas no fim do mês: {{ saldoFim()! | dinheiro }}</span> }
+        </div>
       </div>
-      @if (resumo().aportes) { <p class="nota">Aportes no mês: <app-valor [centavos]="resumo().aportes" /></p> }
 
+      @if (resumo().saidas || resumo().aportes) {
+        <h3>De onde vem o gasto</h3>
+        <ul class="lista compacta" aria-label="De onde vem o gasto">
+          @if (resumo().emContas) { <li><span class="nome">Lançado nas contas</span><span class="valor"><app-valor [centavos]="resumo().emContas" /></span></li> }
+          @if (resumo().recorrentes) { <li><span class="nome">Recorrentes que faltam</span><span class="valor"><app-valor [centavos]="resumo().recorrentes" /></span></li> }
+          @if (resumo().faturas) {
+            <li>
+              <span class="nome">Faturas do cartão@if (resumo().parcelas) { <span class="sub">{{ resumo().parcelas | dinheiro }} são parcelas</span> }</span>
+              <span class="valor"><app-valor [centavos]="resumo().faturas" /></span>
+            </li>
+          }
+          @if (resumo().aportes) { <li><span class="nome">Aportes</span><span class="valor"><app-valor [centavos]="resumo().aportes" /></span></li> }
+        </ul>
+      }
+
+      @if (compromissos().length) {
+        <h3>{{ situacaoMes() === 'atual' ? 'Ainda este mês' : 'O que vem neste mês' }}</h3>
+        <ul class="lista compacta" aria-label="Próximos compromissos">
+          @for (e of compromissos(); track $index) {
+            <li>
+              <span class="dia">{{ e.data | data: true }}</span>
+              <span class="nome">{{ e.descricao }}</span>
+              <span class="valor"><app-valor [centavos]="e.valor" [sinal]="e.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" /></span>
+            </li>
+          }
+        </ul>
+        @if (maisCompromissos()) { <p class="nota">e mais {{ maisCompromissos() }}, veja na Previsão.</p> }
+      }
+
+      <h3>Próximos meses</h3>
+      <ul class="lista compacta" aria-label="Próximos meses">
+        @for (m of proximosMeses(); track m.mes) {
+          <li>
+            <button type="button" class="mes-linha" (click)="mes.set(m.mes)" [attr.aria-pressed]="mes() === m.mes">
+              <span class="nome">{{ m.mes | mes }}<span class="sub">entra {{ m.entradas | dinheiro }} · sai {{ m.saidas | dinheiro }}@if (m.aportes) { · aportes {{ m.aportes | dinheiro }} }</span></span>
+              <span class="valor direita"><app-valor [centavos]="m.total" [sinal]="m.total < 0 ? 'alerta' : 'entrada'" [mostrarMais]="true" /><span class="sub">contas: {{ m.saldoFim | dinheiro }}</span></span>
+            </button>
+          </li>
+        }
+      </ul>
+
+      <h3>Por categoria</h3>
       <div class="categorias">
         @for (c of categorias(); track c.nome) {
           <div class="categoria">
@@ -66,14 +119,15 @@
             </div>
           </div>
         } @empty {
-          <p class="nota">Nenhum gasto neste mês.</p>
+          <p class="nota">Nenhum gasto {{ situacaoMes() === 'passado' ? 'neste mês' : 'lançado ou previsto neste mês' }}.</p>
         }
       </div>
       <div class="rodape-bloco">
         <a mat-button routerLink="/recorrencias">Recorrentes</a>
-        <a mat-button routerLink="/extrato">Ver extrato</a>
+        <a mat-button routerLink="/previsao">Previsão</a>
+        <a mat-button routerLink="/extrato" [queryParams]="{ mes: mes() }">Ver extrato</a>
       </div>
-      <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou no vencimento, se ainda em aberto).</p>
+      <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou no vencimento, se ainda em aberto). A sobra já desconta os aportes.</p>
     </section>
   </div>
 

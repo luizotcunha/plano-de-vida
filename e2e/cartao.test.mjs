@@ -111,6 +111,28 @@ describe('Cartão', () => {
     await capturar(p(), 'v110-extrato-parcelas');
   });
 
+  it('Início: resumo do mês e dos próximos, e abre o extrato do mês escolhido', async () => {
+    await p().goto(`${URL_APP}/painel`);
+    const resumo = p().getByRole('region', { name: 'Resumo do mês' });
+    const meses = resumo.getByRole('list', { name: 'Próximos meses' });
+    await meses.waitFor();
+    assert.equal(await meses.locator('li').count(), 3);
+    await capturar(p(), 'v113-inicio');
+    // jan e fev: 99,90 + 100,00
+    await meses.getByRole('button', { name: /fev\/2027.*sai R\$\s199,90/ }).click();
+    const gasto = resumo.getByRole('list', { name: 'De onde vem o gasto' });
+    await gasto.getByText(/R\$\s199,90 são parcelas/).waitFor();
+    await resumo.getByRole('list', { name: 'Próximos compromissos' }).getByText('Fatura Cartão').waitFor();
+    await capturar(p(), 'v113-inicio-fevereiro');
+    await p().setViewportSize({ width: 390, height: 844 });
+    await resumo.evaluate((e) => e.scrollIntoView());
+    await capturar(p(), 'v113-inicio-celular');
+    await p().setViewportSize({ width: 1280, height: 900 });
+    await resumo.getByRole('link', { name: 'Ver extrato' }).click();
+    await p().getByText('fevereiro de 2027').waitFor();
+    await p().getByRole('group', { name: 'Total previsto' }).getByText(/sai R\$\s199,90/).waitFor();
+  });
+
   it('nenhum erro do Angular', () => {
     assert.deepEqual(b.erros, []);
   });

@@ -16,10 +16,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Relogio } from '../../core/relogio';
 import { Dados } from '../../dados/dados';
+import { Visao } from '../../dados/visao';
 import {
   compraTravada,
   esteEProximos,
@@ -32,7 +33,6 @@ import {
   previstasNoMes,
   TipoLancamento,
   totaisExtrato,
-  totalPrevistoDoMes,
   travados,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
@@ -72,12 +72,14 @@ interface LinhaExtrato {
 })
 export class Extrato {
   private readonly dados = inject(Dados);
+  private readonly visao = inject(Visao);
   private readonly router = inject(Router);
   private readonly dialogos = inject(Dialogos);
   private readonly snack = inject(MatSnackBar);
 
   private readonly relogio = inject(Relogio);
-  protected readonly mes = signal(mesDaData(this.relogio.hoje()));
+  /** Mês escolhido; o Início abre com ?mes=AAAA-MM. */
+  protected readonly mes = signal(mesDoEndereco(inject(ActivatedRoute)) ?? mesDaData(this.relogio.hoje()));
   private readonly filtro = signal({ busca: '', contaId: '', categoriaId: '', tipo: '' as TipoLancamento | '' });
   protected readonly filtros = form(this.filtro);
 
@@ -190,17 +192,7 @@ export class Extrato {
   });
 
   /** Como o mês fecha: lançado + recorrentes previstas + faturas do mês. Sempre do mês todo, sem filtros. */
-  protected readonly totalPrevisto = computed(() =>
-    totalPrevistoDoMes({
-      mes: this.mes(),
-      hoje: this.relogio.hoje(),
-      contas: this.dados.contas(),
-      lancamentos: this.dados.lancamentos(),
-      pagamentos: this.dados.pagamentosFatura(),
-      recorrencias: this.dados.recorrencias(),
-      idsExistentes: new Set(this.dados.todos('lancamentos').map((l) => l.id)),
-    }),
-  );
+  protected readonly totalPrevisto = computed(() => this.visao.previstoNoMes(this.mes()));
   protected readonly mesPassado = computed(() => this.mes() < this.mesAtual);
 
   /** Ajusta só este mês (ou pula) uma recorrente prevista. */
@@ -323,6 +315,11 @@ export class Extrato {
       .onAction()
       .subscribe(() => this.dados.lote(ids.map((id) => ({ tipo: 'restaurar' as const, colecao: 'lancamentos' as const, id }))));
   }
+}
+
+function mesDoEndereco(rota: ActivatedRoute): string | null {
+  const mes = rota.snapshot.queryParamMap.get('mes') ?? '';
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : null;
 }
 
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];

@@ -11,9 +11,9 @@ import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
 import { Exportacao } from '../../core/exportacao';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
-import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, resumoDoMes, somarMeses } from '../../dominio';
+import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, somarMeses } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
-import { DataPipe } from '../../ui/formatos';
+import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 import { SeletorMes } from '../../ui/seletor-mes';
 import { Valor } from '../../ui/valor';
 import { VERSAO_APP } from '../../versao';
@@ -29,10 +29,11 @@ interface Aviso {
 }
 
 const CHAVE_ADIADOS = 'avisos-adiados';
+const MAX_COMPROMISSOS = 5;
 
 @Component({
   selector: 'app-painel',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, SeletorMes, Valor, IconeCategoria],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, DinheiroPipe, MesPipe, SeletorMes, Valor, IconeCategoria],
   templateUrl: './painel.html',
   styleUrl: './painel.scss',
 })
@@ -61,17 +62,29 @@ export class Painel {
     return passos.every((p) => p.feito) || this.dados.lancamentos().length > 20 ? null : passos;
   });
 
-  protected readonly resumo = computed(() =>
-    resumoDoMes(this.mes(), this.dados.contas(), this.dados.lancamentos(), this.dados.pagamentosFatura()),
+  private readonly mesAtual = mesDaData(this.hoje);
+  protected readonly situacaoMes = computed(() => (this.mes() < this.mesAtual ? 'passado' : this.mes() > this.mesAtual ? 'futuro' : 'atual'));
+  protected readonly resumo = computed(() => this.visao.previstoNoMes(this.mes()));
+  /** O que ainda entra ou sai no mês escolhido (até 12 meses à frente). */
+  private readonly eventosDoMes = computed(() => this.previsao().eventos.filter((e) => mesDaData(e.data) === this.mes()));
+  protected readonly compromissos = computed(() => this.eventosDoMes().slice(0, MAX_COMPROMISSOS));
+  protected readonly maisCompromissos = computed(() => Math.max(0, this.eventosDoMes().length - MAX_COMPROMISSOS));
+  /** Quanto deve haver nas contas no fim do mês escolhido. */
+  protected readonly saldoFim = computed(() => this.previsao().meses.find((m) => m.mes === this.mes())?.saldoFim ?? null);
+  protected readonly proximosMeses = computed(() =>
+    [1, 2, 3].map((n) => {
+      const mes = somarMeses(this.mesAtual, n);
+      return { ...this.visao.previstoNoMes(mes), saldoFim: this.previsao().meses.find((m) => m.mes === mes)?.saldoFim ?? 0 };
+    }),
   );
 
-  /** Maiores gastos do mês por categoria (barra em relação ao maior). */
+  /** Maiores gastos do mês por categoria, com as recorrentes previstas (barra em relação ao maior). */
   protected readonly categorias = computed(() => {
     const linhas = realizadoPorCategoria(
       this.mes(),
       this.dados.categorias(),
       this.dados.contas(),
-      this.dados.lancamentos(),
+      this.visao.lancamentosComPrevistas(this.mes()),
       this.dados.pagamentosFatura(),
     )
       .filter((l) => l.tipo === 'saida')
