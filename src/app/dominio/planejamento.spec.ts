@@ -1,5 +1,5 @@
 import { lerCopia, montarCopia } from './copia';
-import { patrimonioLiquidoHoje, previstoRealizado, resumoDoMes, saldosDasContas } from './planejamento';
+import { patrimonioLiquidoHoje, realizadoPorCategoria, resumoDoMes, saldosDasContas } from './planejamento';
 import { Cartao, Categoria, Conta, ContaCorrente, Lancamento, PagamentoFatura } from './tipos';
 
 const cc: ContaCorrente = { id: 'cc', tipo: 'conta', nome: 'Conta corrente', ativa: true, saldoInicial: 100000, dataSaldo: '2026-12-01' };
@@ -35,21 +35,30 @@ describe('resumo do mês', () => {
   });
 });
 
-describe('previsto x realizado', () => {
-  const orc = { sal: Array(12).fill(500000), ali: Array(12).fill(40000), lzr: Array(12).fill(10000) };
+describe('cópia antiga com orçamento', () => {
+  it('restaura ignorando a coleção removida', () => {
+    const texto = JSON.stringify({ app: 'plano-de-vida', versaoDados: 2, dataCopia: '2026-12-01', colecoes: { contas: [{ id: 'cc' }], orcamentos: [{ id: '2026' }] } });
+    const r = lerCopia(texto, 2, ['contas']);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(Object.keys(r.copia.colecoes)).toEqual(['contas']);
+      expect(r.total).toBe(1);
+    }
+  });
+});
+
+describe('realizado por categoria', () => {
   it('por categoria, com sem categoria (fatura inicial) e categoria inativa usada', () => {
-    const r = previstoRealizado('2026-12', categorias, orc, contas, lancs, pag);
-    expect(r.map((l) => [l.nome, l.previsto, l.realizado])).toEqual([
-      ['Salário', 500000, 500000],
-      ['Alimentação', 40000, 45000],
-      ['Lazer', 10000, 0],
-      ['Antiga', 0, 1000],
-      ['Sem categoria', 0, 20000],
+    const r = realizadoPorCategoria('2026-12', categorias, contas, lancs, pag);
+    expect(r.map((l) => [l.nome, l.realizado])).toEqual([
+      ['Salário', 500000],
+      ['Alimentação', 45000],
+      ['Antiga', 1000],
+      ['Sem categoria', 20000],
     ]);
-    expect(r[1].proporcao).toBeCloseTo(1.125);
   });
   it('compra em fatura em aberto conta no mês do vencimento', () => {
-    const r = previstoRealizado('2027-01', categorias, orc, contas, lancs, pag);
+    const r = realizadoPorCategoria('2027-01', categorias, contas, lancs, pag);
     expect(r.find((l) => l.nome === 'Lazer')?.realizado).toBe(99999);
   });
 });

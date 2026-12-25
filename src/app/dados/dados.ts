@@ -40,10 +40,6 @@ interface HistoricoPatrimonio extends DocumentoComId {
   mes: string;
   valor: number;
 }
-interface Orcamento extends DocumentoComId {
-  ano: number;
-  valores: Record<string, number[]>;
-}
 interface ConfigDoc extends DocumentoComId {
   [campo: string]: unknown;
 }
@@ -226,7 +222,6 @@ export class Dados {
       metas: criar<Meta>('metas'),
       patrimonio: criar<ItemPatrimonioDoc>('patrimonio'),
       historicoPatrimonio: criar<HistoricoPatrimonio>('historicoPatrimonio'),
-      orcamentos: criar<Orcamento>('orcamentos'),
       regras: criar<RegraCategoria>('regras'),
       recorrencias: criar<Recorrencia>('recorrencias'),
     };
@@ -487,7 +482,6 @@ interface Colecoes {
   metas: ColecaoSincronizada<Meta>;
   patrimonio: ColecaoSincronizada<ItemPatrimonioDoc>;
   historicoPatrimonio: ColecaoSincronizada<HistoricoPatrimonio>;
-  orcamentos: ColecaoSincronizada<Orcamento>;
   regras: ColecaoSincronizada<RegraCategoria>;
   recorrencias: ColecaoSincronizada<Recorrencia>;
 }

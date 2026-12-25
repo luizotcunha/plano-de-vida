@@ -12,7 +12,6 @@ export const COLECOES = [
   'metas',
   'patrimonio',
   'historicoPatrimonio',
-  'orcamentos',
   'regras',
   'recorrencias',
 ] as const;

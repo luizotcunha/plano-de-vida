@@ -15,13 +15,12 @@ import {
   resumoDasFaturas,
   saldosDasContas,
   situacaoDasMetas,
-  ValoresOrcamento,
 } from '../dominio';
 import { Dados } from './dados';
 
 /**
  * Valores derivados dos dados (calculados, nunca gravados), usados pelo
- * painel, pela projeção e pelo orçamento.
+ * painel e pela projeção.
  */
 @Injectable({ providedIn: 'root' })
 export class Visao {
@@ -125,17 +124,6 @@ export class Visao {
     };
   });
 
-  /** Orçamento do ano (categoriaId -> 12 valores). */
-  orcamento(ano: number): ValoresOrcamento | undefined {
-    const doc = this.dados.todos('orcamentos').find((o) => o.id === String(ano) && o.excluidoEm == null) as
-      | { valores?: ValoresOrcamento }
-      | undefined;
-    return doc?.valores;
-  }
-
-  /** Previsão inclui o que falta gastar do orçamento (preferência da tela). */
-  readonly previsaoComOrcamento = signal(true);
-
   /** Previsão do saldo das contas nos próximos 12 meses. */
   readonly previsao = computed(() =>
     preverSaldo({
@@ -147,7 +135,6 @@ export class Visao {
       pagamentos: this.dados.pagamentosFatura(),
       recorrencias: this.dados.recorrencias(),
       categorias: this.dados.categorias(),
-      orcamento: this.previsaoComOrcamento() ? (ano) => this.orcamento(ano) : undefined,
     }),
   );
 

@@ -38,6 +38,9 @@ function limparIndefinidos(obj: Record<string, unknown>): Record<string, unknown
 
 export type ResultadoLeitura = { ok: true; copia: ArquivoCopia; total: number } | { ok: false; motivo: string };
 
+/** Coleções que existiram em versões antigas (ex.: orçamento, removido na v1.8): ignoradas ao restaurar. */
+export const COLECOES_REMOVIDAS: readonly string[] = ['orcamentos'];
+
 /** Lê e confere um arquivo de cópia antes de restaurar. */
 export function lerCopia(texto: string, versaoDoApp: number, colecoesConhecidas: readonly string[]): ResultadoLeitura {
   let dados: unknown;
@@ -55,13 +58,15 @@ export function lerCopia(texto: string, versaoDoApp: number, colecoesConhecidas:
   }
   let total = 0;
   for (const [nome, docs] of Object.entries(c.colecoes)) {
+    if (COLECOES_REMOVIDAS.includes(nome)) continue;
     if (!colecoesConhecidas.includes(nome)) return { ok: false, motivo: `Coleção desconhecida no arquivo: ${nome}.` };
     if (!Array.isArray(docs) || docs.some((d) => !d || typeof d !== 'object' || typeof (d as { id?: unknown }).id !== 'string')) {
       return { ok: false, motivo: `Documentos inválidos em "${nome}".` };
     }
     total += docs.length;
   }
-  return { ok: true, copia: c as ArquivoCopia, total };
+  const colecoes = Object.fromEntries(Object.entries(c.colecoes).filter(([nome]) => !COLECOES_REMOVIDAS.includes(nome)));
+  return { ok: true, copia: { ...(c as ArquivoCopia), colecoes }, total };
 }
 
 /** Nome do arquivo: plano-de-vida-copia-AAAA-MM-DD.json */
