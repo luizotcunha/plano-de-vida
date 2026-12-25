@@ -6,7 +6,12 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test --watch=false",
+    "test:watch": "ng test",
+    "test:regras": "firebase emulators:exec --only firestore \"node --test regras_teste/\"",
+    "regras:dev": "node scripts/regras-dev.mjs",
+    "emulador": "node scripts/regras-dev.mjs && firebase emulators:start --config firebase.dev.json --import=./emulator-data --export-on-exit",
+    "verificar": "npm run test && npm run test:regras && npm run build"
   },
   "private": true,
   "packageManager": "npm@12.2.3",
@@ -28,7 +33,7 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
     "@firebase/rules-unit-testing": "^6.0.0",
-    "firebase-tools": "^16.0.1",
+    "firebase-tools": "^15.40.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

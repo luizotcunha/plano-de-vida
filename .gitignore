@@ -75,3 +75,4 @@ emulator-data/
 copias/
 *-copia*.json
 plano-de-vida-*.json
+firestore.dev.rules

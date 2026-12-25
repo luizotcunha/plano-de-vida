@@ -1,0 +1,247 @@
+// Testes das regras do Firestore (seção 8). Rodar com: npm run test:regras
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+
+const DONO = 'uid-dono';
+const OUTRO = 'uid-outro';
+
+let ambiente;
+const [host, porta] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
+
+before(async () => {
+  const regras = readFileSync('firestore.rules', 'utf8').replace("uid == 'UID_DO_DONO'", `uid == '${DONO}'`);
+
+  ambiente = await initializeTestEnvironment({
+    projectId: 'demo-regras',
+    firestore: { rules: regras, host, port: Number(porta) },
+  });
+});
+
+after(async () => {
+  await ambiente?.cleanup();
+});
+
+beforeEach(async () => {
+  await ambiente.clearFirestore();
+});
+
+const dbDono = () => ambiente.authenticatedContext(DONO).firestore();
+const dbOutro = () => ambiente.authenticatedContext(OUTRO).firestore();
+const dbAnonimo = () => ambiente.unauthenticatedContext().firestore();
+
+const comum = () => ({ criadoEm: '2026-12-25T10:00:00.000Z', atualizadoEm: serverTimestamp(), excluidoEm: null });
+
+const lancamento = (extra = {}) => ({
+  ...comum(),
+  tipo: 'saida',
+  data: '2026-12-25',
+  valor: 1050,
+  contaId: 'cc',
+  categoriaId: 'cat1',
+  descricao: 'Mercado',
+  ...extra,
+});
+
+const caminho = (uid, colecao, id) => `usuarios/${uid}/${colecao}/${id}`;
+
+async function semear(colecao, id, dados) {
+  await ambiente.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), caminho(DONO, colecao, id)), dados);
+  });
+}
+
+describe('acesso', () => {
+  it('dono lê e grava os próprios dados', async () => {
+    const db = dbDono();
+    await assertSucceeds(setDoc(doc(db, caminho(DONO, 'lancamentos', 'l1')), lancamento()));
+    await assertSucceeds(getDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
+    await assertSucceeds(deleteDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
+  });
+
+  it('outro usuário não lê nem grava nada do dono', async () => {
+    await semear('lancamentos', 'l1', { ...lancamento(), atualizadoEm: new Date() });
+    const db = dbOutro();
+    await assertFails(getDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
+    await assertFails(setDoc(doc(db, caminho(DONO, 'lancamentos', 'l2')), lancamento()));
+    await assertFails(deleteDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
+  });
+
+  it('outro usuário não grava nem no próprio espaço (só o dono usa o app)', async () => {
+    await assertFails(setDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l1')), lancamento()));
+    await assertFails(getDoc(doc(dbOutro(), caminho(OUTRO, 'lancamentos', 'l1'))));
+  });
+
+  it('sem login, tudo negado', async () => {
+    await semear('lancamentos', 'l1', { ...lancamento(), atualizadoEm: new Date() });
+    await assertFails(getDoc(doc(dbAnonimo(), caminho(DONO, 'lancamentos', 'l1'))));
+    await assertFails(setDoc(doc(dbAnonimo(), caminho(DONO, 'lancamentos', 'l2')), lancamento()));
+  });
+
+  it('fora de usuarios/{uid}, tudo negado', async () => {
+    await assertFails(setDoc(doc(dbDono(), 'qualquer/coisa'), { a: 1 }));
+    await assertFails(getDoc(doc(dbDono(), `usuarios/${DONO}`)));
+    await assertFails(setDoc(doc(dbDono(), `usuarios/${DONO}`), { a: 1 }));
+  });
+
+  it('com o UID ainda não configurado, ninguém acessa', async () => {
+    const regras = readFileSync('firestore.rules', 'utf8');
+    const amb = await initializeTestEnvironment({
+      projectId: 'demo-regras-sem-dono',
+      firestore: { rules: regras, host, port: Number(porta) },
+    });
+    const db = amb.authenticatedContext(DONO).firestore();
+    await assertFails(setDoc(doc(db, caminho(DONO, 'lancamentos', 'l1')), lancamento()));
+    await assertFails(getDoc(doc(db, caminho(DONO, 'lancamentos', 'l1'))));
+    await amb.cleanup();
+  });
+
+  it('coleção desconhecida é recusada', async () => {
+    await assertFails(setDoc(doc(dbDono(), caminho(DONO, 'outra', 'x')), comum()));
+  });
+});
+
+describe('formato dos lançamentos', () => {
+  const gravar = (dados, id = 'l1') => setDoc(doc(dbDono(), caminho(DONO, 'lancamentos', id)), dados);
+
+  it('aceita lançamentos válidos de cada tipo', async () => {
+    await assertSucceeds(gravar(lancamento({ tipo: 'entrada' }), 'a'));
+    await assertSucceeds(gravar(lancamento({ tipo: 'aporte', destinoAporte: 'longoPrazo' }), 'b'));
+    await assertSucceeds(gravar(lancamento({ tipo: 'aporte', destinoAporte: 'meta', metaId: 'm1' }), 'c'));
+    await assertSucceeds(gravar(lancamento({ tipo: 'transferencia', contaDestinoId: 'din' }), 'd'));
+    await assertSucceeds(
+      gravar(lancamento({ contaId: 'c1', fatura: '2027-01', parcela: 1, totalParcelas: 3, grupoId: 'g' }), 'e'),
+    );
+  });
+
+  it('valor deve ser inteiro (centavos)', async () => {
+    await assertFails(gravar(lancamento({ valor: 10.5 })));
+    await assertFails(gravar(lancamento({ valor: '1050' })));
+  });
+
+  it('valor zero é recusado', async () => {
+    await assertFails(gravar(lancamento({ valor: 0 })));
+  });
+
+  it('estorno (negativo) só em compra de cartão', async () => {
+    await assertSucceeds(gravar(lancamento({ valor: -500, contaId: 'c1', fatura: '2027-01' })));
+    await assertFails(gravar(lancamento({ valor: -500 }), 'l2'));
+    await assertFails(gravar(lancamento({ tipo: 'entrada', valor: -500, fatura: '2027-01' }), 'l3'));
+  });
+
+  it('data e fatura no formato certo', async () => {
+    await assertFails(gravar(lancamento({ data: '25/12/2026' })));
+    await assertFails(gravar(lancamento({ data: '2026-13-01' })));
+    await assertFails(gravar(lancamento({ fatura: '2027-1' })));
+  });
+
+  it('tipo e destino do aporte com valores permitidos', async () => {
+    await assertFails(gravar(lancamento({ tipo: 'outro' })));
+    await assertFails(gravar(lancamento({ tipo: 'aporte' })));
+    await assertFails(gravar(lancamento({ tipo: 'aporte', destinoAporte: 'meta' })));
+  });
+
+  it('transferência precisa de conta destino diferente', async () => {
+    await assertFails(gravar(lancamento({ tipo: 'transferencia' })));
+    await assertFails(gravar(lancamento({ tipo: 'transferencia', contaDestinoId: 'cc' })));
+  });
+
+  it('atualizadoEm deve ser o horário do servidor', async () => {
+    await assertFails(gravar({ ...lancamento(), atualizadoEm: new Date('2026-01-01') }));
+    const semCampo = lancamento();
+    delete semCampo.atualizadoEm;
+    await assertFails(gravar(semCampo));
+  });
+
+  it('atualização também é validada', async () => {
+    await assertSucceeds(gravar(lancamento()));
+    const ref = doc(dbDono(), caminho(DONO, 'lancamentos', 'l1'));
+    await assertSucceeds(updateDoc(ref, { valor: 2000, atualizadoEm: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { valor: 2000 })); // sem atualizadoEm novo
+    await assertFails(updateDoc(ref, { valor: 1.5, atualizadoEm: serverTimestamp() }));
+    // excluir (lixeira) e restaurar
+    await assertSucceeds(
+      updateDoc(ref, { excluidoEm: '2026-12-25T11:00:00.000Z', atualizadoEm: serverTimestamp() }),
+    );
+    await assertSucceeds(updateDoc(ref, { excluidoEm: null, atualizadoEm: serverTimestamp() }));
+  });
+});
+
+describe('formato das outras coleções', () => {
+  const gravar = (colecao, id, dados) => setDoc(doc(dbDono(), caminho(DONO, colecao, id)), dados);
+
+  it('contas e cartões', async () => {
+    const conta = { ...comum(), tipo: 'conta', nome: 'Conta corrente', ativa: true, saldoInicial: 0, dataSaldo: '2026-12-25' };
+    const cartao = {
+      ...comum(),
+      tipo: 'cartao',
+      nome: 'Cartão',
+      ativa: true,
+      diaFechamento: 3,
+      diaVencimento: 10,
+      faturaInicial: 0,
+      faturaInicialMes: null,
+    };
+    await assertSucceeds(gravar('contas', 'cc', conta));
+    await assertSucceeds(gravar('contas', 'c1', cartao));
+    await assertFails(gravar('contas', 'x1', { ...conta, saldoInicial: 1.5 }));
+    await assertFails(gravar('contas', 'x2', { ...cartao, diaFechamento: 32 }));
+    await assertFails(gravar('contas', 'x3', { ...conta, tipo: 'poupanca' }));
+    await assertFails(gravar('contas', 'x4', { ...conta, nome: '' }));
+  });
+
+  it('pagamento de fatura com ID fixo cartao_AAAA-MM', async () => {
+    const pag = { ...comum(), cartaoId: 'c1', fatura: '2027-01', contaId: 'cc', data: '2027-01-10', valor: 13050 };
+    await assertSucceeds(gravar('pagamentosFatura', 'c1_2027-01', pag));
+    await assertFails(gravar('pagamentosFatura', 'aleatorio', pag));
+  });
+
+  it('metas, categorias, patrimônio e histórico', async () => {
+    await assertSucceeds(gravar('metas', 'm1', { ...comum(), nome: 'Viagem', valorHoje: 400000, guardadoInicial: 0, prazo: '2027-12-31' }));
+    await assertFails(gravar('metas', 'm2', { ...comum(), nome: 'Viagem', valorHoje: -1, guardadoInicial: 0, prazo: '2027-12-31' }));
+    await assertSucceeds(gravar('categorias', 'k1', { ...comum(), nome: 'Mercado', tipo: 'saida', ordem: 1, ativa: true }));
+    await assertFails(gravar('categorias', 'k2', { ...comum(), nome: 'Mercado', tipo: 'gasto', ordem: 1, ativa: true }));
+    await assertSucceeds(gravar('patrimonio', 'p1', { ...comum(), nome: 'Reserva', tipo: 'reserva', saldo: 300000, dataSaldo: '2026-12-25' }));
+    await assertSucceeds(gravar('historicoPatrimonio', '2026-12', { ...comum(), mes: '2026-12', valor: 800000 }));
+    await assertFails(gravar('historicoPatrimonio', '2026-13', { ...comum(), mes: '2026-13', valor: 800000 }));
+    await assertSucceeds(gravar('orcamentos', '2027', { ...comum(), ano: 2027, valores: { k1: Array(12).fill(50000) } }));
+    await assertFails(gravar('orcamentos', '2027', { ...comum(), ano: 2026, valores: {} }));
+  });
+
+  it('perfil e config/app', async () => {
+    const perfil = {
+      ...comum(),
+      versaoDados: 1,
+      idade: 30,
+      anoBase: 2026,
+      idadeAlvo: 60,
+      aporteMensal: 150000,
+      crescimentoAporte: 200,
+      rendaDesejada: 500000,
+      taxaRetirada: 400,
+      mesesReserva: 6,
+      pctReserva: 3000,
+      gastoMedioManual: 450000,
+      inicioUso: '2026-12-25',
+      ultimaCopia: null,
+      cenarios: { base: { inflacao: 450, ajuste: 0 } },
+      classes: [],
+    };
+    await assertSucceeds(gravar('config', 'perfil', perfil));
+    await assertFails(gravar('config', 'perfil', { ...perfil, taxaRetirada: 0.04 }));
+    await assertFails(gravar('config', 'outro', perfil));
+    await assertSucceeds(gravar('config', 'app', { ...comum(), versaoAndroid: '0.1.0' }));
+  });
+});

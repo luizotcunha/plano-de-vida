@@ -1,0 +1,173 @@
+rules_version = '2';
+
+// Regras do Plano de Vida (seção 8 do plano).
+// - Nega tudo por padrão.
+// - Libera usuarios/{uid} só para o dono logado.
+// - Valida o formato dos dados gravados.
+//
+// O UID do dono só existe depois do primeiro login. Até trocar
+// 'UID_DO_DONO' pelo UID real, NINGUÉM consegue ler nem gravar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ehDono(uid) {
+      return uid == 'UID_DO_DONO'; // DONO
+    }
+
+    function autorizado(uid) {
+      return request.auth != null && request.auth.uid == uid && ehDono(uid);
+    }
+
+    // ---------- formatos ----------
+    function dataValida(s) {
+      return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function mesValido(s) {
+      return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+    function opcional(d, campo) {
+      return d.get(campo, null);
+    }
+    function textoOuNulo(v) {
+      return v == null || v is string;
+    }
+    function nomeValido(v) {
+      return v is string && v.size() >= 1 && v.size() <= 80;
+    }
+    function inteiroEntre(v, min, max) {
+      return v is int && v >= min && v <= max;
+    }
+    function inteiroNaoNegativo(v) {
+      return v is int && v >= 0;
+    }
+
+    // Campos comuns: criadoEm (aparelho), atualizadoEm (servidor), excluidoEm.
+    function comum(d) {
+      return d.criadoEm is string
+        && d.atualizadoEm == request.time
+        && textoOuNulo(opcional(d, 'excluidoEm'));
+    }
+
+    // ---------- coleções ----------
+    function contaValida(d) {
+      return comum(d) && nomeValido(d.nome) && d.ativa is bool && (
+        (d.tipo == 'conta'
+          && d.saldoInicial is int
+          && dataValida(d.dataSaldo))
+        ||
+        (d.tipo == 'cartao'
+          && inteiroEntre(d.diaFechamento, 1, 31)
+          && inteiroEntre(d.diaVencimento, 1, 31)
+          && d.faturaInicial is int
+          && (opcional(d, 'faturaInicialMes') == null || mesValido(d.faturaInicialMes)))
+      );
+    }
+
+    function categoriaValida(d) {
+      return comum(d) && nomeValido(d.nome)
+        && d.tipo in ['entrada', 'saida']
+        && d.ordem is int
+        && d.ativa is bool;
+    }
+
+    function lancamentoValido(d) {
+      return comum(d)
+        && d.tipo in ['entrada', 'saida', 'aporte', 'transferencia']
+        && dataValida(d.data)
+        && d.valor is int
+        && d.contaId is string
+        && (opcional(d, 'fatura') == null || mesValido(d.fatura))
+        // valor positivo; negativo (estorno) só em compra de cartão (tem fatura)
+        && (d.valor > 0 || (d.valor < 0 && d.tipo == 'saida' && opcional(d, 'fatura') != null))
+        && (d.tipo != 'transferencia'
+            || (opcional(d, 'contaDestinoId') is string && d.contaDestinoId != d.contaId))
+        && (d.tipo != 'aporte'
+            || opcional(d, 'destinoAporte') in ['reserva', 'meta', 'longoPrazo'])
+        && (opcional(d, 'destinoAporte') != 'meta' || opcional(d, 'metaId') is string)
+        && textoOuNulo(opcional(d, 'categoriaId'))
+        && textoOuNulo(opcional(d, 'grupoId'))
+        && (opcional(d, 'descricao') == null
+            || (d.descricao is string && d.descricao.size() <= 200))
+        && (opcional(d, 'parcela') == null || inteiroEntre(d.parcela, 1, 120))
+        && (opcional(d, 'totalParcelas') == null || inteiroEntre(d.totalParcelas, 1, 120));
+    }
+
+    function pagamentoValido(d, docId) {
+      return comum(d)
+        && d.cartaoId is string
+        && mesValido(d.fatura)
+        && docId == d.cartaoId + '_' + d.fatura
+        && d.contaId is string
+        && dataValida(d.data)
+        && d.valor is int;
+    }
+
+    function metaValida(d) {
+      return comum(d) && nomeValido(d.nome)
+        && inteiroNaoNegativo(d.valorHoje)
+        && inteiroNaoNegativo(d.guardadoInicial)
+        && dataValida(d.prazo);
+    }
+
+    function itemPatrimonioValido(d) {
+      return comum(d) && nomeValido(d.nome)
+        && d.tipo in ['reserva', 'investimento', 'bem', 'divida']
+        && d.saldo is int
+        && dataValida(d.dataSaldo);
+    }
+
+    function historicoValido(d, docId) {
+      return comum(d) && mesValido(docId) && d.mes == docId && d.valor is int;
+    }
+
+    function orcamentoValido(d, docId) {
+      return comum(d) && docId.matches('^[0-9]{4}$') && d.ano == int(docId) && d.valores is map;
+    }
+
+    function perfilValido(d) {
+      return comum(d)
+        && inteiroEntre(d.versaoDados, 1, 1000)
+        && inteiroEntre(d.idade, 0, 120)
+        && inteiroEntre(d.idadeAlvo, 0, 120)
+        && inteiroEntre(d.anoBase, 2000, 2200)
+        && inteiroNaoNegativo(d.aporteMensal)
+        && d.crescimentoAporte is int
+        && inteiroNaoNegativo(d.rendaDesejada)
+        && inteiroEntre(d.taxaRetirada, 1, 10000)
+        && inteiroEntre(d.mesesReserva, 0, 120)
+        && inteiroEntre(d.pctReserva, 0, 10000)
+        && inteiroNaoNegativo(d.gastoMedioManual)
+        && dataValida(d.inicioUso)
+        && (opcional(d, 'ultimaCopia') == null || dataValida(d.ultimaCopia))
+        && d.cenarios is map
+        && d.classes is list;
+    }
+
+    function configAppValida(d) {
+      return comum(d) && d.versaoAndroid is string;
+    }
+
+    function valido(colecao, docId, d) {
+      return (colecao == 'contas' && contaValida(d))
+        || (colecao == 'categorias' && categoriaValida(d))
+        || (colecao == 'lancamentos' && lancamentoValido(d))
+        || (colecao == 'pagamentosFatura' && pagamentoValido(d, docId))
+        || (colecao == 'metas' && metaValida(d))
+        || (colecao == 'patrimonio' && itemPatrimonioValido(d))
+        || (colecao == 'historicoPatrimonio' && historicoValido(d, docId))
+        || (colecao == 'orcamentos' && orcamentoValido(d, docId))
+        || (colecao == 'config' && docId == 'perfil' && perfilValido(d))
+        || (colecao == 'config' && docId == 'app' && configAppValida(d));
+    }
+
+    // ---------- acesso ----------
+    match /usuarios/{uid} {
+      allow read, write: if false;
+
+      match /{colecao}/{docId} {
+        allow read, delete: if autorizado(uid);
+        allow create, update: if autorizado(uid) && valido(colecao, docId, request.resource.data);
+      }
+    }
+  }
+}
