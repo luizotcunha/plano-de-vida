@@ -54,6 +54,7 @@
   <div>
     <span class="rotulo">Saídas</span><app-valor [centavos]="totais().saidas" />
     @if (totaisPrevistos().saidas) { <span class="previsto-total">+ {{ totaisPrevistos().saidas | dinheiro }} previsto</span> }
+    @if (parcelasDeOutrosMeses()) { <span class="previsto-total">+ {{ parcelasDeOutrosMeses() | dinheiro }} em parcelas de outros meses</span> }
   </div>
 </div>
 
@@ -76,6 +77,29 @@
               <span class="sub">{{ p.o.data | data: true }} · {{ p.conta }} · toque para ajustar só este mês</span>
             </span>
             <app-valor class="valor" [centavos]="p.valor" [sinal]="p.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (parcelas().length) {
+  <section class="previstos" aria-label="Parcelas deste mês">
+    <div class="dia-cabecalho">
+      <span><mat-icon class="mini" aria-hidden="true">credit_card</mat-icon> Parcelas deste mês</span>
+      <app-valor class="suave" [centavos]="-totalParcelas()" />
+    </div>
+    <ul class="itens">
+      @for (p of parcelas(); track p.l.id) {
+        <li>
+          <button class="lancamento previsto" (click)="abrir(p.linha)" [attr.aria-label]="'Parcela de ' + p.linha.titulo">
+            <app-icone-categoria [nome]="p.linha.categoria" [tipo]="p.l.tipo" />
+            <span class="corpo">
+              <span class="titulo">{{ p.linha.titulo }} <span class="etiqueta">{{ p.l.parcela }}/{{ p.l.totalParcelas }}</span></span>
+              <span class="sub">{{ p.conta }} · {{ p.paga ? 'paga em' : 'vence em' }} {{ p.data | data: true }}</span>
+            </span>
+            <app-valor class="valor" [centavos]="p.linha.valor" [sinal]="p.linha.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
           </button>
         </li>
       }
@@ -107,11 +131,11 @@
     </ul>
   </section>
 } @empty {
-  @if (!previstas().length) {
+  @if (!previstas().length && !parcelas().length) {
   <div class="vazio">
     <mat-icon aria-hidden="true">receipt_long</mat-icon>
     <p>Nenhum lançamento {{ temFiltro() ? 'com esses filtros' : 'neste mês' }}.</p>
   </div>
   }
 }
-<p class="nota">Compras no cartão aparecem pela data da compra.</p>
+<p class="nota">Compras no cartão aparecem pela data da compra; as parcelas, também no mês em que são pagas.</p>

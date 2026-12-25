@@ -88,6 +88,22 @@ describe('Cartão', () => {
     await capturar(p(), 'v17-cartoes');
   });
 
+  it('extrato: parcelas aparecem no mês em que são pagas', async () => {
+    await p().goto(`${URL_APP}/extrato`);
+    const bloco = p().getByRole('region', { name: 'Parcelas deste mês' });
+    // dezembro é o mês da compra: nenhuma fatura vence nele
+    await p().getByText('Geladeira').first().waitFor();
+    assert.equal(await bloco.count(), 0);
+    for (const _ of [1, 2]) await p().getByRole('button', { name: /próximo mês/i }).click();
+    // fevereiro/2027: Geladeira 2/10 (99,90) + Celular 5/6 (100,00)
+    await bloco.getByText('2/10').waitFor();
+    await bloco.getByText('5/6').waitFor();
+    assert.equal(await bloco.locator('li').count(), 2);
+    await bloco.getByText(/vence em 10\/02/).first().waitFor();
+    await p().getByText(/\+ R\$\s199,90 em parcelas de outros meses/).waitFor();
+    await capturar(p(), 'v110-extrato-parcelas');
+  });
+
   it('nenhum erro do Angular', () => {
     assert.deepEqual(b.erros, []);
   });

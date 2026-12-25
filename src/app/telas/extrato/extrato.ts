@@ -27,6 +27,7 @@ import {
   Lancamento,
   DadosOcorrencia,
   mesDaData,
+  parcelasDoMes,
   previstasNoMes,
   TipoLancamento,
   totaisExtrato,
@@ -95,18 +96,23 @@ export class Extrato {
   protected readonly totais = computed(() => totaisExtrato(this.lista()));
   /** Linhas já preparadas para exibir (nada é calculado no template). */
   protected readonly linhas = computed<LinhaExtrato[]>(() => {
-    const pagamentos = this.dados.pagamentosFatura();
-    const nomes = this.dados.nomes();
-    return this.lista().map((l) => ({
-      l,
-      travado: compraTravada(l, pagamentos),
-      rotulo: this.rotuloTipo(l),
-      titulo: l.descricao || (l.categoriaId ? (nomes.get(l.categoriaId) ?? this.rotuloTipo(l)) : this.rotuloTipo(l)),
-      categoria: l.categoriaId ? (nomes.get(l.categoriaId) ?? null) : null,
-      detalhe: this.detalhe(l),
-      valor: l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor,
-    }));
+    return this.lista().map((l) => this.linha(l));
   });
+
+  /** Parcelas do cartão que caem na fatura do mês escolhido, com os mesmos filtros. */
+  protected readonly parcelas = computed(() => {
+    const doMes = parcelasDoMes(this.mes(), this.dados.contas(), this.dados.lancamentos(), this.dados.pagamentosFatura());
+    const nomes = this.dados.nomes();
+    const visiveis = new Set(filtrarExtrato(doMes.map((p) => p.l), { mes: '', ...this.filtroAtivo() }, nomes));
+    return doMes
+      .filter((p) => visiveis.has(p.l))
+      .map((p) => ({ ...p, linha: this.linha(p.l), conta: nomes.get(p.l.contaId) ?? '' }));
+  });
+  protected readonly totalParcelas = computed(() => this.parcelas().reduce((s, p) => s + p.l.valor, 0));
+  /** Parcelas de compras de outros meses: as deste mês já estão no total de saídas. */
+  protected readonly parcelasDeOutrosMeses = computed(() =>
+    this.parcelas().filter((p) => mesDaData(p.l.data) !== this.mes()).reduce((s, p) => s + p.l.valor, 0),
+  );
 
   /** Lançamentos agrupados por dia, com o saldo do dia. */
   protected readonly dias = computed(() => {
@@ -200,6 +206,20 @@ export class Extrato {
 
   private travado(l: Lancamento): boolean {
     return compraTravada(l, this.dados.pagamentosFatura());
+  }
+
+  private linha(l: Lancamento): LinhaExtrato {
+    const nomes = this.dados.nomes();
+    const categoria = l.categoriaId ? (nomes.get(l.categoriaId) ?? null) : null;
+    return {
+      l,
+      travado: this.travado(l),
+      rotulo: this.rotuloTipo(l),
+      titulo: l.descricao || categoria || this.rotuloTipo(l),
+      categoria,
+      detalhe: this.detalhe(l),
+      valor: l.tipo === 'entrada' || l.tipo === 'ajuste' ? l.valor : -l.valor,
+    };
   }
 
   private rotuloTipo(l: Lancamento): string {

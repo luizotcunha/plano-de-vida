@@ -579,3 +579,11 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   confirmação na primeira vez; no Android 12+ as seguintes podem
   dispensá-la. O app fecha ao atualizar e os dados continuam.
 - A versão 1.8 e anteriores não têm isso: a 1.9 é instalada à mão.
+
+======================================================================
+16. VERSÃO 1.10 (25/12/2026)
+======================================================================
+- Extrato: bloco "Parcelas deste mês" com as parcelas do cartão que são
+  pagas no mês (vencimento da fatura em aberto ou data do pagamento).
+  As de compras de outros meses aparecem à parte no total de saídas;
+  as de compras do próprio mês já estão nele (não somam duas vezes).

@@ -1,4 +1,5 @@
 import { limiteDisponivel, parcelamentosEmAndamento } from './cartao';
+import { parcelasDoMes } from './despesas';
 import { montarLancamentos, planoDeParcelas, validarNovoLancamento } from './operacoes';
 import { Cartao, ContaCorrente, Lancamento, PagamentoFatura } from './tipos';
 
@@ -62,5 +63,30 @@ describe('compra parcelada', () => {
     const lancs = [lanc({ parcela: 1, fatura: '2026-12', valor: 100000 }), lanc({ parcela: 2, fatura: '2027-01', valor: 100000 })];
     expect(limiteDisponivel(cartao, lancs, [], '2026-11-25')).toEqual({ limite: 500000, usado: 200000, disponivel: 300000 });
     expect(limiteDisponivel({ ...cartao, limite: null }, lancs, [], '2026-11-25')).toBeNull();
+  });
+});
+
+describe('parcelas do mês', () => {
+  const l = (p: Partial<Lancamento>) => ({ id: 'x', tipo: 'saida', data: '2026-12-20', valor: 100, contaId: 'c1', criadoEm: '', excluidoEm: null, ...p }) as Lancamento;
+  const lancs = [
+    l({ id: 'p1', parcela: 1, totalParcelas: 3, fatura: '2027-01' }),
+    l({ id: 'p2', parcela: 2, totalParcelas: 3, fatura: '2027-02' }),
+    l({ id: 'maior', parcela: 5, totalParcelas: 6, fatura: '2027-02', valor: 900 }),
+    l({ id: 'avista', fatura: '2027-02' }),
+    l({ id: 'lixeira', parcela: 2, totalParcelas: 3, fatura: '2027-02', excluidoEm: '2026-12-21T00:00:00Z' }),
+  ];
+
+  it('em aberto: no mês do vencimento, sem compras à vista nem excluídas', () => {
+    const r = parcelasDoMes('2027-02', contas, lancs, []);
+    expect(r.map((p) => [p.l.id, p.paga, p.data])).toEqual([['maior', false, '2027-02-10'], ['p2', false, '2027-02-10']]);
+    expect(parcelasDoMes('2026-12', contas, lancs, [])).toEqual([]);
+  });
+
+  it('paga: vai para o mês do pagamento', () => {
+    const pag = [{ id: 'c1_2027-02', cartaoId: 'c1', fatura: '2027-02', contaId: 'cc', data: '2027-01-30', valor: 1000, criadoEm: '', excluidoEm: null }] as PagamentoFatura[];
+    expect(parcelasDoMes('2027-02', contas, lancs, pag)).toEqual([]);
+    expect(parcelasDoMes('2027-01', contas, lancs, pag).map((p) => [p.l.id, p.paga, p.data])).toEqual([
+      ['p1', false, '2027-01-10'], ['maior', true, '2027-01-30'], ['p2', true, '2027-01-30'],
+    ].sort((a, b) => String(a[2]).localeCompare(String(b[2]))));
   });
 });
