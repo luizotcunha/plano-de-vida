@@ -30,6 +30,10 @@ export interface SituacaoMeta {
   guardado: Centavos;
   /** Quanto guardar por mês (sem arredondar). */
   porMes: number;
+  /** Quanto falta para o valor corrigido (nunca negativo). */
+  falta: Centavos;
+  /** O prazo já passou. */
+  vencida: boolean;
 }
 
 export function situacaoDaMeta(
@@ -39,8 +43,10 @@ export function situacaoDaMeta(
   inflacaoBase: PontosBase,
 ): SituacaoMeta {
   const meses = mesesAtePrazo(hoje, meta.prazo);
-  const corrigido = valorCorrigido(meta.valorHoje, meses, inflacaoBase);
-  return { meta, meses, corrigido, guardado, porMes: Math.max(0, (corrigido - guardado) / meses) };
+  // Prazo vencido: não há mais o que corrigir até lá.
+  const corrigido = meta.prazo < hoje ? meta.valorHoje : valorCorrigido(meta.valorHoje, meses, inflacaoBase);
+  const falta = Math.max(0, corrigido - guardado);
+  return { meta, meses, corrigido, guardado, porMes: falta / meses, falta: Math.round(falta), vencida: meta.prazo < hoje };
 }
 
 export function situacaoDasMetas(

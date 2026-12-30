@@ -1,0 +1,189 @@
+import { DiferencaFatura, ResumoFatura } from './cartao';
+import { formatarDinheiro } from './dinheiro';
+import { SituacaoMeta } from './metas';
+import { ContaNegativa, Previsao } from './previsao';
+import { Cartao, Centavos, DataISO } from './tipos';
+
+export type NivelAviso = 'grave' | 'atencao' | 'info';
+
+export interface Aviso {
+  /** Estável enquanto o motivo for o mesmo (é a chave para adiar). */
+  id: string;
+  nivel: NivelAviso;
+  icone: string;
+  texto: string;
+  acao: { rotulo: string; rota?: string; parametros?: Record<string, string>; copia?: true };
+  /** Por quantos dias "Lembrar depois" esconde. Avisos graves não têm. */
+  adiarDias?: number;
+}
+
+export interface ParametrosAvisos {
+  hoje: DataISO;
+  faturas: readonly (ResumoFatura & { cartao: Cartao })[];
+  diferencas: readonly DiferencaFatura[];
+  limites: readonly { cartao: Cartao; limite: Centavos; usado: Centavos }[];
+  previsao: Previsao;
+  contasNegativas: readonly ContaNegativa[];
+  metas: readonly SituacaoMeta[];
+  configurado: boolean;
+  diasDesdeCopia: number | null;
+}
+
+const DIAS_VENCENDO = 5;
+const DIAS_PADRAO = 7;
+/** Saldo negativo dentro deste prazo é grave; mais longe, só atenção. */
+const DIAS_NEGATIVO_GRAVE = 60;
+const LIMITE_ALERTA = 0.8;
+const ORDEM: Record<NivelAviso, number> = { grave: 0, atencao: 1, info: 2 };
+
+/** Lista "Atenção": só o que pede ação, do mais grave para o informativo. */
+export function montarAvisos(p: ParametrosAvisos): Aviso[] {
+  const lista: Aviso[] = [
+    ...avisosDeFaturas(p),
+    ...avisosDeSaldo(p),
+    ...avisosDeLimite(p),
+    ...avisosDeMetas(p),
+  ];
+  if (p.configurado && (p.diasDesdeCopia === null || p.diasDesdeCopia > 30)) {
+    lista.push({
+      id: 'copia',
+      nivel: 'info',
+      icone: 'backup',
+      texto: p.diasDesdeCopia === null ? 'Você ainda não baixou nenhuma cópia dos dados.' : `Sua última cópia foi há ${p.diasDesdeCopia} dias.`,
+      acao: { rotulo: 'Baixar cópia agora', copia: true },
+      adiarDias: DIAS_PADRAO,
+    });
+  }
+  return lista.sort((a, b) => ORDEM[a.nivel] - ORDEM[b.nivel]); // estável: mantém a ordem dentro do nível
+}
+
+function avisosDeFaturas(p: ParametrosAvisos): Aviso[] {
+  const lista: Aviso[] = [];
+  const abertas = p.faturas.filter((f) => f.situacao !== 'paga' && f.total > 0).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  for (const f of abertas) {
+    const dias = diasEntre(p.hoje, f.vencimento);
+    const chave = `${f.cartao.id}-${f.fatura}`;
+    const valor = formatarDinheiro(f.total);
+    if (dias < 0) {
+      lista.push({
+        id: `vencida-${chave}`,
+        nivel: 'grave',
+        icone: 'warning',
+        texto: `Fatura ${f.cartao.nome} de ${valor} venceu há ${plural(-dias, 'dia')} (${br(f.vencimento)}). Se já pagou, marque como paga.`,
+        acao: { rotulo: 'Pagar', rota: '/cartoes' },
+      });
+    } else if (dias <= DIAS_VENCENDO) {
+      lista.push({
+        id: `fatura-${chave}`,
+        nivel: dias === 0 ? 'grave' : 'atencao',
+        icone: 'credit_card',
+        texto: `Fatura ${f.cartao.nome} de ${valor} vence ${dias === 0 ? 'hoje' : `em ${plural(dias, 'dia')}`} (${br(f.vencimento)})`,
+        acao: { rotulo: 'Pagar', rota: '/cartoes' },
+        adiarDias: dias === 0 ? undefined : 2,
+      });
+    } else if (f.situacao === 'fechada') {
+      lista.push({
+        id: `fechou-${chave}`,
+        nivel: 'info',
+        icone: 'credit_card',
+        texto: `Fatura ${f.cartao.nome} fechou em ${valor}. Confira com o banco e ajuste se for diferente.`,
+        acao: { rotulo: 'Conferir', rota: '/cartoes' },
+        adiarDias: 30,
+      });
+    }
+  }
+  for (const d of p.diferencas) {
+    lista.push({
+      id: `dif-${d.cartaoId}-${d.fatura}`,
+      nivel: 'grave',
+      icone: 'warning',
+      texto: 'Fatura paga com diferença de compras chegadas depois',
+      acao: { rotulo: 'Resolver', rota: '/cartoes' },
+    });
+  }
+  return lista;
+}
+
+function avisosDeSaldo(p: ParametrosAvisos): Aviso[] {
+  const lista: Aviso[] = [];
+  const { seguroParaGastar: seguro, primeiroNegativo: negativo } = p.previsao;
+  const acao = { rotulo: 'Ver previsão', rota: '/previsao' };
+  if (seguro.valor < 0) {
+    // Já inclui o primeiro dia negativo: um aviso só.
+    lista.push({
+      id: `seguro-${seguro.ate}`,
+      nivel: 'grave',
+      icone: 'trending_down',
+      texto: `Faltam ${formatarDinheiro(-seguro.valor)} para os compromissos até ${br(seguro.ate)}${seguro.temEntrada ? ', a próxima entrada' : ''}.`,
+      acao,
+    });
+  } else if (negativo) {
+    const grave = diasEntre(p.hoje, negativo.data) <= DIAS_NEGATIVO_GRAVE;
+    lista.push({
+      id: `neg-${negativo.data.slice(0, 7)}`,
+      nivel: grave ? 'grave' : 'atencao',
+      icone: 'trending_down',
+      texto: `Saldo previsto fica negativo em ${br(negativo.data)} (${formatarDinheiro(negativo.saldo)})`,
+      acao,
+      adiarDias: grave ? undefined : DIAS_PADRAO,
+    });
+  }
+  const totalNegativoEm = seguro.valor < 0 ? (negativo?.data ?? p.hoje) : negativo?.data;
+  for (const c of p.contasNegativas) {
+    // Com o total também negativo não há de onde transferir: vale o aviso acima.
+    if (totalNegativoEm && totalNegativoEm <= c.data) continue;
+    lista.push({
+      id: `conta-${c.conta.id}-${c.data.slice(0, 7)}`,
+      nivel: 'grave',
+      icone: 'compare_arrows',
+      texto:
+        c.data <= p.hoje
+          ? `${c.conta.nome} está negativa (${formatarDinheiro(c.saldo)}). Há saldo em outra conta para transferir.`
+          : `${c.conta.nome} fica negativa em ${br(c.data)} (${formatarDinheiro(c.saldo)}). Transfira de outra conta antes.`,
+      acao: { rotulo: 'Lançar', rota: '/lancar' },
+    });
+  }
+  return lista;
+}
+
+function avisosDeLimite(p: ParametrosAvisos): Aviso[] {
+  const lista: Aviso[] = [];
+  for (const { cartao, limite, usado } of p.limites) {
+    if (limite <= 0 || usado < limite * LIMITE_ALERTA) continue;
+    const estourou = usado > limite;
+    lista.push({
+      id: `limite-${cartao.id}-${estourou ? 'estourou' : 'perto'}`,
+      nivel: estourou ? 'grave' : 'atencao',
+      icone: 'credit_card',
+      texto: estourou
+        ? `${cartao.nome} passou do limite em ${formatarDinheiro(usado - limite)} (conta as parcelas futuras)`
+        : `${cartao.nome} usou ${Math.floor((usado / limite) * 100)}% do limite; restam ${formatarDinheiro(limite - usado)}`,
+      acao: { rotulo: 'Ver cartão', rota: '/cartoes' },
+      adiarDias: estourou ? undefined : DIAS_PADRAO,
+    });
+  }
+  return lista;
+}
+
+function avisosDeMetas(p: ParametrosAvisos): Aviso[] {
+  return p.metas
+    .filter((m) => m.vencida && m.falta > 0)
+    .map((m) => ({
+      id: `meta-${m.meta.id}-${m.meta.prazo}`,
+      nivel: 'atencao',
+      icone: 'flag',
+      texto: `O prazo da meta ${m.meta.nome} passou (${br(m.meta.prazo)}) e faltam ${formatarDinheiro(m.falta)}. Escolha um novo prazo.`,
+      acao: { rotulo: 'Rever meta', rota: '/metas' },
+      adiarDias: DIAS_PADRAO,
+    }));
+}
+
+export function diasEntre(de: DataISO, ate: DataISO): number {
+  return Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
+}
+function br(data: DataISO): string {
+  return data.split('-').reverse().join('/');
+}
+function plural(n: number, palavra: string): string {
+  return `${n} ${palavra}${n === 1 ? '' : 's'}`;
+}

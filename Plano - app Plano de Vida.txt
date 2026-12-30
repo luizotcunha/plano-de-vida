@@ -625,3 +625,16 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   anterior no Android precisa desinstalar e instalar a 1.14 à mão (antes,
   conferir que está tudo sincronizado). As seguintes atualizam sozinhas.
   Chave e senha em ~/plano-de-vida-chaves/: guardar cópia fora do PC.
+
+======================================================================
+21. VERSÃO 1.15 (30/12/2026)
+======================================================================
+- "Atenção" em ordem de gravidade (grave, atenção, informativo), com os 3
+  primeiros e "Ver todos". Número de avisos no menu. Só os graves não
+  podem ser adiados. Regras em dominio/avisos.ts.
+- Correções: fatura vencida em aberto continua avisando (também na
+  notificação); saldo negativo é visto dia a dia, não só no fim do mês;
+  aviso da conta que fica negativa mesmo com o total positivo; meta com
+  prazo vencido pede novo prazo.
+- Avisos novos: falta para os compromissos até a próxima entrada, limite
+  do cartão (80% e estourado) e fatura fechada para conferir.

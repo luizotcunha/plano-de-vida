@@ -12,6 +12,7 @@
           @for (item of g.itens; track item.rota) {
             <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: false }">
               <mat-icon aria-hidden="true">{{ item.icone }}</mat-icon><span>{{ item.rotulo }}</span>
+              @if (item.rota === '/painel') { @if (avisos.lista().length) { <span class="numero-avisos" [class.grave]="avisos.temGrave()" [attr.aria-label]="avisos.lista().length + ' aviso(s)'">{{ avisos.lista().length }}</span> } }
             </a>
           }
         }
@@ -61,7 +62,7 @@
 
     @if (celular()) {
       <nav class="inferior" aria-label="Menu">
-        <a routerLink="/painel" routerLinkActive="ativo"><mat-icon>home</mat-icon><span>Início</span></a>
+        <a routerLink="/painel" routerLinkActive="ativo"><mat-icon>home</mat-icon><span>Início</span>@if (avisos.lista().length) { <span class="numero-avisos" [class.grave]="avisos.temGrave()" [attr.aria-label]="avisos.lista().length + ' aviso(s)'">{{ avisos.lista().length }}</span> }</a>
         <a routerLink="/extrato" routerLinkActive="ativo"><mat-icon>receipt_long</mat-icon><span>Extrato</span></a>
         <a routerLink="/lancar" class="lancar" [class.ativo]="naTelaLancar()" aria-label="Lançar">
           <span class="bolha"><mat-icon>add</mat-icon></span>

@@ -16,8 +16,8 @@
   </div>
 </div>
 
-@if (negativo(); as n) {
-  <p class="alerta" role="alert">Atenção: o saldo previsto fica negativo em {{ n.mes | mes: true }} ({{ n.saldoFim | dinheiro }}).</p>
+@if (p().primeiroNegativo; as n) {
+  <p class="alerta" role="alert">Atenção: o saldo previsto fica negativo em {{ n.data | data }} ({{ n.saldo | dinheiro }}).</p>
 }
 
 <mat-card appearance="outlined" class="tabela-card">

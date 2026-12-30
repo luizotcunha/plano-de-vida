@@ -14,7 +14,6 @@ export class Previsao {
   protected readonly visao = inject(Visao);
   protected readonly p = this.visao.previsao;
 
-  protected readonly negativo = computed(() => this.p().meses.find((m) => m.saldoFim < 0) ?? null);
   /** Próximos movimentos (até 40), para conferir de onde vem a previsão. */
   protected readonly proximos = computed(() => this.p().eventos.slice(0, 40));
 }

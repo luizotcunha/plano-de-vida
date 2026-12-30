@@ -23,6 +23,12 @@
   &:hover { background: var(--mat-sys-surface-container-high); }
   &.ativo { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 }
+.numero-avisos {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
+  display: grid; place-items: center; font: var(--mat-sys-label-small);
+  background: var(--mat-sys-surface-container-highest); color: var(--mat-sys-on-surface);
+  &.grave { background: var(--mat-sys-error); color: var(--mat-sys-on-error); }
+}
 .rodape { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 
 // ---------- barra do topo ----------
@@ -62,12 +68,13 @@
   background: var(--mat-sys-surface-container);
   a {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    height: 100%; text-decoration: none; color: var(--mat-sys-on-surface-variant);
+    position: relative; height: 100%; text-decoration: none; color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-label-small);
     mat-icon { width: 56px; height: 28px; line-height: 28px; border-radius: 14px; text-align: center; font-size: 22px; }
     &.ativo { color: var(--mat-sys-on-surface); font-weight: 600; }
     &.ativo mat-icon { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
   }
+  .numero-avisos { position: absolute; top: 8px; left: calc(50% + 6px); margin: 0; }
   .lancar .bolha {
     display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px;
     background: var(--mat-sys-primary); color: var(--mat-sys-on-primary);

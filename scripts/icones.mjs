@@ -27,7 +27,7 @@ function varrer(dir) {
 varrer('src/app');
 const lista = [...nomes].sort();
 if (process.argv.includes('--conferir')) {
-  const salvos = readFileSync('public/fonts/icones.txt', 'utf8').trim().split('\n');
+  const salvos = readFileSync('public/fonts/icones.txt', 'utf8').trim().split(/\r?\n/);
   const faltando = lista.filter((n) => !salvos.includes(n));
   if (faltando.length) {
     console.error(`Ícones sem fonte: ${faltando.join(', ')}. Rode: node scripts/icones.mjs`);

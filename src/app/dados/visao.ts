@@ -3,6 +3,7 @@ import { Relogio } from '../core/relogio';
 import {
   Cartao,
   classesSomam100,
+  contasQueFicamNegativas,
   despesasPorMes,
   diferencasEmFaturasPagas,
   dividirAporte,
@@ -163,6 +164,18 @@ export class Visao {
       categorias: this.dados.categorias(),
     }),
   );
+
+  /** Contas que ficam negativas nos próximos 45 dias, mesmo com o total positivo. */
+  readonly contasNegativas = computed(() => {
+    const hoje = this.hoje();
+    return contasQueFicamNegativas({
+      hoje,
+      ate: new Date(Date.parse(hoje) + 45 * 86_400_000).toISOString().slice(0, 10),
+      saldos: this.saldos(),
+      eventos: this.previsao().eventos,
+      lancamentos: this.dados.lancamentos(),
+    });
+  });
 
   /** Dias desde a última cópia (null se nunca). */
   readonly diasDesdeCopia = computed(() => {

@@ -7,8 +7,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Android } from '../../core/android';
-import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
 import { Exportacao } from '../../core/exportacao';
+import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
 import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, somarMeses } from '../../dominio';
@@ -19,17 +19,8 @@ import { Valor } from '../../ui/valor';
 import { VERSAO_APP } from '../../versao';
 import { ConferirSaldo, DadosConferencia } from './conferir-saldo';
 
-interface Aviso {
-  id: string;
-  icone: string;
-  texto: string;
-  acao?: { rotulo: string; rota?: string; fazer?: () => void };
-  adiavel?: boolean;
-  grave?: boolean;
-}
-
-const CHAVE_ADIADOS = 'avisos-adiados';
 const MAX_COMPROMISSOS = 5;
+const MAX_AVISOS = 3;
 
 @Component({
   selector: 'app-painel',
@@ -104,50 +95,14 @@ export class Painel {
     return ideal > 0 ? Math.min(100, (this.visao.reserva() / ideal) * 100) : 0;
   });
 
-  private readonly adiados = signal<Record<string, string>>(lerLocal<Record<string, string>>(CHAVE_ADIADOS) ?? {});
+  /** "Atenção": os mais graves primeiro; o resto em "Ver todos". */
+  protected readonly avisos = inject(Avisos);
+  protected readonly todosAvisos = signal(false);
+  protected readonly avisosVisiveis = computed(() => (this.todosAvisos() ? this.avisos.lista() : this.avisos.lista().slice(0, MAX_AVISOS)));
+  protected readonly maisAvisos = computed(() => this.avisos.lista().length > MAX_AVISOS);
 
-  /** Lista "Atenção": só o que pede ação agora. */
-  protected readonly avisos = computed<Aviso[]>(() => {
-    const lista: Aviso[] = [];
-    const hojeMs = Date.parse(this.hoje);
-    for (const f of this.visao.faturasEmAberto()) {
-      const dias = Math.round((Date.parse(f.vencimento) - hojeMs) / 86_400_000);
-      if (dias >= 0 && dias <= 5) {
-        lista.push({
-          id: `fatura-${f.cartao.id}-${f.fatura}`,
-          icone: 'credit_card',
-          texto: `Fatura ${f.cartao.nome} vence ${dias === 0 ? 'hoje' : `em ${dias} dia(s)`} (${f.vencimento.split('-').reverse().join('/')})`,
-          acao: { rotulo: 'Pagar', rota: '/cartoes' },
-        });
-      }
-    }
-    for (const d of this.visao.diferencasFaturas()) {
-      lista.push({ id: `dif-${d.cartaoId}-${d.fatura}`, icone: 'warning', texto: `Fatura paga com diferença de compras chegadas depois`, acao: { rotulo: 'Resolver', rota: '/cartoes' }, grave: true });
-    }
-    const negativo = this.previsao().meses.find((m) => m.saldoFim < 0);
-    if (negativo) lista.push({ id: `neg-${negativo.mes}`, icone: 'trending_down', texto: `Saldo previsto fica negativo em ${negativo.mes.split('-').reverse().join('/')}`, acao: { rotulo: 'Ver previsão', rota: '/previsao' }, grave: true });
-    const dias = this.visao.diasDesdeCopia();
-    if (this.configurado() && (dias === null || dias > 30)) {
-      lista.push({
-        id: 'copia',
-        icone: 'backup',
-        texto: dias === null ? 'Você ainda não baixou nenhuma cópia dos dados.' : `Sua última cópia foi há ${dias} dias.`,
-        acao: { rotulo: 'Baixar cópia agora', fazer: () => void this.exportacao.baixarCopia() },
-        adiavel: true,
-      });
-    }
-    const adiados = this.adiados();
-    return lista.filter((a) => !adiados[a.id] || adiados[a.id] < this.hoje);
-  });
-
-  /** Esconde o aviso por 7 dias (neste aparelho). */
-  protected adiar(a: Aviso): void {
-    const ate = new Date(Date.parse(this.hoje) + 7 * 86_400_000).toISOString().slice(0, 10);
-    this.adiados.update((m) => {
-      const novo = { ...m, [a.id]: ate };
-      gravarLocal(CHAVE_ADIADOS, novo);
-      return novo;
-    });
+  protected baixarCopia(): void {
+    void this.exportacao.baixarCopia();
   }
 
   private readonly versaoAndroidConhecida = computed(

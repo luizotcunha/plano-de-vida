@@ -18,7 +18,9 @@ import { PassoMetas } from '../configuracao/passo-metas';
             <div class="topo"><strong>{{ m.meta.nome }}</strong><span class="suave">até {{ m.meta.prazo | data }}</span></div>
             <div class="numeros"><app-valor [centavos]="m.guardado" /> <span class="suave">de</span> <app-valor [centavos]="m.corrigido" /></div>
             <mat-progress-bar mode="determinate" [value]="m.pct" [attr.aria-label]="'Progresso da meta ' + m.meta.nome" />
-            <div class="suave rodape">Guardar <app-valor [centavos]="m.porMes" /> por mês · {{ m.meses }} meses · valor corrigido pela inflação</div>
+            @if (!m.falta) { <div class="suave rodape">Meta alcançada</div> }
+            @else if (m.vencida) { <div class="rodape vencida">O prazo passou e faltam <app-valor [centavos]="m.falta" />. Escolha um novo prazo abaixo.</div> }
+            @else { <div class="suave rodape">Guardar <app-valor [centavos]="m.porMes" /> por mês · {{ m.meses }} meses · valor corrigido pela inflação</div> }
           </div>
         }
       </div>
@@ -32,6 +34,7 @@ import { PassoMetas } from '../configuracao/passo-metas';
     .topo { display: flex; justify-content: space-between; gap: 8px; }
     .numeros { font: var(--mat-sys-title-medium); }
     .rodape { font: var(--mat-sys-body-small); }
+    .vencida { color: var(--mat-sys-error); }
     .secao { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
   `,
 })

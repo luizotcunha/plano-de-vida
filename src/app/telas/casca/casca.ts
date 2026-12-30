@@ -8,6 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Diretorio } from '../../core/diretorio';
+import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
@@ -32,6 +33,7 @@ export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', 
 export class Casca {
   private readonly dados = inject(Dados);
   private readonly router = inject(Router);
+  protected readonly avisos = inject(Avisos);
   protected readonly celular = toSignal(
     inject(BreakpointObserver).observe('(max-width: 839px)').pipe(map((r) => r.matches)),
     { initialValue: false },
