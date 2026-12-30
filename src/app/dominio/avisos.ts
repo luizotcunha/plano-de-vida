@@ -1,5 +1,6 @@
 import { DiferencaFatura, ResumoFatura } from './cartao';
 import { formatarDinheiro } from './dinheiro';
+import { CustoCredito } from './gastos';
 import { CategoriaFora } from './indicadores';
 import { SituacaoMeta } from './metas';
 import { ContaNegativa, Previsao } from './previsao';
@@ -32,6 +33,10 @@ export interface ParametrosAvisos {
   foraDoNormal?: readonly CategoriaFora[];
   semCategoria?: { mes: MesISO; quantos: number } | null;
   duplicados?: readonly (readonly [Lancamento, Lancamento])[];
+  /** Cobranças mensais que não são recorrentes. */
+  assinaturas?: { quantas: number; total: Centavos };
+  /** Custo do crédito no mês atual. */
+  credito?: CustoCredito;
 }
 
 const DIAS_VENCENDO = 5;
@@ -39,6 +44,8 @@ const DIAS_PADRAO = 7;
 /** Saldo negativo dentro deste prazo é grave; mais longe, só atenção. */
 const DIAS_NEGATIVO_GRAVE = 60;
 const LIMITE_ALERTA = 0.8;
+/** Pix no crédito a partir deste valor no mês é avisado; juros e taxas, sempre. */
+const MINIMO_PIX_CREDITO = 5000;
 /** Dos avisos que podem ser muitos, só os primeiros. */
 const MAX_POR_TIPO = 2;
 const ORDEM: Record<NivelAviso, number> = { grave: 0, atencao: 1, info: 2 };
@@ -217,6 +224,32 @@ function avisosDeLancamentos(p: ParametrosAvisos): Aviso[] {
       texto: `${a.contaId === b.contaId ? 'Lançado duas vezes?' : 'O mesmo gasto na conta e no cartão?'} ${a.descricao || b.descricao || 'Lançamento'} de ${formatarDinheiro(Math.abs(a.valor))} em ${br(a.data)}`,
       acao: { rotulo: 'Conferir', rota: '/extrato', parametros: { mes: a.data.slice(0, 7) } },
       adiarDias: 365,
+    });
+  }
+  const c = p.credito;
+  if (c && (c.encargos > 0 || c.pixNoCredito >= MINIMO_PIX_CREDITO)) {
+    const partes = [
+      ...(c.encargos > 0 ? [`${formatarDinheiro(c.encargos)} em juros e taxas do cartão`] : []),
+      ...(c.pixNoCredito > 0 ? [`${formatarDinheiro(c.pixNoCredito)} em Pix no crédito`] : []),
+    ];
+    lista.push({
+      id: `credito-${c.mes}`,
+      nivel: 'atencao',
+      icone: 'credit_card',
+      texto: `Este mês: ${partes.join(' e ')}. ${partes.length > 1 ? 'Os dois encarecem' : 'Isso encarece'} suas compras.`,
+      acao: { rotulo: 'Ver custo', rota: '/gastos' },
+      adiarDias: 31,
+    });
+  }
+  if (p.assinaturas?.quantas) {
+    const { quantas, total } = p.assinaturas;
+    lista.push({
+      id: 'assinaturas',
+      nivel: 'info',
+      icone: 'subscriptions',
+      texto: `${quantas === 1 ? '1 cobrança mensal' : `${quantas} cobranças mensais`} (${formatarDinheiro(total)}) não ${quantas === 1 ? 'está' : 'estão'} na previsão.`,
+      acao: { rotulo: 'Ver assinaturas', rota: '/gastos' },
+      adiarDias: 31,
     });
   }
   if (p.semCategoria) {

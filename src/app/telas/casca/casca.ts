@@ -30,7 +30,7 @@ interface ItemMenu {
 }
 
 /** Rotas que ficam sob "Planejar" no celular. */
-export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
+export const ROTAS_PLANEJAR = ['/planejar', '/gastos', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
 
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
@@ -105,6 +105,7 @@ export class Casca {
         { rota: '/painel', rotulo: 'Início', icone: 'home' },
         { rota: '/extrato', rotulo: 'Extrato', icone: 'receipt_long' },
         { rota: '/cartoes', rotulo: 'Cartões', icone: 'credit_card' },
+        { rota: '/gastos', rotulo: 'Para onde foi', icone: 'bar_chart' },
         { rota: '/recorrencias', rotulo: 'Recorrentes', icone: 'event_repeat' },
       ],
     },

@@ -139,9 +139,14 @@ export function realizadoPorCategoria(
   const mapaContas = new Map(contas.map((c) => [c.id, c]));
   const realizado = new Map<string, Centavos>();
   const somar = (id: string, v: Centavos) => realizado.set(id, (realizado.get(id) ?? 0) + v);
+  const conhecidas = new Set(categorias.map((c) => c.id));
+  let entradasOrfas = 0;
   for (const l of lancamentos) {
     if (!ativo(l)) continue;
-    if (l.tipo === 'entrada' && mesDaData(l.data) === mes) somar(l.categoriaId ?? '', l.valor);
+    if (l.tipo === 'entrada' && mesDaData(l.data) === mes) {
+      if (l.categoriaId && conhecidas.has(l.categoriaId)) somar(l.categoriaId, l.valor);
+      else entradasOrfas += l.valor;
+    }
     if (l.tipo === 'saida' && mesDaDespesa(l, mapaContas, pagamentos) === mes) somar(l.categoriaId ?? '', l.valor);
   }
   // Fatura inicial dos cartões (sem categoria)
@@ -154,7 +159,7 @@ export function realizadoPorCategoria(
     .filter((l) => l.realizado !== 0);
   linhas.sort((a, b) => (a.tipo === b.tipo ? b.realizado - a.realizado : a.tipo === 'entrada' ? -1 : 1));
   // "Sem categoria" sempre por último.
-  const conhecidas = new Set(categorias.map((c) => c.id));
+  if (entradasOrfas) linhas.push({ categoriaId: null, nome: 'Sem categoria', tipo: 'entrada', realizado: entradasOrfas });
   let orfas = 0;
   for (const [id, v] of realizado) if (!conhecidas.has(id)) orfas += v;
   if (orfas) linhas.push({ categoriaId: null, nome: 'Sem categoria', tipo: 'saida', realizado: orfas });

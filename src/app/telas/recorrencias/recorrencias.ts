@@ -5,8 +5,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Relogio } from '../../core/relogio';
+import { Assinaturas } from '../../dados/assinaturas';
 import { Dados } from '../../dados/dados';
-import { detectarRecorrentes, mesDaData, proximaOcorrencia, Recorrencia, somarMeses, SugestaoRecorrencia, totalMensalRecorrencias, valeNoMes } from '../../dominio';
+import { mesDaData, proximaOcorrencia, recorrenciaDaSugestao, Recorrencia, SugestaoRecorrencia, totalMensalRecorrencias, valeNoMes } from '../../dominio';
 import { IconeCategoria, VISUAL_TIPO } from '../../ui/categoria-visual';
 import { DataPipe, DinheiroPipe } from '../../ui/formatos';
 import { Valor } from '../../ui/valor';
@@ -78,9 +79,9 @@ const NOMES: Record<Aba, { singular: string; plural: string }> = {
     @if (sugestoes().length && aba() === 'saida') {
       <h3>Parecem se repetir todo mês</h3>
       <ul class="sugestoes">
-        @for (s of sugestoes(); track s.descricao + s.contaId) {
+        @for (s of sugestoes(); track s.chave) {
           <li>
-            <span><strong>{{ s.descricao }}</strong> · {{ nomesConta().get(s.contaId) }} · {{ s.valor | dinheiro }} · dia {{ s.dia }} · {{ s.meses.length }} meses seguidos</span>
+            <span><strong>{{ s.descricao }}</strong> · {{ nomesConta().get(s.contaId) }} · {{ s.valor | dinheiro }} · dia {{ s.dia }}@if (s.meses.length > 1) { · {{ s.meses.length }} meses }</span>
             <button mat-stroked-button type="button" (click)="criarDaSugestao(s)">Tornar recorrente</button>
           </li>
         }
@@ -150,7 +151,7 @@ export class Recorrencias {
       .sort((a, b) => Number(b.r.ativa) - Number(a.r.ativa) || (a.proxima ?? '9').localeCompare(b.proxima ?? '9') || a.r.descricao.localeCompare(b.r.descricao, 'pt-BR'));
   });
 
-  protected readonly sugestoes = computed(() => detectarRecorrentes(this.dados.lancamentos(), this.dados.recorrencias(), this.hoje));
+  protected readonly sugestoes = inject(Assinaturas).lista;
 
   protected abrir(r: Recorrencia | null, inicial?: Partial<Recorrencia>): void {
     const data: DadosEditorRecorrencia = { recorrencia: r, tipo: this.aba(), inicial };
@@ -171,14 +172,6 @@ export class Recorrencias {
 
   /** Torna recorrente uma saída repetida, a partir do mês seguinte ao último lançado. */
   protected criarDaSugestao(s: SugestaoRecorrencia): void {
-    this.abrir(null, {
-      descricao: s.descricao.replace(/\s*\d{1,2}\/\d{2,4}\s*$/, '').trim() || s.descricao,
-      tipo: 'saida',
-      valor: s.valor,
-      contaId: s.contaId,
-      categoriaId: s.categoriaId,
-      dia: s.dia,
-      inicio: somarMeses(s.meses[s.meses.length - 1], 1),
-    });
+    this.abrir(null, recorrenciaDaSugestao(s));
   }
 }
