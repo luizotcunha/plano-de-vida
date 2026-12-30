@@ -2,6 +2,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Dados } from '../dados/dados';
+import { Visao } from '../dados/visao';
 import { agendaDeLembretes, Cartao } from '../dominio';
 import { gravarLocal, lerLocal } from './armazenamento-local';
 
@@ -24,6 +25,7 @@ const PADRAO: PreferenciasLembretes = { ativo: false, diasAntes: 3, hora: '09:00
 @Injectable({ providedIn: 'root' })
 export class Lembretes {
   private readonly dados = inject(Dados);
+  private readonly visao = inject(Visao);
   readonly disponivel = Capacitor.isNativePlatform();
   readonly preferencias = signal<PreferenciasLembretes>({ ...PADRAO, ...(lerLocal<PreferenciasLembretes>(CHAVE) ?? {}) });
   readonly agendados = signal(0);
@@ -42,6 +44,7 @@ export class Lembretes {
       diasAntes: p.diasAntes,
       hora: p.hora,
       incluirContasFixas: p.incluirContasFixas,
+      negativo: this.visao.previsao().primeiroNegativo,
     });
   });
 

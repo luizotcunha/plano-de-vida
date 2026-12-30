@@ -158,6 +158,27 @@ describe('Cartão', () => {
     await p().waitForURL('**/cartoes');
   });
 
+  it('Início: fatura vencida continua avisando, com número no menu, e o adiável some', async () => {
+    await p().clock.setFixedTime(new Date('2027-01-15T12:00:00'));
+    await p().goto(`${URL_APP}/painel`);
+    const atencao = p().getByRole('region', { name: 'Atenção' });
+    const vencida = atencao.getByRole('alert').filter({ hasText: /Fatura Cartão de R\$\s199,90 venceu há 5 dias/ });
+    await vencida.waitFor();
+    assert.equal(await vencida.getByRole('button', { name: 'Lembrar depois' }).count(), 0);
+    const total = async () => Number(await p().locator('.numero-avisos.grave').first().textContent());
+    const antes = await total();
+    assert.ok(antes >= 2);
+    await capturar(p(), 'v115-atencao');
+    const adiaveis = atencao.getByRole('button', { name: 'Lembrar depois' });
+    if (!(await adiaveis.count())) await atencao.getByRole('button', { name: /Ver todos/ }).click();
+    await adiaveis.first().click();
+    assert.equal(await esperarValor(total, (x) => x === antes - 1), antes - 1);
+    await p().setViewportSize({ width: 390, height: 844 });
+    await capturar(p(), 'v115-atencao-celular');
+    await p().setViewportSize({ width: 1280, height: 900 });
+    await p().clock.setFixedTime(new Date('2026-12-20T12:00:00'));
+  });
+
   it('nenhum erro do Angular', () => {
     assert.deepEqual(b.erros, []);
   });

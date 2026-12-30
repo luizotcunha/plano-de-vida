@@ -315,6 +315,7 @@ describe('lembretes de vencimento', () => {
     expect(l.map((x) => [x.quando, x.titulo])).toEqual([
       ['2027-01-07T09:00', 'Fatura Cartão vence em 3 dia(s)'],
       ['2027-01-10T09:00', 'Fatura Cartão vence hoje'],
+      ['2027-01-11T09:00', 'Fatura Cartão venceu e está em aberto'],
     ]);
     expect(l[0].corpo).toContain('300,00');
   });

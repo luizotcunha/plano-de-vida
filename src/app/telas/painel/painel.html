@@ -24,19 +24,20 @@
       </section>
     }
 
-    @if (avisos().length) {
+    @if (avisos.lista().length) {
       <section class="bloco avisos" aria-label="Atenção">
         <h2>Atenção</h2>
-        @for (a of avisos(); track a.id) {
-          <div class="aviso" [class.grave]="a.grave" role="alert">
+        @for (a of avisosVisiveis(); track a.id) {
+          <div class="aviso" [class]="a.nivel" [attr.role]="a.nivel === 'grave' ? 'alert' : null">
             <mat-icon aria-hidden="true">{{ a.icone }}</mat-icon>
             <span class="texto">{{ a.texto }}</span>
-            @if (a.acao; as acao) {
-              @if (acao.rota) { <a mat-button [routerLink]="acao.rota">{{ acao.rotulo }}</a> }
-              @else { <button mat-button (click)="acao.fazer?.()">{{ acao.rotulo }}</button> }
-            }
-            @if (a.adiavel) { <button mat-icon-button (click)="adiar(a)" aria-label="Lembrar depois" title="Lembrar depois (7 dias)"><mat-icon>close</mat-icon></button> }
+            @if (a.acao.copia) { <button mat-button (click)="baixarCopia()">{{ a.acao.rotulo }}</button> }
+            @else { <a mat-button [routerLink]="a.acao.rota" [queryParams]="a.acao.parametros">{{ a.acao.rotulo }}</a> }
+            @if (a.adiarDias) { <button mat-icon-button (click)="avisos.adiar(a)" aria-label="Lembrar depois" [title]="'Lembrar depois (' + a.adiarDias + ' dias)'"><mat-icon>close</mat-icon></button> }
           </div>
+        }
+        @if (maisAvisos()) {
+          <button mat-button class="ver-todos" (click)="todosAvisos.set(!todosAvisos())" [attr.aria-expanded]="todosAvisos()">{{ todosAvisos() ? 'Mostrar menos' : 'Ver todos (' + avisos.lista().length + ')' }}</button>
         }
       </section>
     }
@@ -178,7 +179,9 @@
         <div class="objetivo">
           <div class="obj-topo"><span>{{ m.meta.nome }}</span><span class="suave"><app-valor [centavos]="m.guardado" /> de <app-valor [centavos]="m.corrigido" /></span></div>
           <mat-progress-bar mode="determinate" [value]="m.pct" [attr.aria-label]="'Progresso da meta ' + m.meta.nome" />
-          <p class="nota">Guardar <app-valor [centavos]="m.porMes" />/mês até {{ m.meta.prazo | data }}</p>
+          @if (!m.falta) { <p class="nota">Meta alcançada</p> }
+          @else if (m.vencida) { <p class="nota vencida">Prazo passou em {{ m.meta.prazo | data }} · faltam <app-valor [centavos]="m.falta" /></p> }
+          @else { <p class="nota">Guardar <app-valor [centavos]="m.porMes" />/mês até {{ m.meta.prazo | data }}</p> }
         </div>
       }
     </section>
