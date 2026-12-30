@@ -23,26 +23,27 @@ const MARGEM = { topo: 16, direita: 120, base: 32, esquerda: 72 };
 
 /** "R$ 1,3 mi", "R$ 850 mil". Valores em centavos. */
 function compacto(centavos: number): string {
+  if (centavos < 0) return `−${compacto(-centavos)}`;
   const reais = centavos / 100;
   if (Math.abs(reais) >= 1_000_000) return `R$ ${(reais / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
-  if (Math.abs(reais) >= 1_000) return `R$ ${Math.round(reais / 1_000).toLocaleString('pt-BR')} mil`;
+  if (Math.abs(reais) >= 1_000) return `R$ ${(reais / 1_000).toLocaleString('pt-BR', { maximumFractionDigits: reais < 10_000 ? 1 : 0 })} mil`;
   return `R$ ${Math.round(reais)}`;
 }
 
-/** Escala "bonita" para o eixo Y (4 a 6 divisões). */
-function divisoes(maximo: number): number[] {
-  if (maximo <= 0) return [0];
-  const bruto = maximo / 5;
+/** Escala "bonita" para o eixo Y (4 a 7 divisões), sempre com o zero. */
+function divisoes(maximo: number, minimo = 0): number[] {
+  if (maximo - minimo <= 0) return [0];
+  const bruto = (maximo - minimo) / 5;
   const potencia = 10 ** Math.floor(Math.log10(bruto));
   const passo = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= bruto) ?? bruto;
   const lista: number[] = [];
-  for (let v = 0; v <= maximo + passo * 0.001; v += passo) lista.push(v);
+  for (let i = Math.floor(minimo / passo); i * passo <= maximo + passo * 0.001; i++) lista.push(i * passo);
   if (lista[lista.length - 1] < maximo) lista.push(lista[lista.length - 1] + passo);
   return lista;
 }
 
 /**
- * Gráfico de linhas da projeção (até 3 séries), com linha de referência
+ * Gráfico de linhas (até 3 séries; idades ou meses no eixo X), com linha de referência
  * (patrimônio necessário), marcação da idade alvo, mira com dica
  * (mouse e teclado), legenda, rótulos diretos e tabela alternativa.
  */
@@ -54,7 +55,9 @@ function divisoes(maximo: number): number[] {
 export class GraficoLinhas {
   readonly titulo = input.required<string>();
   /** Rótulos do eixo X (ex.: idades). */
-  readonly rotulosX = input.required<number[]>();
+  readonly rotulosX = input.required<(number | string)[]>();
+  /** Título da coluna do eixo X na tabela. */
+  readonly nomeX = input('Idade');
   readonly series = input.required<SerieGrafico[]>();
   readonly referencia = input<{ nome: string; valor: number } | null>(null);
   /** Valor de X a destacar (ex.: idade alvo). */
@@ -86,8 +89,9 @@ export class GraficoLinhas {
   protected readonly ticksY = computed(() => {
     const valores = this.series().flatMap((s) => s.valores);
     const ref = this.referencia()?.valor ?? 0;
-    return divisoes(Math.max(ref, ...valores, 1));
+    return divisoes(Math.max(ref, ...valores, 1), Math.min(0, ...valores));
   });
+  private readonly minY = computed(() => this.ticksY()[0]);
   private readonly maxY = computed(() => this.ticksY()[this.ticksY().length - 1] || 1);
 
   protected x(i: number): number {
@@ -95,7 +99,7 @@ export class GraficoLinhas {
     return MARGEM.esquerda + (n <= 1 ? 0 : (i / (n - 1)) * this.larguraPlot());
   }
   protected y(v: number): number {
-    return MARGEM.topo + this.alturaPlot - (Math.max(0, v) / this.maxY()) * this.alturaPlot;
+    return MARGEM.topo + this.alturaPlot - ((Math.max(this.minY(), v) - this.minY()) / (this.maxY() - this.minY() || 1)) * this.alturaPlot;
   }
 
   protected readonly caminhos = computed(() =>
@@ -117,8 +121,12 @@ export class GraficoLinhas {
 
   protected readonly ticksX = computed(() => {
     const r = this.rotulosX();
+    if (typeof r[0] === 'string') {
+      const cada = Math.ceil(r.length / (this.largura() < 520 ? 4 : 8));
+      return r.map((v, i) => ({ v, i })).filter(({ i }) => i % cada === 0);
+    }
     const passo = this.largura() < 520 ? 10 : 5;
-    return r.map((v, i) => ({ v, i })).filter(({ v }, i) => i === 0 || v % passo === 0);
+    return r.map((v, i) => ({ v, i })).filter(({ v }, i) => i === 0 || Number(v) % passo === 0);
   });
 
   protected readonly indiceDestaque = computed(() => {

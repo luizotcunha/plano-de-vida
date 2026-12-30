@@ -28,6 +28,7 @@
       <mat-label>Categoria</mat-label>
       <mat-select [formField]="filtros.categoriaId">
         <mat-option value="">Todas</mat-option>
+        <mat-option value="sem">Sem categoria</mat-option>
         @for (c of categorias(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
       </mat-select>
     </mat-form-field>

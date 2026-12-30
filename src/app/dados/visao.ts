@@ -7,7 +7,9 @@ import {
   despesasPorMes,
   diferencasEmFaturasPagas,
   dividirAporte,
+  mesDaData,
   MesISO,
+  ParametrosCategorias,
   ParametrosMes,
   previstasQuePesamNoMes,
   totalPrevistoDoMes,
@@ -175,6 +177,25 @@ export class Visao {
       eventos: this.previsao().eventos,
       lancamentos: this.dados.lancamentos(),
     });
+  });
+
+  readonly parametrosCategorias = computed<ParametrosCategorias>(() => ({
+    hoje: this.hoje(),
+    inicioUso: this.dados.perfil()?.inicioUso ?? this.hoje(),
+    categorias: this.dados.categorias(),
+    contas: this.dados.contas(),
+    lancamentos: this.dados.lancamentos(),
+    pagamentos: this.dados.pagamentosFatura(),
+  }));
+
+  /** Patrimônio líquido gravado a cada mês (últimos 24), com o valor de agora no mês atual. */
+  readonly evolucaoPatrimonio = computed(() => {
+    const atual = mesDaData(this.hoje());
+    const passados = (this.dados.todos('historicoPatrimonio') as { id: string; mes: string; valor: number }[])
+      .filter((h) => h.mes < atual)
+      .map((h) => ({ mes: h.mes, valor: h.valor }))
+      .sort((a, b) => a.mes.localeCompare(b.mes));
+    return [...passados, { mes: atual, valor: this.patrimonioLiquido() }].slice(-24);
   });
 
   /** Dias desde a última cópia (null se nunca). */

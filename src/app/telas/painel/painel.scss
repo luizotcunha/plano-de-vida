@@ -1,5 +1,5 @@
 .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
-.principal, .lado { display: grid; gap: 16px; }
+.principal, .lado { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 999px) { .layout { grid-template-columns: 1fr; } }
 
 h2 { font: var(--mat-sys-title-medium); margin: 0 0 8px; }
@@ -42,6 +42,10 @@ h3 { font: var(--mat-sys-title-small); margin: 20px 0 4px; }
     grid-template-columns: 1fr 1fr;
     > div:last-child { grid-column: 1 / -1; }
   }
+}
+.saude { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px;
+  > div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+  strong { font: var(--mat-sys-title-medium); }
 }
 .rotulo-p { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
 

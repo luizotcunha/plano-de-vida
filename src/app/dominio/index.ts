@@ -24,4 +24,5 @@ export * from './importacao';
 export * from './calculadoras';
 export * from './lembretes';
 export * from './avisos';
+export * from './indicadores';
 export * from './atualizacao';

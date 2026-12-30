@@ -11,9 +11,22 @@ import { Exportacao } from '../../core/exportacao';
 import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
-import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData, realizadoPorCategoria, somarMeses } from '../../dominio';
+import {
+  compararVersao,
+  ContaCorrente,
+  gastoPorCategoria,
+  lancamentoDeAjuste,
+  mediaPorCategoria,
+  mesDaData,
+  mesCompletoDeUso,
+  realizadoPorCategoria,
+  saudeDoMes,
+  somarMeses,
+  totalMensalRecorrencias,
+} from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
+import { GraficoLinhas } from '../../ui/grafico-linhas';
 import { SeletorMes } from '../../ui/seletor-mes';
 import { Valor } from '../../ui/valor';
 import { VERSAO_APP } from '../../versao';
@@ -24,7 +37,7 @@ const MAX_AVISOS = 3;
 
 @Component({
   selector: 'app-painel',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, DinheiroPipe, MesPipe, SeletorMes, Valor, IconeCategoria],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, DataPipe, DinheiroPipe, MesPipe, SeletorMes, Valor, IconeCategoria, GraficoLinhas],
   templateUrl: './painel.html',
   styleUrl: './painel.scss',
 })
@@ -81,8 +94,58 @@ export class Painel {
       .filter((l) => l.tipo === 'saida')
       .slice(0, 6);
     const maior = Math.max(1, ...linhas.map((l) => l.realizado));
-    return linhas.map((l) => ({ ...l, pct: Math.max(2, (l.realizado / maior) * 100) }));
+    const p = this.visao.parametrosCategorias();
+    const anterior = gastoPorCategoria(somarMeses(this.mes(), -1), p);
+    const media = mediaPorCategoria(this.mes(), p);
+    return linhas.map((l) => {
+      const id = l.categoriaId ?? '';
+      const daMedia = media?.get(id) ?? 0;
+      return {
+        ...l,
+        pct: Math.max(2, (l.realizado / maior) * 100),
+        anterior: anterior ? (anterior.get(id) ?? 0) : null,
+        media: media ? daMedia : null,
+        variacao: daMedia > 0 ? Math.round((l.realizado / daMedia - 1) * 100) : null,
+      };
+    });
   });
+
+  /** Indicadores do mês escolhido (com as previstas, como o resumo). */
+  protected readonly saude = computed(() => {
+    const r = this.resumo();
+    return saudeDoMes({
+      entradas: r.entradas,
+      saidas: r.saidas,
+      recorrentes: totalMensalRecorrencias(this.dados.recorrencias(), this.mes()).saida,
+      parcelas: r.parcelas,
+      reserva: this.visao.reserva(),
+      gastoMedio: this.visao.gastoMedio().valor,
+    });
+  });
+  /** Quanto o gasto do mês escolhido muda em relação ao mês anterior (se ele foi usado por inteiro). */
+  protected readonly contraAnterior = computed(() => {
+    const anterior = somarMeses(this.mes(), -1);
+    if (!mesCompletoDeUso(anterior, this.hoje, this.perfil()?.inicioUso ?? this.hoje)) return null;
+    const gasto = this.visao.despesasPorMes().get(anterior) ?? 0;
+    return { mes: anterior, gasto, diferenca: this.resumo().saidas - gasto };
+  });
+
+  protected readonly evolucao = computed(() => {
+    const e = this.visao.evolucaoPatrimonio();
+    if (e.length < 2) return null;
+    return {
+      meses: e.map((x) => new MesPipe().transform(x.mes)),
+      series: [{ nome: 'Patrimônio', cor: 1 as const, valores: e.map((x) => x.valor) }],
+      diferenca: e[e.length - 1].valor - e[0].valor,
+      desde: e[0].mes,
+    };
+  });
+  protected pct(v: number): string {
+    return `${Math.round(v * 100)}%`;
+  }
+  protected meses(v: number): string {
+    return v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  }
 
   protected readonly faturas = computed(() =>
     this.visao.faturasEmAberto().sort((a, b) => a.vencimento.localeCompare(b.vencimento)).slice(0, 3),

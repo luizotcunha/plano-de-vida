@@ -1,3 +1,4 @@
+import { semCategoria } from './indicadores';
 import { faturaPaga } from './cartao';
 import { dataValida, somarMeses, somarMesesData } from './datas';
 import { dividirEmPartes } from './dinheiro';
@@ -167,6 +168,9 @@ export interface FiltroExtrato {
   tipo?: TipoLancamento | null;
 }
 
+/** Valor do filtro de categoria para o que está sem nenhuma. */
+export const FILTRO_SEM_CATEGORIA = 'sem';
+
 function semAcento(t: string): string {
   return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
@@ -185,7 +189,7 @@ export function filtrarExtrato(
   return lancamentos
     .filter((l) => ativo(l) && l.data.startsWith(f.mes))
     .filter((l) => !f.contaId || l.contaId === f.contaId || l.contaDestinoId === f.contaId)
-    .filter((l) => !f.categoriaId || l.categoriaId === f.categoriaId)
+    .filter((l) => !f.categoriaId || (f.categoriaId === FILTRO_SEM_CATEGORIA ? semCategoria(l) : l.categoriaId === f.categoriaId))
     .filter((l) => !f.tipo || l.tipo === f.tipo)
     .filter((l) => {
       if (!busca) return true;

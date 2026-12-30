@@ -1,8 +1,9 @@
 import { DiferencaFatura, ResumoFatura } from './cartao';
 import { formatarDinheiro } from './dinheiro';
+import { CategoriaFora } from './indicadores';
 import { SituacaoMeta } from './metas';
 import { ContaNegativa, Previsao } from './previsao';
-import { Cartao, Centavos, DataISO } from './tipos';
+import { Cartao, Centavos, DataISO, Lancamento, MesISO } from './tipos';
 
 export type NivelAviso = 'grave' | 'atencao' | 'info';
 
@@ -27,6 +28,10 @@ export interface ParametrosAvisos {
   metas: readonly SituacaoMeta[];
   configurado: boolean;
   diasDesdeCopia: number | null;
+  aporteMensal?: Centavos;
+  foraDoNormal?: readonly CategoriaFora[];
+  semCategoria?: { mes: MesISO; quantos: number } | null;
+  duplicados?: readonly (readonly [Lancamento, Lancamento])[];
 }
 
 const DIAS_VENCENDO = 5;
@@ -34,6 +39,8 @@ const DIAS_PADRAO = 7;
 /** Saldo negativo dentro deste prazo é grave; mais longe, só atenção. */
 const DIAS_NEGATIVO_GRAVE = 60;
 const LIMITE_ALERTA = 0.8;
+/** Dos avisos que podem ser muitos, só os primeiros. */
+const MAX_POR_TIPO = 2;
 const ORDEM: Record<NivelAviso, number> = { grave: 0, atencao: 1, info: 2 };
 
 /** Lista "Atenção": só o que pede ação, do mais grave para o informativo. */
@@ -43,6 +50,7 @@ export function montarAvisos(p: ParametrosAvisos): Aviso[] {
     ...avisosDeSaldo(p),
     ...avisosDeLimite(p),
     ...avisosDeMetas(p),
+    ...avisosDeLancamentos(p),
   ];
   if (p.configurado && (p.diasDesdeCopia === null || p.diasDesdeCopia > 30)) {
     lista.push({
@@ -166,7 +174,7 @@ function avisosDeLimite(p: ParametrosAvisos): Aviso[] {
 }
 
 function avisosDeMetas(p: ParametrosAvisos): Aviso[] {
-  return p.metas
+  const lista: Aviso[] = p.metas
     .filter((m) => m.vencida && m.falta > 0)
     .map((m) => ({
       id: `meta-${m.meta.id}-${m.meta.prazo}`,
@@ -176,6 +184,53 @@ function avisosDeMetas(p: ParametrosAvisos): Aviso[] {
       acao: { rotulo: 'Rever meta', rota: '/metas' },
       adiarDias: DIAS_PADRAO,
     }));
+  const aporte = p.aporteMensal ?? 0;
+  const porMes = Math.round(p.metas.filter((m) => !m.vencida).reduce((s, m) => s + m.porMes, 0));
+  if (aporte > 0 && porMes > aporte) {
+    lista.push({
+      id: 'metas-aporte',
+      nivel: 'atencao',
+      icone: 'flag',
+      texto: `As metas pedem ${formatarDinheiro(porMes)} por mês e o aporte é de ${formatarDinheiro(aporte)}. Aumente o prazo de alguma ou o aporte.`,
+      acao: { rotulo: 'Ver metas', rota: '/metas' },
+      adiarDias: 30,
+    });
+  }
+  return lista;
+}
+
+function avisosDeLancamentos(p: ParametrosAvisos): Aviso[] {
+  const mes = p.hoje.slice(0, 7);
+  const lista: Aviso[] = (p.foraDoNormal ?? []).slice(0, MAX_POR_TIPO).map((c) => ({
+    id: `categoria-${c.categoriaId}-${mes}`,
+    nivel: 'atencao',
+    icone: 'trending_up',
+    texto: `${c.nome}: ${formatarDinheiro(c.valor)} neste mês, ${Math.round((c.valor / c.media - 1) * 100)}% acima da sua média (${formatarDinheiro(c.media)})`,
+    acao: { rotulo: 'Ver gastos', rota: '/extrato', parametros: { mes, categoria: c.categoriaId } },
+    adiarDias: 31,
+  }));
+  for (const [a, b] of (p.duplicados ?? []).slice(0, MAX_POR_TIPO)) {
+    lista.push({
+      id: `duplicado-${a.id}-${b.id}`,
+      nivel: 'atencao',
+      icone: 'content_copy',
+      texto: `Lançado duas vezes? ${a.descricao || b.descricao || 'Lançamento'} de ${formatarDinheiro(Math.abs(a.valor))} em ${br(a.data)}`,
+      acao: { rotulo: 'Conferir', rota: '/extrato', parametros: { mes: a.data.slice(0, 7) } },
+      adiarDias: 365,
+    });
+  }
+  if (p.semCategoria) {
+    const { mes: mesSem, quantos } = p.semCategoria;
+    lista.push({
+      id: `sem-categoria-${mesSem}`,
+      nivel: 'info',
+      icone: 'rule',
+      texto: `${plural(quantos, 'lançamento')} sem categoria em ${mesSem.split('-').reverse().join('/')}`,
+      acao: { rotulo: 'Classificar', rota: '/extrato', parametros: { mes: mesSem, categoria: 'sem' } },
+      adiarDias: DIAS_PADRAO,
+    });
+  }
+  return lista;
 }
 
 export function diasEntre(de: DataISO, ate: DataISO): number {

@@ -78,9 +78,9 @@ export class Extrato {
   private readonly snack = inject(MatSnackBar);
 
   private readonly relogio = inject(Relogio);
-  /** Mês escolhido; o Início abre com ?mes=AAAA-MM. */
+  /** Mês escolhido; o Início abre com ?mes=AAAA-MM e, nos avisos, &categoria=. */
   protected readonly mes = signal(mesDoEndereco(inject(ActivatedRoute)) ?? mesDaData(this.relogio.hoje()));
-  private readonly filtro = signal({ busca: '', contaId: '', categoriaId: '', tipo: '' as TipoLancamento | '' });
+  private readonly filtro = signal({ busca: '', contaId: '', categoriaId: inject(ActivatedRoute).snapshot.queryParamMap.get('categoria') ?? '', tipo: '' as TipoLancamento | '' });
   protected readonly filtros = form(this.filtro);
 
   protected readonly contas = this.dados.contasAtivas;
