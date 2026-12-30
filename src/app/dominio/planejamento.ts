@@ -1,5 +1,5 @@
 import { mesDaDespesa, despesasPorMes, parcelasDoMes } from './despesas';
-import { faturaDaCompra } from './cartao';
+import { ehPagamentoParcial, faturaDaCompra } from './cartao';
 import { mesDaData, somarMeses } from './datas';
 import { patrimonioLiquido } from './patrimonio';
 import { previstasNoMes } from './recorrencias';
@@ -108,6 +108,7 @@ export function totalPrevistoDoMes(p: ParametrosMes): TotalPrevisto {
     jaEntrou: soma(noMes.filter((l) => l.tipo === 'entrada' && l.data <= hoje)),
     jaSaiu:
       soma(saidasEmConta.filter((l) => l.data <= hoje)) +
+      soma(noMes.filter((l) => ehPagamentoParcial(l) && l.data <= hoje)) +
       soma(pagamentos.filter((x) => ativo(x) && mesDaData(x.data) === mes && x.data <= hoje)),
     emContas,
     recorrentes,

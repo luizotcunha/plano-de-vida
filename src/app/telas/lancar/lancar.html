@@ -1,5 +1,15 @@
 @if (travado()) {
-  <p class="aviso" role="alert">Esta compra é de uma fatura já paga e está travada. Para alterar, desfaça o pagamento na tela Cartões.</p>
+  @if (original()?.tipo === 'transferencia') {
+    <p class="aviso" role="alert">Este é um pagamento parcial de fatura. Para mudar, exclua e registre de novo na tela Cartões.</p>
+  } @else {
+    <p class="aviso" role="alert">Esta compra é de uma fatura já paga: só a categoria pode mudar. Para alterar o resto, desfaça o pagamento na tela Cartões.</p>
+    <mat-form-field>
+      <mat-label>Categoria da compra</mat-label>
+      <mat-select [value]="original()?.categoriaId" (valueChange)="mudarSoCategoria($event)">
+        @for (c of categoriasDoTipo(); track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  }
 }
 @if (original(); as o) {
   @if (o.grupoId) {
@@ -7,6 +17,9 @@
   }
 }
 
+@if (travado()) {
+  <p><a mat-button [routerLink]="voltarPara()">Voltar</a></p>
+} @else {
 <form (submit)="salvar(); $event.preventDefault()" class="formulario">
   <mat-button-toggle-group [value]="modelo().tipo" (change)="mudarTipo($event)" aria-label="Tipo" class="tipos" [hideSingleSelectionIndicator]="true">
     <mat-button-toggle value="saida">Saída</mat-button-toggle>
@@ -208,6 +221,7 @@
 
   <div class="acoes">
     <a mat-button [routerLink]="editando() ? voltarPara() : '/painel'">{{ editando() ? 'Cancelar' : 'Voltar' }}</a>
-    <button mat-flat-button type="submit" class="salvar" [disabled]="travado()">{{ editando() ? 'Salvar' : 'Lançar' }}</button>
+    <button mat-flat-button type="submit" class="salvar">{{ editando() ? 'Salvar' : 'Lançar' }}</button>
   </div>
 </form>
+}

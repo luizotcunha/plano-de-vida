@@ -47,8 +47,8 @@ export function agendaDeLembretes(p: {
   const proximoHorario = (dia: DataISO) => (`${dia}T${p.hora}` > p.agora ? dia : `${hoje}T${p.hora}` > p.agora ? hoje : somarDias(hoje, 1));
   for (const c of p.cartoes) {
     for (const f of resumoDasFaturas(c, p.lancamentos, p.pagamentos, hoje)) {
-      if (f.situacao === 'paga' || f.total <= 0) continue;
-      const valor = formatarDinheiro(f.total);
+      if (f.situacao === 'paga' || f.restante <= 0) continue;
+      const valor = formatarDinheiro(f.restante);
       if (p.diasAntes > 0) {
         adicionar(
           `${c.id}|${f.fatura}|antes`,

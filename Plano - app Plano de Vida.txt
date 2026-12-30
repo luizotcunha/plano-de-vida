@@ -667,3 +667,22 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   botões demorados mostram o andamento; "Sincronizado" só depois de
   receber tudo.
 - Não usar esqueleto ao salvar: a gravação é local e imediata.
+
+======================================================================
+24. VERSÃO 1.18 (30/12/2026)
+======================================================================
+- Importar lê o PDF do Mercado Pago (extrato da conta e fatura), no próprio
+  aparelho (pdfjs-dist, baixado só nessa tela). Se as somas do documento não
+  fecharem, recusa o arquivo inteiro (dominio/extrato-pdf.ts).
+- Conferência antes de importar: saldo ou total do app contra o do banco, o
+  que está só no app e o ajuste de saldo que o extrato já explica.
+- No extrato da conta, reconhece pagamento de fatura (não vira despesa) e as
+  recorrentes, que recebem o valor e a data do banco ("Não é esse" separa).
+- Pagamento parcial de fatura: é uma "transferencia" da conta para o cartão
+  com "fatura" preenchida (sem mudar as regras do banco). Não é despesa nem
+  fecha a fatura; o pagamento do que falta (pagamentosFatura) é que fecha.
+- Compra de fatura paga: a categoria pode mudar (não altera totais). Ao
+  corrigir uma categoria, oferece mudar as parecidas e criar a regra.
+- Aviso de mesmo valor e dia na conta e no cartão.
+- Testes de navegador podem usar emuladores em outras portas
+  (e2e/util.mjs, prepararContexto), para rodar em grupos.

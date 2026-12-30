@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { gravarLocal, lerLocal } from '../core/armazenamento-local';
-import { Aviso, Cartao, categoriasForaDoNormal, limiteDisponivel, mesComSemCategoria, montarAvisos, possiveisDuplicados } from '../dominio';
+import { Aviso, Cartao, categoriasForaDoNormal, limiteDisponivel, mesComSemCategoria, montarAvisos, possiveisDuplicados, repetidosEntreContaECartao } from '../dominio';
 import { Dados } from './dados';
 import { Visao } from './visao';
 
@@ -34,7 +34,7 @@ export class Avisos {
       aporteMensal: this.dados.perfil()?.aporteMensal,
       foraDoNormal: categoriasForaDoNormal(this.visao.parametrosCategorias()),
       semCategoria: mesComSemCategoria(this.dados.lancamentos(), hoje),
-      duplicados: possiveisDuplicados(this.dados.lancamentos(), hoje),
+      duplicados: [...possiveisDuplicados(this.dados.lancamentos(), hoje), ...repetidosEntreContaECartao(this.dados.lancamentos(), this.dados.contas(), hoje)],
     }).filter((a) => !a.adiarDias || !adiados[a.id] || adiados[a.id] < hoje);
   });
   readonly temGrave = computed(() => this.lista().some((a) => a.nivel === 'grave'));

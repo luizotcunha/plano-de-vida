@@ -1,9 +1,10 @@
-import { faturaSugerida } from './cartao';
+import { ehPagamentoParcial, faturaPaga, faturaSugerida, lancamentoParcial, resumoDasFaturas, totalDaFatura } from './cartao';
 import { sugerirCategoria } from './categorias-sugeridas';
 import { dataValida, montarData } from './datas';
 import { lerDinheiro } from './dinheiro';
-import { normalizar } from './texto';
-import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura, RegraCategoria } from './tipos';
+import { chaveDescricao, normalizar } from './texto';
+import { saldoDaConta } from './saldo';
+import { ativo, Cartao, Centavos, Conta, ContaCorrente, DataISO, idPagamentoFatura, Lancamento, MesISO, PagamentoFatura, RegraCategoria } from './tipos';
 
 /** Transação lida de um extrato. valor com sinal: negativo = saiu dinheiro / compra. */
 export interface TransacaoExtrato {
@@ -11,13 +12,23 @@ export interface TransacaoExtrato {
   data: DataISO;
   valor: Centavos;
   descricao: string;
+  parcela?: number;
+  totalParcelas?: number;
 }
 
 export interface ExtratoLido {
-  formato: 'ofx' | 'csv';
+  formato: 'ofx' | 'csv' | 'pdf';
   /** OFX diz se é extrato de cartão. */
   cartao: boolean;
   transacoes: TransacaoExtrato[];
+  /** Para conferir com o app, quando o arquivo informa. */
+  periodo?: { inicio: DataISO; fim: DataISO };
+  saldoInicial?: Centavos;
+  saldoFinal?: Centavos;
+  /** Fatura (PDF do cartão). */
+  fatura?: MesISO;
+  /** Soma das compras e encargos da fatura (sem adiantamentos nem sobra da anterior). */
+  totalFatura?: Centavos;
 }
 
 const LIMITE_ID = 100;
@@ -43,7 +54,15 @@ export function lerOfx(texto: string): ExtratoLido {
     const fitid = campo('FITID');
     transacoes.push({ id: idTransacao(fitid || `${data}|${valor}|${descricao}`), data, valor, descricao });
   }
-  return { formato: 'ofx', cartao, transacoes: marcarRepetidos(transacoes) };
+  // Saldo que o banco informa no fim do período (só interessa o da conta).
+  const saldo = cartao ? null : /<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]+)[\s\S]*?<DTASOF>(\d{8})/i.exec(texto);
+  const saldoFinal = saldo ? Math.round(Number(saldo[1].trim().replace(',', '.')) * 100) : NaN;
+  const datas = transacoes.map((t) => t.data).sort();
+  const extra =
+    saldo && Number.isFinite(saldoFinal) && datas.length
+      ? { saldoFinal, periodo: { inicio: datas[0], fim: montarData(+saldo[2].slice(0, 4), +saldo[2].slice(4, 6), +saldo[2].slice(6, 8)) } }
+      : {};
+  return { formato: 'ofx', cartao, transacoes: marcarRepetidos(transacoes), ...extra };
 }
 
 // ---------------------------------------------------------------- CSV
@@ -147,7 +166,7 @@ function lerValorCsv(t: string): Centavos | null {
   return negativo ? -v : v;
 }
 
-function limparDescricao(t: string): string {
+export function limparDescricao(t: string): string {
   return t.replace(/"/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 
@@ -165,7 +184,7 @@ export function idTransacao(base: string): string {
 }
 
 /** Duas transações iguais no mesmo arquivo (ex.: dois cafés no mesmo dia) ganham IDs diferentes. */
-function marcarRepetidos(lista: TransacaoExtrato[]): TransacaoExtrato[] {
+export function marcarRepetidos(lista: TransacaoExtrato[]): TransacaoExtrato[] {
   const vistos = new Map<string, number>();
   return lista.map((t) => {
     const n = vistos.get(t.id) ?? 0;
@@ -175,7 +194,7 @@ function marcarRepetidos(lista: TransacaoExtrato[]): TransacaoExtrato[] {
 }
 
 // ---------------------------------------------------------------- preparar
-export type AcaoImportacao = 'novo' | 'duplicado' | 'conciliar' | 'ignorar';
+export type AcaoImportacao = 'novo' | 'duplicado' | 'conciliar' | 'fatura' | 'ignorar';
 
 export interface LinhaImportacao {
   transacao: TransacaoExtrato;
@@ -189,70 +208,213 @@ export interface LinhaImportacao {
   existenteId: string | null;
   fatura: MesISO | null;
   motivo: string;
+  /** Recorrente reconhecida com outro valor ou data: o que estava previsto. */
+  previsto?: { valor: Centavos; data: DataISO; descricao: string };
+  /** Pagamento de fatura a registrar (acao = fatura) ou já registrado. */
+  pagamento?: { cartaoId: string; fatura: MesISO; parcial: boolean };
+  /** Vale conferir antes de importar. */
+  alerta?: string;
+  /** Começa desmarcada (ex.: compra de fatura já paga). */
+  desmarcada?: boolean;
 }
 
-const PAGAMENTO_FATURA = /pagamento (recebido|de fatura|fatura|efetuado)|pgto fatura|pag fatura|payment/i;
+const PAGAMENTO_FATURA = /pagamento (recebido|d[ea] fatura|fatura|efetuado)|pgto fatura|pag fatura|payment/i;
+/** Diferença de dias aceita: entre lançado à mão e banco; e para recorrentes e faturas. */
+const DIAS_CONCILIAR = 3;
+const DIAS_PREVISTO = 5;
+/** Abaixo disso, mesmo valor no mesmo dia em outra conta é coincidência comum. */
+export const MINIMO_MESMO_VALOR = 1000;
 
-/**
- * Decide o que fazer com cada transação do extrato:
- * - duplicado: já importada antes (mesmo ID), mesmo que esteja na lixeira;
- * - conciliar: já lançada à mão (mesma conta e valor, data até 3 dias de
- *   diferença): só marca como importada;
- * - novo: será lançada, com categoria sugerida;
- * - ignorar: pagamento da fatura dentro do extrato do cartão.
- * Cartão: compras são saídas e créditos são estornos (sinal invertível).
- */
-export function prepararImportacao(p: {
+export interface ParametrosImportacao {
   extrato: ExtratoLido;
   conta: Conta;
   lancamentos: readonly Lancamento[];
   pagamentos: readonly PagamentoFatura[];
   regras: readonly RegraCategoria[];
+  /** Cartões, para reconhecer o pagamento das faturas no extrato da conta. */
+  cartoes?: readonly Cartao[];
   /** Inverte os sinais do arquivo (alguns bancos exportam compras como positivas). */
   inverterSinais: boolean;
   /** Fatura escolhida para todas as compras (cartão), ou null para sugerir pela data. */
   fatura: MesISO | null;
-}): LinhaImportacao[] {
+  /** Transações que o usuário disse não serem a recorrente reconhecida. */
+  separadas?: ReadonlySet<string>;
+}
+
+/**
+ * Decide o que fazer com cada transação do extrato:
+ * - duplicado: já importada antes (mesmo ID), mesmo que esteja na lixeira;
+ * - conciliar: já lançada à mão (mesma conta e valor, data até 3 dias de
+ *   diferença) ou prevista por uma recorrente (salário, pensão), que recebe o
+ *   valor e a data do banco;
+ * - fatura: pagamento de fatura no extrato da conta: registra o pagamento, sem
+ *   virar despesa;
+ * - novo: será lançada, com categoria sugerida;
+ * - ignorar: pagamento de fatura já registrado, ou dentro do extrato do cartão.
+ * Cartão: compras são saídas e créditos são estornos (sinal invertível).
+ */
+export function prepararImportacao(p: ParametrosImportacao): LinhaImportacao[] {
   const ehCartao = p.conta.tipo === 'cartao';
   const importados = new Set(p.lancamentos.filter((l) => l.contaId === p.conta.id && l.importadoId).map((l) => l.importadoId!));
-  const usados = new Set<string>();
   const candidatos = p.lancamentos.filter((l) => ativo(l) && l.contaId === p.conta.id && !l.importadoId);
-  return p.extrato.transacoes.map((t) => {
+  const itens = p.extrato.transacoes.map((t) => {
     const sinal = p.inverterSinais ? -t.valor : t.valor;
-    const base = { transacao: t, existenteId: null, categoriaId: null, origemCategoria: null, fatura: null } as const;
-    if (importados.has(t.id)) {
-      return { ...base, acao: 'duplicado', tipo: sinal >= 0 ? 'entrada' : 'saida', valor: Math.abs(sinal), motivo: 'Já importada antes' };
-    }
-    if (ehCartao && sinal > 0 && PAGAMENTO_FATURA.test(t.descricao)) {
-      return { ...base, acao: 'ignorar', tipo: 'entrada', valor: sinal, motivo: 'Pagamento da fatura (registre na tela Cartões)' };
-    }
     // Cartão: compra (sinal negativo) = saída; crédito = estorno (saída negativa).
     const tipo: 'entrada' | 'saida' = ehCartao ? 'saida' : sinal >= 0 ? 'entrada' : 'saida';
-    const valor = ehCartao ? -sinal : Math.abs(sinal);
-    const fatura = ehCartao ? (p.fatura ?? faturaSugerida(p.conta as Cartao, t.data, p.pagamentos)) : null;
-    const existente = candidatos.find(
-      (l) =>
-        !usados.has(l.id) &&
-        l.tipo === tipo &&
-        l.valor === valor &&
-        Math.abs(diasEntre(l.data, t.data)) <= 3,
-    );
-    if (existente) {
-      usados.add(existente.id);
-      return { ...base, acao: 'conciliar', tipo, valor, fatura, existenteId: existente.id, categoriaId: existente.categoriaId ?? null, motivo: 'Já lançada à mão' };
+    const pagaFatura = PAGAMENTO_FATURA.test(t.descricao) && (ehCartao ? sinal > 0 : sinal < 0 && /fatura/i.test(t.descricao));
+    return {
+      t,
+      sinal,
+      tipo,
+      valor: ehCartao ? -sinal : Math.abs(sinal),
+      fatura: ehCartao ? (p.fatura ?? faturaSugerida(p.conta as Cartao, t.data, p.pagamentos)) : null,
+      duplicado: importados.has(t.id),
+      pagaFatura,
+    };
+  });
+  type Item = (typeof itens)[number];
+
+  // Primeiro as iguais (valor exato); só depois as recorrentes com outro valor,
+  // para uma não ocupar o lançamento da outra.
+  const usados = new Set<string>();
+  const achados = new Map<Item, Lancamento>();
+  const procurar = (x: Item, serve: (l: Lancamento) => boolean) => {
+    if (x.duplicado || achados.has(x)) return;
+    const l = candidatos
+      .filter((c) => !usados.has(c.id) && c.tipo === x.tipo && serve(c))
+      .sort((a, b) => Math.abs(diasEntre(a.data, x.t.data)) - Math.abs(diasEntre(b.data, x.t.data)))[0];
+    if (!l) return;
+    usados.add(l.id);
+    achados.set(x, l);
+  };
+  for (const x of itens) {
+    if (x.pagaFatura) continue;
+    procurar(x, (l) => {
+      // Com a fatura definida, outra parcela da mesma compra (mesmos dia e valor) não serve.
+      if (ehCartao && p.fatura && l.fatura !== p.fatura) return false;
+      return l.valor === x.valor && Math.abs(diasEntre(l.data, x.t.data)) <= (l.recorrenciaId ? DIAS_PREVISTO : DIAS_CONCILIAR);
+    });
+  }
+  const sugestoes = new Map(itens.map((x) => [x, sugerirCategoria(x.t.descricao, x.tipo, p.regras, p.lancamentos)]));
+  if (!ehCartao) {
+    // Os maiores primeiro: um Pix pequeno para a mesma pessoa não vira a pensão.
+    for (const x of [...itens].sort((a, b) => b.valor - a.valor)) {
+      if (x.pagaFatura || p.separadas?.has(x.t.id)) continue;
+      procurar(x, (l) => ehPrevista(l, x.t, x.valor, sugestoes.get(x)?.categoriaId ?? null));
     }
-    const sugestao = sugerirCategoria(t.descricao, tipo, p.regras, p.lancamentos);
+  }
+
+  const pagar = reconhecerPagamentos(
+    itens.filter((x) => x.pagaFatura && !ehCartao && !x.duplicado).map((x) => x.t),
+    p,
+  );
+
+  return itens.map((x): LinhaImportacao => {
+    const { t, tipo, valor, fatura } = x;
+    const base = { transacao: t, tipo, valor, fatura, existenteId: null, categoriaId: null, origemCategoria: null };
+    if (x.duplicado) return { ...base, valor: Math.abs(x.sinal), tipo: x.sinal >= 0 ? 'entrada' : 'saida', fatura: null, acao: 'duplicado', motivo: 'Já importada antes' };
+    if (ehCartao && x.pagaFatura) return { ...base, valor: x.sinal, tipo: 'entrada', fatura: null, acao: 'ignorar', motivo: 'Pagamento da fatura (vem do extrato da conta)' };
+    const pagamento = pagar.get(t.id);
+    if (pagamento) return { ...base, ...pagamento };
+
+    const existente = achados.get(x);
+    if (existente) {
+      const igual = existente.valor === valor;
+      return {
+        ...base,
+        acao: 'conciliar',
+        existenteId: existente.id,
+        categoriaId: existente.categoriaId ?? null,
+        motivo: existente.recorrenciaId ? `Recorrente: ${existente.descricao ?? ''}` : 'Já lançada à mão',
+        ...(existente.recorrenciaId && (!igual || existente.data !== t.data)
+          ? { previsto: { valor: existente.valor, data: existente.data, descricao: existente.descricao ?? '' } }
+          : {}),
+      };
+    }
+    const sugestao = sugestoes.get(x);
+    const paga = ehCartao && !!fatura && faturaPaga(p.conta.id, fatura, p.pagamentos);
+    const igual = tipo === 'saida' && valor >= MINIMO_MESMO_VALOR ? outraConta(t.data, valor, p.conta, p) : null;
     return {
       ...base,
       acao: 'novo',
-      tipo,
-      valor,
-      fatura,
       categoriaId: sugestao?.categoriaId ?? null,
       origemCategoria: sugestao?.origem ?? null,
-      motivo: valor < 0 ? 'Estorno' : '',
+      motivo: valor < 0 ? 'Estorno' : paga ? 'Fatura já paga' : '',
+      ...(paga ? { desmarcada: true } : {}),
+      ...(igual ? { alerta: `Mesmo valor e dia ${ehCartao ? 'na conta' : 'no cartão'}: ${igual.descricao || 'lançamento'}. É o mesmo gasto?` } : {}),
     };
   });
+}
+
+/** A transação parece ser esta ocorrência de recorrente (o valor pode variar). */
+function ehPrevista(l: Lancamento, t: TransacaoExtrato, valor: Centavos, categoriaId: string | null): boolean {
+  if (!l.recorrenciaId || Math.abs(diasEntre(l.data, t.data)) > DIAS_PREVISTO) return false;
+  const nome = chaveDescricao(l.descricao ?? '');
+  const parecida = (!!categoriaId && categoriaId === l.categoriaId) || (nome.length >= 4 && chaveDescricao(t.descricao).includes(nome));
+  if (!parecida) return false;
+  // Salário pode vir bem maior; conta a pagar varia pouco.
+  return l.tipo === 'entrada' ? valor >= l.valor * 0.5 : Math.abs(valor - l.valor) <= l.valor * 0.2;
+}
+
+/** Gasto de mesmo valor e dia no outro lado (conta x cartão): costuma ser lançado duas vezes. */
+function outraConta(data: DataISO, valor: Centavos, conta: Conta, p: ParametrosImportacao): Lancamento | null {
+  const cartoes = new Set((p.cartoes ?? []).map((c) => c.id));
+  const doOutroLado = (id: string) => (conta.tipo === 'cartao' ? !cartoes.has(id) && id !== conta.id : cartoes.has(id));
+  return p.lancamentos.find((l) => ativo(l) && l.tipo === 'saida' && l.data === data && l.valor === valor && doOutroLado(l.contaId)) ?? null;
+}
+
+type ResultadoPagamento = Pick<LinhaImportacao, 'acao' | 'motivo' | 'pagamento' | 'desmarcada'>;
+
+/**
+ * Pagamentos de fatura no extrato da conta. Já registrados (um a um, ou vários
+ * que somam o valor registrado): ignora. Senão, abate da fatura fechada que vence
+ * primeiro ou, sem ela, adianta a atual; o que não couber fica para o usuário.
+ */
+function reconhecerPagamentos(transacoes: TransacaoExtrato[], p: ParametrosImportacao): Map<string, ResultadoPagamento> {
+  const r = new Map<string, ResultadoPagamento>();
+  if (!transacoes.length) return r;
+  const cartoes = p.cartoes ?? [];
+  const registrados = [
+    ...p.pagamentos.filter((x) => ativo(x) && x.contaId === p.conta.id),
+    ...p.lancamentos
+      .filter((l) => ativo(l) && ehPagamentoParcial(l) && l.contaId === p.conta.id && !l.importadoId)
+      .map((l) => ({ cartaoId: l.contaDestinoId!, fatura: l.fatura!, data: l.data, valor: l.valor })),
+  ];
+  const livres = () => transacoes.filter((t) => !r.has(t.id));
+  for (const g of registrados) {
+    const perto = livres().filter((t) => Math.abs(diasEntre(t.data, g.data)) <= DIAS_PREVISTO);
+    const mesmo = perto.find((t) => Math.abs(t.valor) === g.valor);
+    const grupo = mesmo ? [mesmo] : perto.reduce((s, t) => s + Math.abs(t.valor), 0) === g.valor ? perto : [];
+    for (const t of grupo) {
+      r.set(t.id, { acao: 'ignorar', motivo: 'Pagamento da fatura já registrado', pagamento: { cartaoId: g.cartaoId, fatura: g.fatura, parcial: false } });
+    }
+  }
+  const falta = new Map<string, Centavos>();
+  for (const t of [...livres()].sort((a, b) => a.data.localeCompare(b.data))) {
+    const valor = Math.abs(t.valor);
+    const abertas = cartoes
+      .flatMap((cartao) =>
+        resumoDasFaturas(cartao, p.lancamentos, p.pagamentos, t.data)
+          .filter((f) => f.situacao !== 'paga')
+          .map((f) => ({ cartao, fatura: f.fatura, chave: idPagamentoFatura(cartao.id, f.fatura), restante: f.restante, fechada: f.situacao === 'fechada' })),
+      )
+      .map((f) => ({ ...f, restante: falta.get(f.chave) ?? f.restante }))
+      .filter((f) => f.restante > 0)
+      .sort((a, b) => a.fatura.localeCompare(b.fatura));
+    const alvo = abertas.find((f) => f.restante === valor) ?? abertas.find((f) => f.fechada && f.restante > valor) ?? abertas.find((f) => f.restante > valor);
+    if (!alvo) {
+      r.set(t.id, { acao: 'ignorar', motivo: 'Pagamento de fatura que não está no app: registre em Cartões' });
+      continue;
+    }
+    falta.set(alvo.chave, alvo.restante - valor);
+    const parcial = alvo.restante !== valor;
+    r.set(t.id, {
+      acao: 'fatura',
+      motivo: parcial ? 'Pagamento parcial da fatura' : 'Pagamento da fatura',
+      pagamento: { cartaoId: alvo.cartao.id, fatura: alvo.fatura, parcial },
+    });
+  }
+  return r;
 }
 
 function diasEntre(a: DataISO, b: DataISO): number {
@@ -272,10 +434,123 @@ export function lancamentoImportado(linha: LinhaImportacao, contaId: string): Om
     metaId: null,
     descricao: linha.transacao.descricao,
     grupoId: null,
-    parcela: null,
-    totalParcelas: null,
+    parcela: linha.transacao.parcela ?? null,
+    totalParcelas: linha.transacao.totalParcelas ?? null,
     fatura: linha.fatura,
     recorrenciaId: null,
     importadoId: linha.transacao.id,
   };
+}
+
+/** Uma gravação que a importação faz. */
+export type GravacaoImportacao =
+  | { em: 'lancamentos'; id: null; dados: Omit<Lancamento, 'id'> }
+  | { em: 'lancamentos'; id: string; dados: Partial<Lancamento> }
+  | { em: 'pagamentosFatura'; id: string; dados: Omit<PagamentoFatura, 'id'> };
+
+/** O que gravar para as linhas marcadas. */
+export function gravacoesDaImportacao(linhas: readonly LinhaImportacao[], conta: Conta, cartoes: readonly Cartao[]): GravacaoImportacao[] {
+  return linhas.flatMap((l): GravacaoImportacao[] => {
+    const t = l.transacao;
+    if (l.acao === 'novo') return [{ em: 'lancamentos', id: null, dados: lancamentoImportado(l, conta.id) }];
+    if (l.acao === 'conciliar' && l.existenteId) {
+      return [{ em: 'lancamentos', id: l.existenteId, dados: { importadoId: t.id, ...(l.previsto ? { valor: l.valor, data: t.data } : {}) } }];
+    }
+    if (l.acao !== 'fatura' || !l.pagamento) return [];
+    const { cartaoId, fatura, parcial } = l.pagamento;
+    const cartao = cartoes.find((c) => c.id === cartaoId);
+    if (!cartao) return [];
+    if (parcial) {
+      return [{ em: 'lancamentos', id: null, dados: { ...lancamentoParcial({ cartao, fatura, contaId: conta.id, data: t.data, valor: l.valor }), importadoId: t.id } }];
+    }
+    return [{ em: 'pagamentosFatura', id: idPagamentoFatura(cartaoId, fatura), dados: { cartaoId, fatura, contaId: conta.id, data: t.data, valor: l.valor } }];
+  });
+}
+
+export interface ConferenciaImportacao {
+  tipo: 'saldo' | 'fatura';
+  /** Dia do saldo, ou a fatura. */
+  quando: string;
+  banco: Centavos;
+  /** Como o app fica depois de importar. */
+  app: Centavos;
+  /** app - banco. */
+  diferenca: Centavos;
+  /** A diferença já existia antes do começo do extrato (saldo inicial ou mês anterior). */
+  deAntes: Centavos;
+  /** No app, neste período, mas não no arquivo do banco. */
+  soNoApp: Lancamento[];
+  /** Ajuste de saldo que explica toda a diferença: o extrato já trouxe o movimento. */
+  ajusteSobrando: Lancamento | null;
+}
+
+/**
+ * Compara o app, como ficará depois de importar, com o saldo (conta) ou o
+ * total (fatura) do arquivo. Null se o arquivo não informa, ou se é de antes
+ * do saldo inicial da conta (não muda o saldo de hoje).
+ */
+export function conferirImportacao(p: {
+  extrato: ExtratoLido;
+  conta: Conta;
+  /** Todas as linhas; as marcadas em "incluir" serão gravadas. */
+  linhas: readonly (LinhaImportacao & { incluir: boolean })[];
+  lancamentos: readonly Lancamento[];
+  pagamentos: readonly PagamentoFatura[];
+  cartoes: readonly Cartao[];
+  fatura: MesISO | null;
+}): ConferenciaImportacao | null {
+  const { extrato: e, conta } = p;
+  const lancamentos = new Map(p.lancamentos.map((l) => [l.id, l]));
+  const pagamentos = new Map(p.pagamentos.map((x) => [x.id, x]));
+  let n = 0;
+  for (const g of gravacoesDaImportacao(p.linhas.filter((l) => l.incluir), conta, p.cartoes)) {
+    if (g.em === 'pagamentosFatura') pagamentos.set(g.id, { ...g.dados, id: g.id });
+    else if (g.id === null) lancamentos.set(`novo-${++n}`, { ...g.dados, id: `novo-${n}` });
+    else lancamentos.set(g.id, { ...lancamentos.get(g.id)!, ...g.dados });
+  }
+  const depois = [...lancamentos.values()];
+  const doBanco = new Set(e.transacoes.map((t) => t.id));
+  const casados = new Set(p.linhas.map((l) => l.existenteId));
+  const fora = (l: Lancamento) => ativo(l) && !casados.has(l.id) && !(l.importadoId && doBanco.has(l.importadoId));
+
+  if (conta.tipo === 'cartao') {
+    if (e.totalFatura === undefined || !p.fatura) return null;
+    const app = totalDaFatura(conta, p.fatura, depois);
+    return {
+      tipo: 'fatura',
+      quando: p.fatura,
+      banco: e.totalFatura,
+      app,
+      diferenca: app - e.totalFatura,
+      deAntes: 0,
+      soNoApp: p.lancamentos.filter((l) => l.tipo === 'saida' && l.contaId === conta.id && l.fatura === p.fatura && fora(l)),
+      ajusteSobrando: null,
+    };
+  }
+  if (e.saldoFinal === undefined || !e.periodo || e.periodo.fim < conta.dataSaldo) return null;
+  const { inicio, fim } = e.periodo;
+  const saldoEm = (dia: DataISO) => saldoDaConta(conta as ContaCorrente, depois, [...pagamentos.values()], dia);
+  const app = saldoEm(fim);
+  const diferenca = app - e.saldoFinal;
+  const desde = inicio > conta.dataSaldo ? inicio : conta.dataSaldo;
+  const soNoApp = p.lancamentos.filter(
+    (l) =>
+      (l.contaId === conta.id || l.contaDestinoId === conta.id) && l.data >= desde && l.data <= fim && fora(l) &&
+      // Pagamento parcial já reconhecido no extrato.
+      !(ehPagamentoParcial(l) && p.linhas.some((x) => x.acao === 'ignorar' && x.pagamento?.cartaoId === l.contaDestinoId && x.pagamento?.fatura === l.fatura)),
+  );
+  return {
+    tipo: 'saldo',
+    quando: fim,
+    banco: e.saldoFinal,
+    app,
+    diferenca,
+    deAntes: e.saldoInicial !== undefined && inicio > conta.dataSaldo ? saldoEm(diaAnterior(inicio)) - e.saldoInicial : 0,
+    soNoApp,
+    ajusteSobrando: diferenca !== 0 ? (soNoApp.find((l) => l.tipo === 'ajuste' && l.valor === diferenca) ?? null) : null,
+  };
+}
+
+function diaAnterior(data: DataISO): DataISO {
+  return new Date(Date.parse(`${data}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 }

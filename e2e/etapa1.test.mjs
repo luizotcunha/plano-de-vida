@@ -2,7 +2,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
-import { FIRESTORE, PROJETO, URL_APP } from './util.mjs';
+import { FIRESTORE, PROJETO, URL_APP, prepararContexto } from './util.mjs';
 
 const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome-stable';
 
@@ -49,6 +49,7 @@ before(async () => {
   await fetch(`${FIRESTORE}/emulator/v1/projects/${PROJETO}/databases/(default)/documents`, { method: 'DELETE' });
   navegador = await chromium.launch({ executablePath: CHROME, headless: true });
   contexto = await navegador.newContext();
+  await prepararContexto(contexto);
   pagina = await contexto.newPage();
   pagina.on('pageerror', (e) => errosDaPagina.push(e.message));
   pagina.on('console', (m) => {

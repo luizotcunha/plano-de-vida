@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
-import { Lancamento } from '../../dominio';
+import { ehPagamentoParcial, Lancamento } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { DataPipe, MesPipe } from '../../ui/formatos';
 import { Valor } from '../../ui/valor';
@@ -32,11 +32,11 @@ export type AcaoLancamento = 'editar' | 'duplicar' | 'excluir';
       </div>
       <app-valor class="valor" [centavos]="d.valor" [sinal]="d.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" />
     </div>
-    @if (d.travado) { <p class="aviso">Compra de fatura paga: travada. Desfaça o pagamento em Cartões para alterar.</p> }
+    @if (d.travado) { <p class="aviso">Fatura paga: só a categoria da compra pode mudar. Para o resto, desfaça o pagamento em Cartões.</p> }
     @if (d.l.recorrenciaId && !d.travado) { <p class="aviso">Lançamento de uma recorrente: editar aqui muda só este mês. Para mudar todos os meses, use o menu Recorrentes.</p> }
     <mat-nav-list>
-      <button mat-list-item (click)="escolher('editar')" [disabled]="d.travado"><mat-icon matListItemIcon>edit</mat-icon><span matListItemTitle>{{ d.l.recorrenciaId ? 'Editar só este mês' : 'Editar' }}</span></button>
-      <button mat-list-item (click)="escolher('duplicar')"><mat-icon matListItemIcon>content_copy</mat-icon><span matListItemTitle>Duplicar</span></button>
+      <button mat-list-item (click)="escolher('editar')" [disabled]="parcial"><mat-icon matListItemIcon>edit</mat-icon><span matListItemTitle>{{ d.travado && !parcial ? 'Mudar categoria' : d.l.recorrenciaId ? 'Editar só este mês' : 'Editar' }}</span></button>
+      <button mat-list-item (click)="escolher('duplicar')" [disabled]="parcial"><mat-icon matListItemIcon>content_copy</mat-icon><span matListItemTitle>Duplicar</span></button>
       <button mat-list-item (click)="escolher('excluir')" [disabled]="d.travado"><mat-icon matListItemIcon>delete</mat-icon><span matListItemTitle>Excluir</span></button>
     </mat-nav-list>
   `,
@@ -50,6 +50,8 @@ export type AcaoLancamento = 'editar' | 'duplicar' | 'excluir';
 })
 export class AcoesLancamento {
   protected readonly d = inject<DadosAcoes>(MAT_BOTTOM_SHEET_DATA);
+  /** Pagamento parcial de fatura: só dá para excluir. */
+  protected readonly parcial = ehPagamentoParcial(this.d.l);
   private readonly ref = inject(MatBottomSheetRef<AcoesLancamento, AcaoLancamento>);
   protected escolher(a: AcaoLancamento): void {
     this.ref.dismiss(a);

@@ -21,9 +21,18 @@ export async function documentosNoEmulador(colecao) {
   return linhas.filter((l) => l.document).map((l) => ({ caminho: l.document.name, campos: l.document.fields }));
 }
 
+/** Liga o app ao emulador deste grupo de testes e define a espera máxima de cada passo. */
+export async function prepararContexto(contexto) {
+  contexto.setDefaultTimeout(Number(process.env.E2E_ESPERA ?? 30000));
+  const porta = (v, padrao) => Number((v ?? '').split(':').pop()) || padrao;
+  const portas = { firestore: porta(process.env.FIRESTORE_EMULATOR_HOST, 8080), auth: porta(process.env.FIREBASE_AUTH_EMULATOR_HOST, 9099) };
+  await contexto.addInitScript((x) => (globalThis.__portasEmulador = x), portas);
+}
+
 export async function abrirNavegador(opcoes = {}) {
   const navegador = await chromium.launch({ executablePath: CHROME, headless: true });
   const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 }, ...opcoes });
+  await prepararContexto(contexto);
   const pagina = await contexto.newPage();
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(`${pagina.url()}: ${e.message}`));
@@ -95,4 +104,31 @@ export async function opcaoEscolhida(escopo, grupo) {
     c.querySelectorAll('mat-icon, app-icone-categoria').forEach((i) => i.remove());
     return (c.textContent ?? '').trim();
   });
+}
+
+/** PDF simples, uma linha de texto por item (para testar a importação). */
+export function pdfDeLinhas(linhas) {
+  const texto = (l) => l.replace(/[\\()]/g, '\\$&');
+  const fluxo = Buffer.from(`BT /F1 8 Tf 40 800 Td 10 TL\n${linhas.map((l) => `(${texto(l)}) Tj T*`).join('\n')}\nET`, 'latin1');
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ];
+  const partes = [Buffer.from('%PDF-1.4\n')];
+  const posicoes = [];
+  let tamanho = partes[0].length;
+  const por = (b) => (partes.push(b), (tamanho += b.length));
+  objetos.forEach((o, i) => {
+    posicoes.push(tamanho);
+    por(Buffer.from(`${i + 1} 0 obj\n`));
+    if (o) por(Buffer.from(o));
+    else por(Buffer.concat([Buffer.from(`<< /Length ${fluxo.length} >>\nstream\n`), fluxo, Buffer.from('\nendstream')]));
+    por(Buffer.from('\nendobj\n'));
+  });
+  const inicio = tamanho;
+  por(Buffer.from(`xref\n0 6\n0000000000 65535 f \n${posicoes.map((x) => `${String(x).padStart(10, '0')} 00000 n \n`).join('')}trailer << /Size 6 /Root 1 0 R >>\nstartxref\n${inicio}\n%%EOF`));
+  return Buffer.concat(partes);
 }

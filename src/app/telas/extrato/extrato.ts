@@ -23,6 +23,7 @@ import { Dados } from '../../dados/dados';
 import { Visao } from '../../dados/visao';
 import {
   compraTravada,
+  ehPagamentoParcial,
   esteEProximos,
   faturasDoMes,
   filtrarExtrato,
@@ -253,7 +254,7 @@ export class Extrato {
       case 'aporte':
         return 'Aporte';
       case 'transferencia':
-        return 'Transferência';
+        return ehPagamentoParcial(l) ? 'Pagamento de fatura' : 'Transferência';
       case 'ajuste':
         return 'Ajuste de saldo';
     }

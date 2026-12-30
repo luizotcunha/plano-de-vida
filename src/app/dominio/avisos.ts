@@ -67,11 +67,11 @@ export function montarAvisos(p: ParametrosAvisos): Aviso[] {
 
 function avisosDeFaturas(p: ParametrosAvisos): Aviso[] {
   const lista: Aviso[] = [];
-  const abertas = p.faturas.filter((f) => f.situacao !== 'paga' && f.total > 0).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const abertas = p.faturas.filter((f) => f.situacao !== 'paga' && f.restante > 0).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   for (const f of abertas) {
     const dias = diasEntre(p.hoje, f.vencimento);
     const chave = `${f.cartao.id}-${f.fatura}`;
-    const valor = formatarDinheiro(f.total);
+    const valor = formatarDinheiro(f.restante);
     if (dias < 0) {
       lista.push({
         id: `vencida-${chave}`,
@@ -214,7 +214,7 @@ function avisosDeLancamentos(p: ParametrosAvisos): Aviso[] {
       id: `duplicado-${a.id}-${b.id}`,
       nivel: 'atencao',
       icone: 'content_copy',
-      texto: `Lançado duas vezes? ${a.descricao || b.descricao || 'Lançamento'} de ${formatarDinheiro(Math.abs(a.valor))} em ${br(a.data)}`,
+      texto: `${a.contaId === b.contaId ? 'Lançado duas vezes?' : 'O mesmo gasto na conta e no cartão?'} ${a.descricao || b.descricao || 'Lançamento'} de ${formatarDinheiro(Math.abs(a.valor))} em ${br(a.data)}`,
       acao: { rotulo: 'Conferir', rota: '/extrato', parametros: { mes: a.data.slice(0, 7) } },
       adiarDias: 365,
     });

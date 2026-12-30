@@ -21,6 +21,7 @@ export * from './recorrencias';
 export * from './conferencia';
 export * from './previsao';
 export * from './importacao';
+export * from './extrato-pdf';
 export * from './calculadoras';
 export * from './lembretes';
 export * from './avisos';

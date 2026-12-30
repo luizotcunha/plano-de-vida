@@ -17,6 +17,9 @@ import {
   faturaPaga,
   idPagamentoFatura,
   limiteDisponivel,
+  Lancamento,
+  lancamentoParcial,
+  pagamentosParciais,
   parcelamentosEmAndamento,
   resumoDasFaturas,
   ResumoFatura,
@@ -57,6 +60,7 @@ export class Cartoes {
       const cartao = c as Cartao;
       const faturas = resumoDasFaturas(cartao, lanc, pag, hoje).map((f) => ({
         ...f,
+        parciais: pagamentosParciais(cartao.id, f.fatura, lanc).sort((a, b) => a.data.localeCompare(b.data)),
         compras: comprasDaFatura(cartao.id, f.fatura, lanc).sort((a, b) => (a.data < b.data ? -1 : 1)),
       }));
       const emAberto = faturas.filter((f) => f.situacao !== 'paga');
@@ -65,14 +69,14 @@ export class Cartoes {
       const hojeMs = Date.parse(hoje);
       const dias = (d: string) => Math.round((Date.parse(d) - hojeMs) / 86_400_000);
       const proximas = emAberto.slice(0, 6);
-      const maior = Math.max(1, ...proximas.map((f) => f.total));
+      const maior = Math.max(1, ...proximas.map((f) => f.restante));
       const parcelamentos = parcelamentosEmAndamento(cartao.id, lanc, pag);
       return {
         cartao,
         atual,
         limite: limiteDisponivel(cartao, lanc, pag, hoje),
-        proximas: proximas.map((f) => ({ fatura: f.fatura, total: f.total, largura: Math.max(2, Math.round((Math.max(0, f.total) / maior) * 100)) })),
-        aPagar: emAberto.reduce((soma, f) => soma + f.total, 0),
+        proximas: proximas.map((f) => ({ fatura: f.fatura, total: f.restante, largura: Math.max(2, Math.round((Math.max(0, f.restante) / maior) * 100)) })),
+        aPagar: emAberto.reduce((soma, f) => soma + f.restante, 0),
         parcelamentos,
         restanteParcelado: parcelamentos.reduce((soma, x) => soma + x.valorRestante, 0),
         diasFechar: atual ? dias(atual.fechamento) : null,
@@ -123,9 +127,14 @@ export class Cartoes {
     });
     const r = await firstValueFrom(ref.afterClosed());
     if (!r) return;
-    const validacao = validarPagamento(cartao, f.fatura, f.total, this.dados.lancamentos(), this.dados.pagamentosFatura());
+    const validacao = validarPagamento(cartao, f.fatura, r.valor, this.dados.lancamentos(), this.dados.pagamentosFatura());
     if (!validacao.ok) {
       this.snack.open(validacao.motivo, 'OK', { duration: 5000 });
+      return;
+    }
+    if (r.valor < f.restante) {
+      this.dados.criar('lancamentos', { ...lancamentoParcial({ cartao, fatura: f.fatura, contaId: r.contaId, data: r.data, valor: r.valor }) });
+      this.snack.open('Pagamento parcial registrado. A fatura continua em aberto.', undefined, { duration: 4000 });
       return;
     }
     await this.dados.definir('pagamentosFatura', idPagamentoFatura(cartao.id, f.fatura), {
@@ -133,9 +142,15 @@ export class Cartoes {
       fatura: f.fatura,
       contaId: r.contaId,
       data: r.data,
-      valor: f.total,
+      valor: r.valor,
     });
     this.snack.open('Fatura paga. As compras dela ficaram travadas.', undefined, { duration: 3000 });
+  }
+
+  protected async excluirParcial(l: Lancamento): Promise<void> {
+    if (!(await this.dialogos.confirmar('Excluir pagamento parcial', 'O dinheiro volta para a conta e a fatura volta a dever esse valor.', 'Excluir', true))) return;
+    this.dados.excluir('lancamentos', l.id);
+    this.snack.open('Pagamento parcial excluído.', undefined, { duration: 3000 });
   }
 
   protected async desfazer(cartao: Cartao, f: ResumoFatura): Promise<void> {

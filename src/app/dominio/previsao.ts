@@ -1,4 +1,4 @@
-import { comprasDaFatura, faturaPaga, faturaSugerida, vencimentoDaFatura } from './cartao';
+import { comprasDaFatura, ehPagamentoParcial, faturaPaga, faturaSugerida, pagoEmPartes, vencimentoDaFatura } from './cartao';
 import { mesDaData, somarMeses, dataNoMes } from './datas';
 import { mesDaDespesa } from './despesas';
 import { dataDaOcorrencia, idOcorrencia, valeNoMes } from './recorrencias';
@@ -122,7 +122,8 @@ export function preverSaldo(p: ParametrosPrevisao): Previsao {
       if (mesDaData(vencimento) > ultimoMes) continue;
       const total =
         comprasDaFatura(c.id, f, todas).reduce((s, l) => s + l.valor, 0) +
-        (c.faturaInicialMes === f ? c.faturaInicial : 0);
+        (c.faturaInicialMes === f ? c.faturaInicial : 0) -
+        pagoEmPartes(c.id, f, p.lancamentos);
       if (total <= 0) continue;
       eventos.push({ data: vencimento <= p.hoje ? amanha : vencimento, valor: -total, tipo: 'fatura', descricao: `Fatura ${c.nome}`, contaId });
     }
@@ -197,7 +198,7 @@ export function contasQueFicamNegativas(p: {
   lancamentos: readonly Lancamento[];
 }): ContaNegativa[] {
   if (p.saldos.length < 2) return [];
-  const transferencias = p.lancamentos.filter((l) => ativo(l) && l.tipo === 'transferencia' && l.data > p.hoje && l.data <= p.ate);
+  const transferencias = p.lancamentos.filter((l) => ativo(l) && l.tipo === 'transferencia' && !ehPagamentoParcial(l) && l.data > p.hoje && l.data <= p.ate);
   return p.saldos.flatMap(({ conta, saldo }) => {
     const movimentos = [
       ...p.eventos.filter((e) => e.contaId === conta.id && e.data <= p.ate),
@@ -235,7 +236,8 @@ function valorNaConta(l: Lancamento): Centavos {
     case 'ajuste':
       return l.valor;
     case 'transferencia':
-      return 0;
+      // Entre contas não muda o total; para o cartão (pagamento parcial), sai.
+      return ehPagamentoParcial(l) ? -l.valor : 0;
   }
 }
 
