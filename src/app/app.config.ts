@@ -7,7 +7,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { PreloadAllModules, provideRouter, withComponentInputBinding, withPreloading } from '@angular/router';
 import { routes } from './app.routes';
 import { pedirArmazenamentoPersistente } from './core/firebase';
 import { Android } from './core/android';
@@ -21,7 +21,8 @@ registerLocaleData(localePt, 'pt-BR');
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding()),
+    // Depois de abrir a primeira tela, baixa as outras em segundo plano.
+    provideRouter(routes, withComponentInputBinding(), withPreloading(PreloadAllModules)),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     provideAppInitializer(() => {
       void pedirArmazenamentoPersistente();

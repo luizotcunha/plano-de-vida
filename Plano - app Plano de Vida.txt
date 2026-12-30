@@ -651,3 +651,19 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Avisos novos: categoria 30% e R$ 100 acima da média, metas que não
   cabem no aporte, possível lançamento duplicado e lançamentos sem
   categoria (abre o extrato filtrado). Regras em dominio/indicadores.ts.
+
+======================================================================
+23. VERSÃO 1.17 (30/12/2026)
+======================================================================
+- Aparelho novo: enquanto os dados não chegam inteiros do servidor, mostra
+  o esqueleto da tela e "Buscando ... X de 10", nunca zeros. Sem internet
+  ou depois de 8 s, explica e oferece "Tentar de novo".
+- Dados.carregado = dá para mostrar; Dados.completo = tudo veio inteiro. O
+  que grava sozinho (contas fixas, histórico, categorias novas, lixeira),
+  a cópia e a restauração dependem de "completo".
+- Aviso no canto com o que está em andamento (core/atividade.ts). Só
+  aparece depois de 200 ms e fica ao menos 400 ms (ui/espera.ts).
+- Tela de abertura no index.html; as telas são baixadas em segundo plano;
+  botões demorados mostram o andamento; "Sincronizado" só depois de
+  receber tudo.
+- Não usar esqueleto ao salvar: a gravação é local e imediata.

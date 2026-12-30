@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
+import { Atividade } from '../../core/atividade';
 import { Arquivos } from '../../core/arquivos';
 import { Relogio } from '../../core/relogio';
 import { OperacaoLote } from '../../dados/dados';
@@ -110,7 +111,7 @@ export class Importar {
     this.erro.set('');
     this.escolhas.set({});
     try {
-      const e = lerExtrato(await this.arquivos.lerTexto(arquivo));
+      const e = await this.atividade.durante('Lendo o extrato', async () => lerExtrato(await this.arquivos.lerTexto(arquivo)));
       if (!e.transacoes.length) throw new Error('Nenhuma transação encontrada no arquivo.');
       this.extrato.set(e);
       this.nomeArquivo.set(arquivo.name);
@@ -133,9 +134,12 @@ export class Importar {
     this.escolhas.update((e) => ({ ...e, [id]: { ...e[id], categoriaId } }));
   }
 
+  private readonly atividade = inject(Atividade);
+  protected readonly importando = signal(false);
+
   protected async importar(): Promise<void> {
     const c = this.conta();
-    if (!c) return;
+    if (!c || this.importando()) return;
     const ops: OperacaoLote[] = [];
     for (const l of this.linhas()) {
       if (!l.incluir) continue;
@@ -146,8 +150,15 @@ export class Importar {
       }
     }
     if (!ops.length) return;
-    const { noAparelho } = this.dados.loteSalvoNoAparelho(ops);
-    await noAparelho;
+    this.importando.set(true);
+    try {
+      await this.atividade.durante('Importando lançamentos', () => this.dados.loteSalvoNoAparelho(ops).noAparelho);
+    } catch (e) {
+      this.erro.set(`Não foi possível importar: ${(e as Error).message}`);
+      return;
+    } finally {
+      this.importando.set(false);
+    }
     const novos = ops.filter((o) => o.tipo === 'criar').length;
     this.snack.open(`${novos} lançamento(s) importado(s); ${ops.length - novos} conciliado(s).`, undefined, { duration: 4000 });
     this.extrato.set(null);

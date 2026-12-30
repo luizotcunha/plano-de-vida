@@ -12,6 +12,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
+import { Andamento } from '../core/atividade';
 import { Autenticacao } from '../core/autenticacao';
 import { FIREBASE } from '../core/firebase';
 import { ContadorLeituras } from '../core/leituras';
@@ -33,7 +34,7 @@ import {
   normalizar,
 } from '../dominio';
 import { ColecaoSincronizada, DocumentoComId } from './colecao-sincronizada';
-import { COLECOES, MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS } from './colecoes';
+import { COLECOES, MAXIMO_POR_LOTE, NomeColecao, VERSAO_DADOS, ROTULOS_COLECOES } from './colecoes';
 
 type ItemPatrimonioDoc = ItemPatrimonio & DocumentoComId;
 interface HistoricoPatrimonio extends DocumentoComId {
@@ -108,18 +109,42 @@ export class Dados {
     return m;
   });
   readonly configuracaoConcluida = computed(() => this.perfil()?.configuracao?.concluida ?? false);
-  private readonly carregado$: Observable<boolean>;
+  private readonly completo$: Observable<boolean>;
 
   /** Resolve quando todas as coleções terminaram de carregar (cache local). */
   aguardarCarregamento(): Promise<unknown> {
-    return firstValueFrom(this.carregado$.pipe(filter(Boolean)));
+    return firstValueFrom(this.completo$.pipe(filter(Boolean)));
   }
 
   /** true quando os dados carregaram e o perfil existe (só muda quando o valor muda). */
   readonly perfilPronto = computed(() => this.carregado() && !!this.perfil());
   readonly carregado = computed(() => {
     const c = this.colecoes();
+    return !!c && (this.usandoDoAparelho() || this.completo());
+  });
+  /**
+   * Todas as coleções vieram inteiras. O que grava sozinho ou gera cópia
+   * depende disto, e não de "carregado": com dados pela metade, poderia
+   * recriar por cima o que já existe no servidor.
+   */
+  readonly completo = computed(() => {
+    const c = this.colecoes();
     return !!c && Object.values(c).every((col) => col.carregada());
+  });
+  /** O usuário preferiu não esperar o servidor (sem internet num aparelho sem carga completa). */
+  private readonly usandoDoAparelho = signal(false);
+  readonly temNoAparelho = computed(() => Object.values(this.colecoes() ?? {}).some((c) => c.todos().length > 0));
+  usarDoAparelho(): void {
+    this.usandoDoAparelho.set(true);
+  }
+
+  /** O que está sendo baixado inteiro do servidor (primeira vez no aparelho ou "Recarregar tudo"). */
+  readonly buscando = computed<Andamento | null>(() => {
+    const c = this.colecoes();
+    if (!c || !this.sinc.online()) return null;
+    const nomes = Object.keys(ROTULOS_COLECOES) as NomeColecao[];
+    const faltam = nomes.filter((n) => c[n].buscando());
+    return faltam.length ? { texto: `Buscando ${ROTULOS_COLECOES[faltam[0]]}`, feitas: nomes.length - faltam.length, total: nomes.length } : null;
   });
 
   /**
@@ -129,7 +154,7 @@ export class Dados {
   readonly versaoMaisNova = computed(() => (this.perfil()?.versaoDados ?? 0) > VERSAO_DADOS);
 
   constructor() {
-    this.carregado$ = toObservable(this.carregado);
+    this.completo$ = toObservable(this.completo);
     effect(() => {
       const uid = this.auth.usuario()?.uid ?? null;
       untracked(() => this.trocarUsuario(uid));
@@ -138,24 +163,24 @@ export class Dados {
     // (ex.: APK desatualizado) avisar "atualize" em vez de calcular errado.
     effect(() => {
       const p = this.perfil();
-      if (!this.carregado() || !p || this.versaoMaisNova() || (p.versaoDados ?? 0) >= VERSAO_DADOS) return;
+      if (!this.completo() || !p || this.versaoMaisNova() || (p.versaoDados ?? 0) >= VERSAO_DADOS) return;
       untracked(() => this.atualizar('config', 'perfil', { versaoDados: VERSAO_DADOS }));
     });
     // Categorias que viraram padrão depois (ex.: Pensão): entram uma vez para quem já configurou.
     effect(() => {
-      if (!this.carregado() || this.versaoMaisNova() || !this.configuracaoConcluida() || this.categoriasNovasConferidas) return;
+      if (!this.completo() || this.versaoMaisNova() || !this.configuracaoConcluida() || this.categoriasNovasConferidas) return;
       this.categoriasNovasConferidas = true;
       untracked(() => this.garantirCategoriasNovas());
     });
     // Contas fixas: gera os lançamentos dos meses que chegaram.
     effect(() => {
       const recorrencias = this.recorrencias();
-      if (!this.carregado() || this.versaoMaisNova() || !recorrencias.length) return;
+      if (!this.completo() || this.versaoMaisNova() || !recorrencias.length) return;
       untracked(() => this.gerarOcorrencias(recorrencias));
     });
     // Limpeza da lixeira: ao abrir, com internet, apaga de vez o que passou de 30 dias.
     effect(() => {
-      if (this.carregado() && this.sinc.online() && !this.lixeiraLimpa) {
+      if (this.completo() && this.sinc.online() && !this.lixeiraLimpa) {
         this.lixeiraLimpa = true;
         untracked(() => this.limparLixeiraVencida());
       }
@@ -199,6 +224,7 @@ export class Dados {
     if (this.ativas) for (const c of Object.values(this.ativas.cols)) c.parar();
     this.ativas = null;
     this.lixeiraLimpa = false;
+    this.usandoDoAparelho.set(false);
     if (!uid) {
       this.colecoes.set(null);
       return;
@@ -251,6 +277,11 @@ export class Dados {
       ),
     ];
     if (ops.length) this.lote(ops);
+  }
+
+  /** Busca de novo só o que ainda não veio. */
+  buscarOQueFalta(): void {
+    for (const col of Object.values(this.colecoes() ?? {})) if (!col.carregada()) void col.iniciar();
   }
 
   /** Recarrega tudo do servidor (botão nos Ajustes). */
@@ -402,7 +433,7 @@ export class Dados {
    */
   restaurar(colecoes: Record<string, Record<string, unknown>[]>): number {
     if (!this.sinc.online()) throw new Error('Restaurar exige internet.');
-    if (!this.carregado()) throw new Error('Os dados ainda estão carregando. Tente de novo em instantes.');
+    if (!this.completo()) throw new Error('Os dados ainda estão carregando. Tente de novo em instantes.');
     const apagar: OperacaoLote[] = [];
     for (const colecao of COLECOES) {
       for (const d of this.todos(colecao)) apagar.push({ tipo: 'apagarDeVez', colecao, id: d.id });

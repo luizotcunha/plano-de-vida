@@ -183,7 +183,7 @@ export class Painel {
     // APK: registra esta versão como a mais nova conhecida (aviso nos outros aparelhos).
     let registrouVersao = false;
     effect(() => {
-      if (registrouVersao || !this.android.nativo || !this.dados.carregado() || this.dados.versaoMaisNova()) return;
+      if (registrouVersao || !this.android.nativo || !this.dados.completo() || this.dados.versaoMaisNova()) return;
       const conhecida = this.versaoAndroidConhecida();
       untracked(() => {
         registrouVersao = true;
@@ -193,7 +193,7 @@ export class Painel {
     // Histórico mensal do patrimônio líquido (uma vez por visita, se mudou).
     let gravou = false;
     effect(() => {
-      if (gravou || !this.dados.carregado() || !this.configurado() || this.dados.versaoMaisNova()) return;
+      if (gravou || !this.dados.completo() || !this.configurado() || this.dados.versaoMaisNova()) return;
       const valor = this.visao.patrimonioLiquido();
       untracked(() => {
         const mes = mesDaData(this.hoje);

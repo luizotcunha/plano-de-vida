@@ -64,7 +64,7 @@
     </table>
   </div>
   <div class="acoes">
-    <button mat-flat-button (click)="importar()" [disabled]="!contagem().selecionados">Importar {{ contagem().selecionados }} selecionado(s)</button>
+    <button mat-flat-button (click)="importar()" [disabled]="importando() || !contagem().selecionados">Importar {{ contagem().selecionados }} selecionado(s)</button>
     <button mat-button (click)="extrato.set(null)">Cancelar</button>
   </div>
 }

@@ -58,7 +58,11 @@
 .pagina.celular {
   padding: 4px calc(16px + env(safe-area-inset-right, 0px)) calc(104px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
 }
-.carregando { display: grid; gap: 12px; }
+.sem-resposta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; border-radius: var(--raio);
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
+  .texto { flex: 1 1 260px; display: grid; gap: 4px; }
+}
 
 // ---------- barra inferior (celular) ----------
 .inferior {

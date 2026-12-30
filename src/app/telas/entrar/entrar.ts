@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { Autenticacao } from '../../core/autenticacao';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
@@ -9,7 +8,7 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-entrar',
-  imports: [MatButtonModule, MatProgressSpinnerModule, FaixaAtualizacao, SemaforoVersao],
+  imports: [MatButtonModule, FaixaAtualizacao, SemaforoVersao],
   template: `
     <main>
       <div class="cartao">
@@ -17,7 +16,7 @@ import { environment } from '../../../environments/environment';
         <h1>Plano de Vida</h1>
         <p class="lema">Seu dinheiro organizado hoje e planejado para o futuro.</p>
         <button mat-flat-button class="entrar" (click)="entrar()" [disabled]="entrando()">
-          @if (entrando()) { <mat-spinner diameter="20" /> } @else { Entrar com Google }
+          @if (entrando()) { <span class="giro" aria-hidden="true"></span> Entrando… } @else { Entrar com Google }
         </button>
         <p class="ajuda">O primeiro login em cada aparelho precisa de internet; depois o app funciona offline.</p>
         <app-faixa-atualizacao />

@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { collection, getDocsFromServer, Timestamp } from 'firebase/firestore';
 import { Autenticacao } from '../../core/autenticacao';
 import { FIREBASE } from '../../core/firebase';
+import { esperaVisivel } from '../../ui/espera';
 import { Relogio } from '../../core/relogio';
 
 interface Ficha {
@@ -31,18 +32,22 @@ interface Ficha {
       (acesso) e a cada 10 minutos (alteração).
     </p>
     <div class="topo">
-      @if (!carregando() && !erro()) {
+      @if (fichas().length) {
         <div class="numeros">
           <div class="numero"><strong>{{ fichas().length }}</strong><span>contas</span></div>
           <div class="numero"><strong>{{ ativos7() }}</strong><span>ativas nos últimos 7 dias</span></div>
         </div>
       }
-      <button mat-stroked-button (click)="carregar()" [disabled]="carregando()"><mat-icon>refresh</mat-icon> Atualizar</button>
+      <button mat-stroked-button (click)="carregar()" [disabled]="carregando()">@if (atualizando()) { <span class="giro" aria-hidden="true"></span> } @else { <mat-icon>refresh</mat-icon> } {{ atualizando() ? 'Atualizando…' : 'Atualizar' }}</button>
     </div>
     @if (erro(); as e) { <p class="erro" role="alert">{{ e }}</p> }
-    @if (carregando()) {
-      <p class="sub">Carregando…</p>
-    } @else {
+    @if (!fichas().length && atualizando()) {
+      <ul class="lista" aria-busy="true" aria-label="Carregando contas">
+        @for (i of [1, 2, 3]; track i) {
+          <li class="ficha"><span class="esqueleto" style="width: 40px; height: 40px; border-radius: 50%"></span><div class="texto"><span class="esqueleto" style="height: 14px; width: 60%"></span><span class="esqueleto" style="height: 12px; width: 40%"></span></div><span class="esqueleto" style="height: 32px; width: 160px"></span></li>
+        }
+      </ul>
+    } @else if (fichas().length || (!carregando() && !erro())) {
       <ul class="lista" aria-label="Contas">
         @for (f of fichas(); track f.uid) {
           <li class="ficha">
@@ -94,6 +99,8 @@ export class Usuarios implements OnInit {
 
   protected readonly fichas = signal<Ficha[]>([]);
   protected readonly carregando = signal(true);
+  /** Só aparece se demorar; ao atualizar, a lista anterior continua na tela. */
+  protected readonly atualizando = esperaVisivel(computed(() => (this.carregando() ? true : null)));
   protected readonly erro = signal<string | null>(null);
   protected readonly meuUid = computed(() => this.auth.usuario()?.uid);
   protected readonly ativos7 = computed(() => {
