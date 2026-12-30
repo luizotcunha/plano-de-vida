@@ -92,7 +92,7 @@ export class Visao {
     const hoje = this.hoje();
     return (this.dados.cartoes() as Cartao[]).flatMap((cartao) =>
       resumoDasFaturas(cartao, this.dados.lancamentos(), this.dados.pagamentosFatura(), hoje)
-        .filter((f) => f.situacao !== 'paga' && f.total !== 0)
+        .filter((f) => f.situacao !== 'paga' && f.restante !== 0)
         .map((f) => ({ cartao, ...f })),
     );
   });
@@ -107,7 +107,7 @@ export class Visao {
       reservaAtual: this.reserva(),
       investimentosAtuais: this.investimentos(),
       saldosContas: this.totalContas(),
-      faturasEmAberto: this.faturasEmAberto().reduce((s, f) => s + f.total, 0),
+      faturasEmAberto: this.faturasEmAberto().reduce((s, f) => s + f.restante, 0),
     }),
   );
 

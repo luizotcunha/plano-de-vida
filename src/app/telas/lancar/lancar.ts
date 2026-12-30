@@ -13,12 +13,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
 import { Relogio } from '../../core/relogio';
-import { Dados } from '../../dados/dados';
+import { Dados, OperacaoLote } from '../../dados/dados';
 import {
   Cartao,
   compraTravada,
   dataValida,
   descricoesFrequentes,
+  ehPagamentoParcial,
+  parecidosComOutraCategoria,
+  regraParaLembrar,
   DestinoAporte,
   mesDaData,
   normalizar,
@@ -121,7 +124,7 @@ export class Lancar {
   });
   protected readonly travado = computed(() => {
     const o = this.original();
-    return !!o && compraTravada(o, this.dados.pagamentosFatura());
+    return !!o && (ehPagamentoParcial(o) || compraTravada(o, this.dados.pagamentosFatura()));
   });
 
   /** Modelo do formulário: recomeça só quando muda a origem (novo, editar ou duplicar). */
@@ -490,8 +493,11 @@ export class Lancar {
       if (id) {
         // Só este lançamento: mantém grupo e parcela originais.
         const { grupoId: _g, parcela: _p, totalParcelas: _t, ...campos } = itens[0];
+        const antes = this.original();
         this.dados.atualizar('lancamentos', id, campos);
-        this.snack.open('Lançamento alterado.', undefined, { duration: 2500 });
+        if (!antes || !campos.categoriaId || antes.categoriaId === campos.categoriaId || !this.oferecerParecidos({ ...antes, ...campos }, campos.categoriaId)) {
+          this.snack.open('Lançamento alterado.', undefined, { duration: 2500 });
+        }
         void this.router.navigateByUrl(this.voltarPara());
         return;
       }
@@ -513,6 +519,32 @@ export class Lancar {
     } catch (e) {
       this.erros.set([(e as Error).message]);
     }
+  }
+
+  /** Compra de fatura paga: a categoria não muda nenhum total, então pode. */
+  protected mudarSoCategoria(categoriaId: string): void {
+    const o = this.original();
+    if (!o || !categoriaId || o.categoriaId === categoriaId) return;
+    this.dados.atualizar('lancamentos', o.id, { categoriaId });
+    if (!this.oferecerParecidos(o, categoriaId)) this.snack.open('Categoria alterada.', undefined, { duration: 2500 });
+  }
+
+  /** Categoria corrigida: oferece corrigir os parecidos e lembrar a escolha (cria uma regra). */
+  private oferecerParecidos(l: Lancamento, categoriaId: string): boolean {
+    if (l.tipo !== 'saida' && l.tipo !== 'entrada') return false;
+    const parecidos = parecidosComOutraCategoria(l, categoriaId, this.dados.lancamentos());
+    if (!parecidos.length) return false;
+    const regra = regraParaLembrar(l.descricao ?? '', l.tipo, categoriaId, this.dados.regras());
+    this.snack
+      .open(`Categoria alterada. Há mais ${parecidos.length} com a mesma descrição.`, 'Mudar todos e lembrar', { duration: 10000 })
+      .onAction()
+      .subscribe(() => {
+        const ops: OperacaoLote[] = parecidos.map((x) => ({ tipo: 'atualizar', colecao: 'lancamentos', id: x.id, dados: { categoriaId } }));
+        if (regra) ops.push(regra.id ? { tipo: 'atualizar', colecao: 'regras', id: regra.id, dados: { categoriaId } } : { tipo: 'criar', colecao: 'regras', dados: { ...regra.dados } });
+        this.dados.lote(ops);
+        this.snack.open(`${parecidos.length} lançamento(s) alterado(s). O app vai lembrar.`, undefined, { duration: 3000 });
+      });
+    return true;
   }
 
   /** "Repetir sem data para acabar": cria a conta fixa; o lançamento do mês é gerado na hora. */

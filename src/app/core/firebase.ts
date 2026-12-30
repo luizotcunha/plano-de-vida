@@ -32,8 +32,10 @@ export function iniciarFirebase(): Firebase {
     ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
     : getAuth(app);
   if (environment.usarEmulador) {
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    // Os testes podem usar vários emuladores ao mesmo tempo (e2e/util.mjs).
+    const portas = (globalThis as { __portasEmulador?: { firestore: number; auth: number } }).__portasEmulador ?? { firestore: 8080, auth: 9099 };
+    connectFirestoreEmulator(db, '127.0.0.1', portas.firestore);
+    connectAuthEmulator(auth, `http://127.0.0.1:${portas.auth}`, { disableWarnings: true });
   }
   return { app, auth, db };
 }

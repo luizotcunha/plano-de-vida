@@ -18,11 +18,12 @@
         <span class="rotulo">Fatura de {{ a.fatura | mes: true }} · {{ a.situacao === 'fechada' ? 'fechada' : 'aberta' }}</span>
         <span class="total"><app-valor [centavos]="a.total" /></span>
         <span class="datas">
+          @if (a.parcial) { Falta {{ a.restante | dinheiro }} · }
           @if (a.situacao === 'aberta' && c.diasFechar !== null && c.diasFechar >= 0) { Fecha em {{ c.diasFechar }} dia(s) · }
           Vence {{ a.vencimento | data: true }}@if (c.diasVencer !== null && c.diasVencer >= 0) { (em {{ c.diasVencer }} dia(s)) }
         </span>
         <div class="acoes">
-          @if (a.total > 0) {
+          @if (a.restante > 0) {
             <button mat-flat-button class="pagar" (click)="pagar(c.cartao, a)">Pagar fatura</button>
           }
           <button mat-stroked-button class="ajustar" (click)="ajustar(c.cartao, a)"><mat-icon>edit</mat-icon> Ajustar valor</button>
@@ -125,14 +126,10 @@
     <ul class="compras">
       @for (l of f.compras; track l.id) {
         <li>
-          @if (f.pagamento) {
+          <a class="editar" [routerLink]="['/lancar', l.id]" [queryParams]="{ de: 'cartoes' }">
             <ng-container *ngTemplateOutlet="compra; context: { $implicit: l }" />
-          } @else {
-            <a class="editar" [routerLink]="['/lancar', l.id]" [queryParams]="{ de: 'cartoes' }">
-              <ng-container *ngTemplateOutlet="compra; context: { $implicit: l }" />
-              <mat-icon aria-label="Editar">edit</mat-icon>
-            </a>
-          }
+            <mat-icon [attr.aria-label]="f.pagamento ? 'Mudar categoria' : 'Editar'">{{ f.pagamento ? 'sell' : 'edit' }}</mat-icon>
+          </a>
         </li>
       } @empty {
         <li class="vazio">Nenhuma compra nesta fatura.</li>
@@ -141,13 +138,25 @@
         <li><span>Fatura em andamento ao começar a usar o app</span><span class="valor">{{ cartao.faturaInicial | dinheiro }}</span></li>
       }
     </ul>
+    @if (f.parciais.length) {
+      <ul class="compras" aria-label="Pagamentos parciais">
+        @for (l of f.parciais; track l.id) {
+          <li>
+            <span>{{ l.data | data: true }} · Pago com {{ nomes().get(l.contaId) }}</span>
+            <span class="valor">− {{ l.valor | dinheiro }}</span>
+            @if (!f.pagamento) { <button mat-icon-button (click)="excluirParcial(l)" aria-label="Excluir pagamento parcial"><mat-icon>delete</mat-icon></button> }
+          </li>
+        }
+        @if (!f.pagamento) { <li><strong>Falta pagar</strong><strong class="valor">{{ f.restante | dinheiro }}</strong></li> }
+      </ul>
+    }
 
     <mat-action-row>
       @if (f.pagamento) {
         <button mat-button (click)="desfazer(cartao, f)"><mat-icon>undo</mat-icon> Desfazer pagamento</button>
       } @else {
         <button mat-button (click)="ajustar(cartao, f)"><mat-icon>edit</mat-icon> Ajustar valor</button>
-        <button mat-flat-button (click)="pagar(cartao, f)" [disabled]="f.total <= 0"><mat-icon>payments</mat-icon> Pagar {{ f.total | dinheiro }}</button>
+        <button mat-flat-button (click)="pagar(cartao, f)" [disabled]="f.restante <= 0"><mat-icon>payments</mat-icon> Pagar {{ f.restante | dinheiro }}</button>
       }
     </mat-action-row>
   </mat-expansion-panel>

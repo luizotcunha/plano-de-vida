@@ -78,7 +78,7 @@ export function faturasDoMes(
       resumoDasFaturas(cartao, lancamentos, pagamentos, hoje)
         .filter((f) => f.mesDaDespesa === mes)
         .map((f) => {
-          const valor = f.pagamento?.valor ?? f.total;
+          const valor = f.pagamento ? f.pagamento.valor + f.parcial : f.total;
           const doMes = comprasDaFatura(cartao.id, f.fatura, lancamentos)
             .filter((l) => mesDaData(l.data) === mes)
             .reduce((s, l) => s + l.valor, 0);

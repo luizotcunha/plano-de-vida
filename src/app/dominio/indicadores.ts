@@ -1,4 +1,5 @@
 import { mesDaData, somarMeses } from './datas';
+import { MINIMO_MESMO_VALOR } from './importacao';
 import { LinhaCategoria, realizadoPorCategoria } from './planejamento';
 import { normalizar } from './texto';
 import { ativo, Categoria, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura } from './tipos';
@@ -106,6 +107,31 @@ export function possiveisDuplicados(lancamentos: readonly Lancamento[], hoje: Da
     if (par) pares.push(par);
   }
   return pares.sort((a, b) => b[0].data.localeCompare(a[0].data));
+}
+
+/** Mesmo gasto na conta e no cartão (mesmo dia e valor, a partir de R$ 10), nos últimos 30 dias. */
+export function repetidosEntreContaECartao(
+  lancamentos: readonly Lancamento[],
+  contas: readonly Conta[],
+  hoje: DataISO,
+): [Lancamento, Lancamento][] {
+  const desde = new Date(Date.parse(hoje) - DIAS_DUPLICADOS * 86_400_000).toISOString().slice(0, 10);
+  const cartoes = new Set(contas.filter((c) => c.tipo === 'cartao').map((c) => c.id));
+  const saidas = lancamentos.filter(
+    (l) => ativo(l) && l.tipo === 'saida' && l.valor >= MINIMO_MESMO_VALOR && l.data >= desde && l.data <= hoje && !l.recorrenciaId && !l.totalParcelas,
+  );
+  const noCartao = saidas.filter((l) => cartoes.has(l.contaId));
+  const usados = new Set<string>();
+  return saidas
+    .filter((l) => !cartoes.has(l.contaId))
+    .flatMap((a): [Lancamento, Lancamento][] => {
+      // Os dois vindos do banco: ele sabe que são dois.
+      const b = noCartao.find((x) => !usados.has(x.id) && x.data === a.data && x.valor === a.valor && !(x.importadoId && a.importadoId));
+      if (!b) return [];
+      usados.add(b.id);
+      return [[a, b]];
+    })
+    .sort((a, b) => b[0].data.localeCompare(a[0].data));
 }
 
 function suspeitos(a: Lancamento, b: Lancamento): boolean {

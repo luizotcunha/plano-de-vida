@@ -113,6 +113,45 @@ export function totalDaFatura(
   return compras + inicial;
 }
 
+/**
+ * Pagamentos parciais de uma fatura: transferências da conta para o cartão,
+ * com a fatura marcada. Tiram o dinheiro da conta, mas não são despesa nem
+ * fecham a fatura; o pagamento do que falta (PagamentoFatura) é que fecha.
+ */
+export function pagamentosParciais(cartaoId: string, fatura: MesISO, lancamentos: readonly Lancamento[]): Lancamento[] {
+  return lancamentos.filter((l) => ativo(l) && ehPagamentoParcial(l) && l.contaDestinoId === cartaoId && l.fatura === fatura);
+}
+
+export function ehPagamentoParcial(l: Lancamento): boolean {
+  return l.tipo === 'transferencia' && !!l.fatura;
+}
+
+/** Quanto já foi pago em partes. */
+export function pagoEmPartes(cartaoId: string, fatura: MesISO, lancamentos: readonly Lancamento[]): Centavos {
+  return pagamentosParciais(cartaoId, fatura, lancamentos).reduce((s, l) => s + l.valor, 0);
+}
+
+/** Lançamento de um pagamento parcial. */
+export function lancamentoParcial(p: { cartao: Cartao; fatura: MesISO; contaId: string; data: DataISO; valor: Centavos }): Omit<Lancamento, 'id'> {
+  return {
+    tipo: 'transferencia',
+    data: p.data,
+    valor: p.valor,
+    contaId: p.contaId,
+    contaDestinoId: p.cartao.id,
+    categoriaId: null,
+    destinoAporte: null,
+    metaId: null,
+    descricao: `Pagamento parcial da fatura ${p.cartao.nome}`,
+    grupoId: null,
+    parcela: null,
+    totalParcelas: null,
+    fatura: p.fatura,
+    recorrenciaId: null,
+    importadoId: null,
+  };
+}
+
 /** Faturas (meses) que têm compras ou fatura inicial, em ordem. */
 export function faturasDoCartao(cartao: Cartao, lancamentos: readonly Lancamento[]): MesISO[] {
   const meses = new Set<MesISO>();
@@ -128,8 +167,8 @@ export function faturasDoCartao(cartao: Cartao, lancamentos: readonly Lancamento
 export type ResultadoValidacao = { ok: true } | { ok: false; motivo: string };
 
 /**
- * Pagamento parcial está fora desta versão: o valor pago deve ser igual
- * ao total da fatura.
+ * O valor pago vai até o que falta da fatura. Menor que isso é pagamento
+ * parcial (lancamentoParcial); igual fecha a fatura.
  */
 export function validarPagamento(
   cartao: Cartao,
@@ -141,13 +180,9 @@ export function validarPagamento(
   if (faturaPaga(cartao.id, fatura, pagamentos)) {
     return { ok: false, motivo: 'Esta fatura já está paga.' };
   }
-  const total = totalDaFatura(cartao, fatura, lancamentos);
-  if (valorPago !== total) {
-    return {
-      ok: false,
-      motivo: 'O valor pago deve ser igual ao total da fatura (pagamento parcial não é aceito).',
-    };
-  }
+  const falta = totalDaFatura(cartao, fatura, lancamentos) - pagoEmPartes(cartao.id, fatura, lancamentos);
+  if (!Number.isInteger(valorPago) || valorPago <= 0) return { ok: false, motivo: 'Informe um valor maior que zero.' };
+  if (valorPago > falta) return { ok: false, motivo: 'O valor é maior do que falta pagar nesta fatura.' };
   return { ok: true };
 }
 
@@ -156,11 +191,9 @@ export function compraTravada(
   lancamento: Lancamento,
   pagamentos: readonly PagamentoFatura[],
 ): boolean {
-  return (
-    lancamento.tipo === 'saida' &&
-    !!lancamento.fatura &&
-    faturaPaga(lancamento.contaId, lancamento.fatura, pagamentos)
-  );
+  if (!lancamento.fatura) return false;
+  if (ehPagamentoParcial(lancamento)) return faturaPaga(lancamento.contaDestinoId ?? '', lancamento.fatura, pagamentos);
+  return lancamento.tipo === 'saida' && faturaPaga(lancamento.contaId, lancamento.fatura, pagamentos);
 }
 
 export interface DiferencaFatura {
@@ -186,13 +219,14 @@ export function diferencasEmFaturasPagas(
     const cartao = cartoes.find((c) => c.id === p.cartaoId);
     if (!cartao) continue;
     const total = totalDaFatura(cartao, p.fatura, lancamentos);
-    if (total !== p.valor) {
+    const pago = p.valor + pagoEmPartes(cartao.id, p.fatura, lancamentos);
+    if (total !== pago) {
       resultado.push({
         cartaoId: p.cartaoId,
         fatura: p.fatura,
-        pago: p.valor,
+        pago,
         total,
-        diferenca: total - p.valor,
+        diferenca: total - pago,
       });
     }
   }
@@ -226,6 +260,10 @@ export interface ResumoFatura {
   fechamento: DataISO;
   vencimento: DataISO;
   total: Centavos;
+  /** Pago em partes (sem contar o pagamento que fecha a fatura). */
+  parcial: Centavos;
+  /** O que falta pagar (0 se a fatura está paga). */
+  restante: Centavos;
   situacao: SituacaoFatura;
   pagamento: PagamentoFatura | undefined;
   /** Mês em que as compras desta fatura contam como despesa. */
@@ -248,11 +286,15 @@ export function resumoDasFaturas(
   return [...meses].sort().map((fatura) => {
     const pagamento = pagamentoDaFatura(cartao.id, fatura, pagamentos);
     const fechamento = fechamentoDaFatura(fatura, cartao.diaFechamento, cartao.diaVencimento);
+    const total = totalDaFatura(cartao, fatura, lancamentos);
+    const parcial = pagoEmPartes(cartao.id, fatura, lancamentos);
     return {
       fatura,
       fechamento,
       vencimento: vencimentoDaFatura(fatura, cartao.diaVencimento),
-      total: totalDaFatura(cartao, fatura, lancamentos),
+      total,
+      parcial,
+      restante: pagamento ? 0 : total - parcial,
       situacao: pagamento ? 'paga' : hoje >= fechamento ? 'fechada' : 'aberta',
       pagamento,
       mesDaDespesa: pagamento ? mesDaData(pagamento.data) : fatura,
@@ -322,7 +364,7 @@ export function limiteDisponivel(
     0,
     resumoDasFaturas(cartao, lancamentos, pagamentos, hoje)
       .filter((f) => f.situacao !== 'paga')
-      .reduce((s, f) => s + f.total, 0),
+      .reduce((s, f) => s + f.restante, 0),
   );
   return { limite: cartao.limite, usado, disponivel: cartao.limite - usado };
 }

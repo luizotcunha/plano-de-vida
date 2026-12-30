@@ -4,7 +4,9 @@ import {
   faturaDaCompra,
   faturaSugerida,
   fechamentoDaFatura,
+  lancamentoParcial,
   parcelar,
+  resumoDasFaturas,
   totalDaFatura,
   validarPagamento,
   vencimentoDaFatura,
@@ -124,9 +126,22 @@ describe('total, pagamento e travas', () => {
     expect(totalDaFatura(ci, '2027-01', lancs)).toBe(63050);
     expect(totalDaFatura(ci, '2027-02', lancs)).toBe(9999);
   });
-  it('pagamento deve ser igual ao total (sem pagamento parcial)', () => {
+  it('pagamento parcial: aceita menos que o total, abate do que falta e não fecha a fatura', () => {
+    const parte = { ...lancamentoParcial({ cartao: c, fatura: '2027-01', contaId: 'cc', data: '2027-01-05', valor: 3050 }), id: 'p1' };
+    const com = [...lancs, parte];
+    expect(validarPagamento(c, '2027-01', 13051, lancs, []).ok).toBe(false);
+    expect(validarPagamento(c, '2027-01', 0, lancs, []).ok).toBe(false);
+    expect(validarPagamento(c, '2027-01', 10000, com, []).ok).toBe(true);
+    expect(validarPagamento(c, '2027-01', 10001, com, []).ok).toBe(false);
+    const f = resumoDasFaturas(c, com, [], '2027-01-06').find((x) => x.fatura === '2027-01')!;
+    expect([f.total, f.parcial, f.restante, f.situacao === 'paga']).toEqual([13050, 3050, 10000, false]);
+    // paga com o que faltava: sem diferença, e a parte fica travada
+    expect(diferencasEmFaturasPagas([c], com, [pagamento('2027-01', 10000)])).toEqual([]);
+    expect(compraTravada(parte, [pagamento('2027-01', 10000)])).toBe(true);
+  });
+  it('pagamento vai até o total', () => {
     expect(validarPagamento(c, '2027-01', 13050, lancs, []).ok).toBe(true);
-    expect(validarPagamento(c, '2027-01', 13000, lancs, []).ok).toBe(false);
+    expect(validarPagamento(c, '2027-01', 13000, lancs, []).ok).toBe(true);
     expect(validarPagamento(c, '2027-01', 13050, lancs, [pagamento('2027-01', 13050)]).ok).toBe(false);
   });
   it('compra de fatura paga fica travada; desfeito o pagamento, destrava', () => {

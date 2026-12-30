@@ -190,7 +190,7 @@
           <li>
             <app-icone-categoria tipo="fatura" [pequeno]="true" />
             <span class="nome">{{ f.cartao.nome }}<span class="sub">vence {{ f.vencimento | data: true }}</span></span>
-            <span class="valor"><app-valor [centavos]="f.total" /></span>
+            <span class="valor"><app-valor [centavos]="f.restante" /></span>
           </li>
         } @empty {
           <li class="nota">Nenhuma fatura em aberto.</li>

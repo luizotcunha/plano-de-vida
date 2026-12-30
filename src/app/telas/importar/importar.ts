@@ -8,14 +8,22 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { Atividade } from '../../core/atividade';
 import { Arquivos } from '../../core/arquivos';
+import { linhasDoPdf } from '../../core/leitor-pdf';
 import { Relogio } from '../../core/relogio';
 import { OperacaoLote } from '../../dados/dados';
 import { Dados } from '../../dados/dados';
 import {
   Cartao,
+  chaveDescricao,
+  conferirImportacao,
   ExtratoLido,
+  gravacoesDaImportacao,
+  Lancamento,
+  lerPdf,
+  normalizar,
+  regraParaLembrar,
+  sugerirCategoria,
   faturaDaCompra,
-  lancamentoImportado,
   LinhaImportacao,
   lerExtrato,
   prepararImportacao,
@@ -25,6 +33,7 @@ import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 
 const ROTULO_ACAO: Record<LinhaImportacao['acao'], string> = {
   novo: 'Novo',
+  fatura: 'Paga fatura',
   conciliar: 'Já lançado',
   duplicado: 'Já importado',
   ignorar: 'Ignorado',
@@ -54,7 +63,11 @@ export class Importar {
   protected readonly nomeArquivo = signal('');
   protected readonly erro = signal('');
   /** Escolhas por transação: incluir e categoria. */
-  private readonly escolhas = signal<Record<string, { incluir?: boolean; categoriaId?: string | null }>>({});
+  private readonly escolhas = signal<Record<string, { incluir?: boolean; categoriaId?: string | null; separado?: boolean }>>({});
+  /** Criar regras com as categorias escolhidas à mão. */
+  protected readonly lembrar = signal(true);
+  /** Mandar para a lixeira o ajuste de saldo que o extrato já explica. */
+  protected readonly tirarAjuste = signal(true);
 
   protected readonly conta = computed(() => this.dados.contasAtivas().find((c) => c.id === this.opcoes().contaId));
   protected readonly ehCartao = computed(() => this.conta()?.tipo === 'cartao');
@@ -62,7 +75,9 @@ export class Importar {
     const c = this.conta();
     if (c?.tipo !== 'cartao') return [];
     const atual = faturaDaCompra(this.relogio.hoje(), (c as Cartao).diaFechamento, (c as Cartao).diaVencimento);
-    return [-3, -2, -1, 0, 1].map((d) => somarMeses(atual, d));
+    const lista = [-3, -2, -1, 0, 1].map((d) => somarMeses(atual, d));
+    const doArquivo = this.extrato()?.fatura;
+    return doArquivo && !lista.includes(doArquivo) ? [...lista, doArquivo].sort() : lista;
   });
 
   protected readonly linhas = computed(() => {
@@ -74,7 +89,9 @@ export class Importar {
     return prepararImportacao({
       extrato: e,
       conta: c,
-      lancamentos: this.dados.todos('lancamentos') as never,
+      lancamentos: this.dados.todos('lancamentos') as Lancamento[],
+      cartoes: this.dados.cartoes() as Cartao[],
+      separadas: new Set(Object.keys(esc).filter((id) => esc[id].separado)),
       pagamentos: this.dados.pagamentosFatura(),
       regras: this.dados.regras(),
       inverterSinais: o.inverterSinais,
@@ -84,13 +101,14 @@ export class Importar {
       return {
         ...l,
         categoriaId: x.categoriaId !== undefined ? x.categoriaId : l.categoriaId,
-        incluir: l.acao === 'novo' || l.acao === 'conciliar' ? (x.incluir ?? true) : false,
+        incluir: l.acao === 'novo' || l.acao === 'conciliar' || l.acao === 'fatura' ? (x.incluir ?? !l.desmarcada) : false,
+        separado: !!x.separado,
       };
     });
   });
 
   protected readonly contagem = computed(() => {
-    const c = { novo: 0, conciliar: 0, duplicado: 0, ignorar: 0, selecionados: 0 };
+    const c = { novo: 0, fatura: 0, conciliar: 0, duplicado: 0, ignorar: 0, selecionados: 0 };
     for (const l of this.linhas()) {
       c[l.acao]++;
       if (l.incluir) c.selecionados++;
@@ -103,6 +121,24 @@ export class Importar {
   }));
   protected readonly semCategoria = computed(() => this.linhas().filter((l) => l.incluir && l.acao === 'novo' && !l.categoriaId).length);
 
+  /** O app, como ficará depois de importar, contra o saldo ou o total do banco. */
+  protected readonly conferencia = computed(() => {
+    const extrato = this.extrato();
+    const conta = this.conta();
+    if (!extrato || !conta) return null;
+    return conferirImportacao({
+      extrato,
+      conta,
+      linhas: this.linhas(),
+      lancamentos: this.dados.lancamentos(),
+      pagamentos: this.dados.pagamentosFatura(),
+      cartoes: this.dados.cartoes() as Cartao[],
+      fatura: this.opcoes().fatura || null,
+    });
+  });
+  protected readonly escolheuCategoria = computed(() => Object.values(this.escolhas()).some((e) => !!e.categoriaId));
+  protected readonly abs = Math.abs;
+
   protected async escolherArquivo(evento: Event): Promise<void> {
     const input = evento.target as HTMLInputElement;
     const arquivo = input.files?.[0];
@@ -111,15 +147,20 @@ export class Importar {
     this.erro.set('');
     this.escolhas.set({});
     try {
-      const e = await this.atividade.durante('Lendo o extrato', async () => lerExtrato(await this.arquivos.lerTexto(arquivo)));
+      const e = await this.atividade.durante('Lendo o extrato', async () =>
+        /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf' ? lerPdf(await linhasDoPdf(arquivo)) : lerExtrato(await this.arquivos.lerTexto(arquivo)),
+      );
       if (!e.transacoes.length) throw new Error('Nenhuma transação encontrada no arquivo.');
       this.extrato.set(e);
       this.nomeArquivo.set(arquivo.name);
-      // OFX de cartão: sugere um cartão como conta.
-      if (e.cartao && !this.ehCartao()) {
-        const cartao = this.dados.contasAtivas().find((c) => c.tipo === 'cartao');
-        if (cartao) this.opcoes.update((o) => ({ ...o, contaId: cartao.id }));
+      // O arquivo diz se é de cartão (ou de conta, no PDF): sugere a certa.
+      if (e.cartao !== this.ehCartao() && (e.cartao || e.formato === 'pdf')) {
+        const servem = this.dados.contasAtivas().filter((c) => (c.tipo === 'cartao') === e.cartao);
+        const certa = (e.formato === 'pdf' && servem.find((c) => normalizar(c.nome).includes('mercado pago'))) || servem[0];
+        if (certa) this.opcoes.update((o) => ({ ...o, contaId: certa.id }));
       }
+      this.opcoes.update((o) => ({ ...o, fatura: e.fatura ?? (e.formato === 'pdf' ? '' : o.fatura), inverterSinais: e.formato === 'pdf' ? false : o.inverterSinais }));
+      this.tirarAjuste.set(true);
     } catch (err) {
       this.extrato.set(null);
       this.erro.set((err as Error).message);
@@ -130,8 +171,36 @@ export class Importar {
     this.escolhas.update((e) => ({ ...e, [id]: { ...e[id], incluir } }));
   }
 
+  /** Vale também para as outras linhas novas com a mesma descrição. */
   protected definirCategoria(id: string, categoriaId: string): void {
-    this.escolhas.update((e) => ({ ...e, [id]: { ...e[id], categoriaId } }));
+    const linhas = this.linhas();
+    const esta = linhas.find((l) => l.transacao.id === id);
+    if (!esta) return;
+    const chave = chaveDescricao(esta.transacao.descricao);
+    const iguais = linhas.filter((l) => l === esta || (chave && l.acao === 'novo' && l.tipo === esta.tipo && chaveDescricao(l.transacao.descricao) === chave));
+    this.escolhas.update((e) => ({ ...e, ...Object.fromEntries(iguais.map((l) => [l.transacao.id, { ...e[l.transacao.id], categoriaId }])) }));
+  }
+
+  /** "Não é a recorrente": lança como um movimento novo. */
+  protected separar(id: string, separado: boolean): void {
+    this.escolhas.update((e) => ({ ...e, [id]: { ...e[id], separado } }));
+  }
+
+  /** Regras para as categorias escolhidas à mão que o app não sugeriria sozinho. */
+  private regrasALembrar(): OperacaoLote[] {
+    const esc = this.escolhas();
+    const regras = this.dados.regras();
+    const feitas = new Set<string>();
+    return this.linhas().flatMap((l): OperacaoLote[] => {
+      const categoriaId = esc[l.transacao.id]?.categoriaId;
+      const chave = `${l.tipo}|${chaveDescricao(l.transacao.descricao)}`;
+      if (l.acao !== 'novo' || !l.incluir || !categoriaId || feitas.has(chave)) return [];
+      feitas.add(chave);
+      if (sugerirCategoria(l.transacao.descricao, l.tipo, regras, this.dados.lancamentos())?.categoriaId === categoriaId) return [];
+      const r = regraParaLembrar(l.transacao.descricao, l.tipo, categoriaId, regras);
+      if (!r) return [];
+      return [r.id ? { tipo: 'atualizar', colecao: 'regras', id: r.id, dados: { categoriaId } } : { tipo: 'criar', colecao: 'regras', dados: { ...r.dados } }];
+    });
   }
 
   private readonly atividade = inject(Atividade);
@@ -140,15 +209,19 @@ export class Importar {
   protected async importar(): Promise<void> {
     const c = this.conta();
     if (!c || this.importando()) return;
-    const ops: OperacaoLote[] = [];
-    for (const l of this.linhas()) {
-      if (!l.incluir) continue;
-      if (l.acao === 'novo') {
-        ops.push({ tipo: 'criar', colecao: 'lancamentos', dados: { ...lancamentoImportado(l, c.id) } });
-      } else if (l.acao === 'conciliar' && l.existenteId) {
-        ops.push({ tipo: 'atualizar', colecao: 'lancamentos', id: l.existenteId, dados: { importadoId: l.transacao.id } });
+    const n = this.contagem();
+    const marcadas = this.linhas().filter((l) => l.incluir);
+    const ops = gravacoesDaImportacao(marcadas, c, this.dados.cartoes() as Cartao[]).map((g): OperacaoLote => {
+      if (g.em === 'pagamentosFatura') {
+        // Pode existir na lixeira (pagamento desfeito): mantém a data de criação.
+        const antes = this.dados.todos('pagamentosFatura').find((x) => x.id === g.id) as { criadoEm?: string } | undefined;
+        return { tipo: 'gravarComoEsta', colecao: g.em, id: g.id, dados: { ...g.dados, criadoEm: antes?.criadoEm ?? this.relogio.agoraISO(), excluidoEm: null } };
       }
-    }
+      return g.id === null ? { tipo: 'criar', colecao: g.em, dados: { ...g.dados } } : { tipo: 'atualizar', colecao: g.em, id: g.id, dados: { ...g.dados } };
+    });
+    const ajuste = this.tirarAjuste() ? this.conferencia()?.ajusteSobrando : null;
+    if (ajuste) ops.push({ tipo: 'excluir', colecao: 'lancamentos', id: ajuste.id });
+    if (this.lembrar()) ops.push(...this.regrasALembrar());
     if (!ops.length) return;
     this.importando.set(true);
     try {
@@ -159,8 +232,9 @@ export class Importar {
     } finally {
       this.importando.set(false);
     }
-    const novos = ops.filter((o) => o.tipo === 'criar').length;
-    this.snack.open(`${novos} lançamento(s) importado(s); ${ops.length - novos} conciliado(s).`, undefined, { duration: 4000 });
+    const quantos = (acao: LinhaImportacao['acao']) => marcadas.filter((l) => l.acao === acao).length;
+    const faturas = n.fatura ? `; ${quantos('fatura')} pagamento(s) de fatura` : '';
+    this.snack.open(`${quantos('novo')} lançamento(s) importado(s); ${quantos('conciliar')} conciliado(s)${faturas}.`, undefined, { duration: 4000 });
     this.extrato.set(null);
     this.nomeArquivo.set('');
   }

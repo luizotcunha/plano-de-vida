@@ -52,3 +52,34 @@ export function descricoesFrequentes(historico: readonly Lancamento[], limite = 
   }
   return [...contagem.values()].sort((a, b) => b.n - a.n).slice(0, limite).map((c) => c.texto);
 }
+
+const LIMITE_REGRA = 80;
+
+/** Outros lançamentos com a mesma descrição (sem os números) e outra categoria. */
+export function parecidosComOutraCategoria(
+  l: Pick<Lancamento, 'id' | 'tipo' | 'descricao'>,
+  categoriaId: string,
+  lancamentos: readonly Lancamento[],
+): Lancamento[] {
+  const chave = chaveDescricao(l.descricao ?? '');
+  if (!chave) return [];
+  return lancamentos.filter(
+    (x) => ativo(x) && x.id !== l.id && x.tipo === l.tipo && x.categoriaId !== categoriaId && chaveDescricao(x.descricao ?? '') === chave,
+  );
+}
+
+/**
+ * Regra que faz o app lembrar a categoria escolhida: a que já existe para o
+ * mesmo texto (a atualizar) ou uma nova. Null se a descrição é curta demais.
+ */
+export function regraParaLembrar(
+  descricao: string,
+  tipo: 'entrada' | 'saida',
+  categoriaId: string,
+  regras: readonly RegraCategoria[],
+): { id: string | null; dados: Pick<RegraCategoria, 'contem' | 'tipo' | 'categoriaId'> } | null {
+  const contem = normalizar(descricao).slice(0, LIMITE_REGRA).trim();
+  if (contem.length < 3) return null;
+  const existente = regras.find((r) => ativo(r) && r.tipo === tipo && normalizar(r.contem) === contem);
+  return { id: existente?.id ?? null, dados: { contem, tipo, categoriaId } };
+}

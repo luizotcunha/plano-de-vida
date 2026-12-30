@@ -1,5 +1,6 @@
 <p class="ajuda">
-  Baixe o extrato da conta ou a fatura do cartão no site/app do banco em <strong>OFX</strong> (melhor) ou <strong>CSV</strong> e escolha o arquivo aqui.
+  Baixe o extrato da conta ou a fatura do cartão no site/app do banco em <strong>PDF</strong> (só Mercado Pago), <strong>OFX</strong> ou <strong>CSV</strong> e escolha o arquivo aqui.
+  O arquivo é lido no seu aparelho e não é enviado a lugar nenhum.
   O app não duplica: transações já importadas são puladas e as que você já lançou à mão são só marcadas como conferidas.
   A categoria vem das suas <a routerLink="/regras">regras</a> e do seu histórico.
 </p>
@@ -22,7 +23,7 @@
   }
   <mat-checkbox [formField]="f.inverterSinais">Inverter sinais (se compras aparecerem como entradas)</mat-checkbox>
   <button mat-flat-button (click)="arquivo.click()"><mat-icon>upload</mat-icon> Escolher arquivo</button>
-  <input #arquivo type="file" accept=".ofx,.csv,.txt,application/x-ofx,text/csv" (change)="escolherArquivo($event)" aria-label="Arquivo do extrato" hidden />
+  <input #arquivo type="file" accept=".pdf,.ofx,.csv,.txt,application/pdf,application/x-ofx,text/csv" (change)="escolherArquivo($event)" aria-label="Arquivo do extrato" hidden />
 </div>
 
 @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
@@ -30,10 +31,35 @@
 @if (extrato()) {
   <p class="resumo">
     <strong>{{ nomeArquivo() }}</strong> ({{ extrato()!.formato.toUpperCase() }}):
-    {{ contagem().novo }} novo(s) · {{ contagem().conciliar }} já lançado(s) · {{ contagem().duplicado }} já importado(s)
+    {{ contagem().novo }} novo(s) ·@if (contagem().fatura) { {{ contagem().fatura }} pagamento(s) de fatura · } {{ contagem().conciliar }} já lançado(s) · {{ contagem().duplicado }} já importado(s)
     @if (contagem().ignorar) { · {{ contagem().ignorar }} ignorado(s) }
   </p>
   @if (semCategoria()) { <p class="aviso">{{ semCategoria() }} lançamento(s) sem categoria. Escolha abaixo ou crie <a routerLink="/regras">regras</a>.</p> }
+
+  @if (conferencia(); as c) {
+    <section class="conferencia" [class.bate]="!c.diferenca || (c.ajusteSobrando && tirarAjuste())" aria-label="Conferência com o banco">
+      <p>
+        <mat-icon aria-hidden="true">{{ !c.diferenca || (c.ajusteSobrando && tirarAjuste()) ? 'check_circle' : 'warning' }}</mat-icon>
+        @if (c.tipo === 'saldo') { Saldo em {{ c.quando | data }} } @else { Fatura de {{ c.quando | mes }} }
+        depois de importar: <strong>{{ (c.ajusteSobrando && tirarAjuste() ? c.banco : c.app) | dinheiro }}</strong> no app e <strong>{{ c.banco | dinheiro }}</strong> no banco.
+        @if (!c.diferenca || (c.ajusteSobrando && tirarAjuste())) { Tudo certo. } @else { <strong>Diferença de {{ abs(c.diferenca) | dinheiro }}</strong> ({{ c.diferenca > 0 ? 'a mais' : 'a menos' }} no app). }
+      </p>
+      @if (c.ajusteSobrando; as a) {
+        <mat-checkbox [checked]="tirarAjuste()" (change)="tirarAjuste.set($event.checked)">
+          Excluir o ajuste de saldo de {{ a.valor | dinheiro }} ({{ a.data | data }}): o extrato já trouxe esse dinheiro
+        </mat-checkbox>
+      } @else if (c.diferenca) {
+        @if (c.deAntes) { <p>{{ abs(c.deAntes) | dinheiro }} já vinham de antes deste extrato. Confira o saldo inicial da conta ou importe o mês anterior.</p> }
+        @if (c.soNoApp.length) {
+          <p>Está no app, mas não no arquivo do banco:</p>
+          <ul>
+            @for (l of c.soNoApp.slice(0, 8); track l.id) { <li>{{ l.data | data: true }} · {{ l.descricao || 'Sem descrição' }} · {{ l.valor | dinheiro }}</li> }
+            @if (c.soNoApp.length > 8) { <li>e mais {{ c.soNoApp.length - 8 }}</li> }
+          </ul>
+        }
+      }
+    </section>
+  }
 
   <div class="rolagem">
     <table class="tabela">
@@ -42,17 +68,26 @@
         @for (l of linhas(); track l.transacao.id) {
           <tr [class.apagada]="!l.incluir">
             <td>
-              @if (l.acao === 'novo' || l.acao === 'conciliar') {
+              @if (l.acao === 'novo' || l.acao === 'conciliar' || l.acao === 'fatura') {
                 <mat-checkbox [checked]="l.incluir" (change)="marcar(l.transacao.id, $event.checked)" [attr.aria-label]="'Incluir ' + l.transacao.descricao" />
               }
             </td>
             <td>{{ l.transacao.data | data: true }}</td>
-            <td>{{ l.transacao.descricao }}@if (l.motivo) { <span class="etiqueta">{{ l.motivo }}</span> }</td>
+            <td>
+              {{ l.transacao.descricao }}@if (l.transacao.totalParcelas) { ({{ l.transacao.parcela }}/{{ l.transacao.totalParcelas }}) }
+              @if (l.motivo) { <span class="etiqueta">{{ l.motivo }}@if (l.pagamento && l.acao === 'fatura') { de {{ l.pagamento.fatura | mes }} }</span> }
+              @if (l.previsto; as pr) {
+                <span class="detalhe">Previsto {{ pr.valor | dinheiro }} em {{ pr.data | data: true }}; fica com o valor e a data do banco.
+                  <button mat-button class="mini" (click)="separar(l.transacao.id, true)">Não é esse</button></span>
+              }
+              @if (l.separado) { <button mat-button class="mini" (click)="separar(l.transacao.id, false)">Voltar a ligar à recorrente</button> }
+              @if (l.alerta) { <span class="detalhe alerta">{{ l.alerta }}</span> }
+            </td>
             <td class="num" [class.negativo]="l.tipo === 'saida' && l.valor > 0">{{ (l.tipo === 'saida' ? -l.valor : l.valor) | dinheiro }}</td>
             <td><span class="chip" [class]="l.acao">{{ rotuloAcao[l.acao] }}</span></td>
             <td class="cat">
               @if (l.acao === 'novo') {
-                <mat-select [value]="l.categoriaId" (valueChange)="definirCategoria(l.transacao.id, $event)" placeholder="Escolher" [attr.aria-label]="'Categoria de ' + l.transacao.descricao">
+                <mat-select [value]="l.categoriaId" (valueChange)="definirCategoria(l.transacao.id, $event)" placeholder="Escolher" [aria-label]="'Categoria de ' + l.transacao.descricao">
                   @for (c of categoriasPorTipo()[l.tipo]; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
                 </mat-select>
                 @if (l.origemCategoria && l.categoriaId) { <span class="origem">{{ l.origemCategoria === 'regra' ? 'regra' : 'histórico' }}</span> }
@@ -63,6 +98,9 @@
       </tbody>
     </table>
   </div>
+  @if (escolheuCategoria()) {
+    <mat-checkbox [checked]="lembrar()" (change)="lembrar.set($event.checked)">Lembrar as categorias que escolhi (cria regras)</mat-checkbox>
+  }
   <div class="acoes">
     <button mat-flat-button (click)="importar()" [disabled]="importando() || !contagem().selecionados">Importar {{ contagem().selecionados }} selecionado(s)</button>
     <button mat-button (click)="extrato.set(null)">Cancelar</button>

@@ -1,5 +1,5 @@
 import { semCategoria } from './indicadores';
-import { faturaPaga } from './cartao';
+import { compraTravada } from './cartao';
 import { dataValida, somarMeses, somarMesesData } from './datas';
 import { dividirEmPartes } from './dinheiro';
 import {
@@ -155,9 +155,7 @@ export function esteEProximos(l: Lancamento, todos: readonly Lancamento[]): Lanc
 
 /** Lançamentos travados (compras de fatura paga) dentro de uma lista. */
 export function travados(lista: readonly Lancamento[], pagamentos: readonly PagamentoFatura[]): Lancamento[] {
-  return lista.filter(
-    (l) => l.tipo === 'saida' && !!l.fatura && faturaPaga(l.contaId, l.fatura, pagamentos),
-  );
+  return lista.filter((l) => compraTravada(l, pagamentos));
 }
 
 export interface FiltroExtrato {
