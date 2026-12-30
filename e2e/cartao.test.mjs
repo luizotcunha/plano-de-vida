@@ -133,6 +133,31 @@ describe('Cartão', () => {
     await p().getByRole('group', { name: 'Total previsto' }).getByText(/sai R\$\s199,90/).waitFor();
   });
 
+  it('Cartões: ajusta o valor da fatura e abre a compra para editar', async () => {
+    const ajuste = async () => (await documentosNoEmulador('lancamentos')).filter((l) => l.campos.descricao?.stringValue === 'Ajuste da fatura' && !l.campos.excluidoEm?.stringValue && !l.campos.excluidoEm?.timestampValue);
+    const ajustarPara = async (valor) => {
+      await p().locator('.plastico').getByRole('button', { name: 'Ajustar valor' }).click();
+      await p().getByLabel('Valor certo da fatura (R$)').fill(valor);
+      await p().getByRole('button', { name: 'Salvar' }).click();
+      await p().locator('mat-dialog-container').waitFor({ state: 'detached' });
+    };
+    await p().goto(`${URL_APP}/cartoes`);
+    // jan/2027: 99,90 + 100,00 = 199,90
+    await ajustarPara('250,00');
+    await p().locator('.plastico .total').getByText(/250,00/).waitFor();
+    let docs = await esperarValor(ajuste, (x) => x.length === 1);
+    assert.equal(docs[0].campos.valor.integerValue, '5010');
+    await capturar(p(), 'v114-cartoes-ajuste');
+    await ajustarPara('199,90');
+    await p().locator('.plastico .total').getByText(/199,90/).waitFor();
+    await esperarValor(ajuste, (x) => x.length === 0);
+    await p().locator('mat-expansion-panel-header').first().click();
+    await p().locator('.compras .editar').filter({ hasText: 'Geladeira' }).first().click();
+    await p().waitForURL(/\/lancar\/.+de=cartoes/);
+    await p().getByRole('link', { name: 'Cancelar' }).click();
+    await p().waitForURL('**/cartoes');
+  });
+
   it('nenhum erro do Angular', () => {
     assert.deepEqual(b.erros, []);
   });

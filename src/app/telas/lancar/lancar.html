@@ -207,7 +207,7 @@
   @for (e of erros(); track e) { <p class="erro" role="alert">{{ e }}</p> }
 
   <div class="acoes">
-    <a mat-button [routerLink]="editando() ? '/extrato' : '/painel'">{{ editando() ? 'Cancelar' : 'Voltar' }}</a>
+    <a mat-button [routerLink]="editando() ? voltarPara() : '/painel'">{{ editando() ? 'Cancelar' : 'Voltar' }}</a>
     <button mat-flat-button type="submit" class="salvar" [disabled]="travado()">{{ editando() ? 'Salvar' : 'Lançar' }}</button>
   </div>
 </form>

@@ -1,8 +1,6 @@
 .cartao { margin-bottom: 32px; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
 .cartao > :not(.plastico):not(.painel) { grid-column: 1 / -1; }
 @media (max-width: 899px) { .cartao { grid-template-columns: 1fr; } }
-h2 { font: var(--mat-sys-title-large); margin: 16px 0 4px; }
-h2 .sub { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin-left: 8px; }
 h3 { font: var(--mat-sys-title-small); margin: 16px 0 8px; color: var(--mat-sys-on-surface-variant); }
 .mes { min-width: 80px; }
 .chip { font: var(--mat-sys-label-small); padding: 2px 8px; border-radius: 999px; margin-left: 8px; background: var(--mat-sys-surface-container-high); }
@@ -15,6 +13,10 @@ mat-panel-description { justify-content: space-between; gap: 8px; }
 .compras { list-style: none; padding: 0; margin: 0; }
 .compras li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .compras .valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compras .editar { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; color: inherit; text-decoration: none; }
+.compras .editar .valor { margin-left: auto; }
+.compras .editar mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+.compras .editar:hover { background: var(--mat-sys-surface-container-high); }
 .vazio { color: var(--mat-sys-on-surface-variant); }
 .aviso { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); padding: 8px 12px; border-radius: 8px; }
 @media (max-width: 599px) { .vence { display: none; } }
@@ -30,7 +32,9 @@ mat-panel-description { justify-content: space-between; gap: 8px; }
   .total { font: var(--mat-sys-display-small); font-weight: 500; color: #ffffff; }
   .datas { font: var(--mat-sys-body-medium); opacity: 0.95; }
   .dias { font: var(--mat-sys-body-small); opacity: 0.8; margin-top: 8px; }
-  .pagar { justify-self: start; margin-top: 8px; --mat-button-filled-container-color: #ffffff; --mat-button-filled-label-text-color: #0b2a5c; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ajustar { --mat-button-outlined-label-text-color: #ffffff; --mat-button-outlined-outline-color: rgb(255 255 255 / 0.6); }
+  .pagar { --mat-button-filled-container-color: #ffffff; --mat-button-filled-label-text-color: #0b2a5c; }
 }
 
 // Painel ao lado do cartão: nova compra, limite e próximas faturas

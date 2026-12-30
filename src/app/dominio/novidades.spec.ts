@@ -1,6 +1,6 @@
 import { desafio52Semanas, financiarOuJuntar, parcelaPrice, simularDividas } from './calculadoras';
 import { descricoesFrequentes, sugerirCategoria } from './categorias-sugeridas';
-import { lancamentoDeAjuste } from './conferencia';
+import { ajusteDaFatura, lancamentoDeAjuste } from './conferencia';
 import { idTransacao, lancamentoImportado, lerCsv, lerExtrato, lerOfx, prepararImportacao } from './importacao';
 import { agendaDeLembretes, idNumerico } from './lembretes';
 import { preverSaldo } from './previsao';
@@ -137,6 +137,23 @@ describe('conferência de saldo (ajuste)', () => {
     expect(ajuste).toMatchObject({ tipo: 'ajuste', valor: -850 });
     expect(saldoDaConta(cc, [...lancs, { ...ajuste, id: 'aj' }], [], '2026-12-25')).toBe(79150);
     expect(lancamentoDeAjuste('cc', 100, 100, '2026-12-25')).toBeNull();
+  });
+});
+
+describe('ajuste do valor da fatura', () => {
+  const ajustar = (app: number, certo: number, l: Lancamento[] = []) => ajusteDaFatura('cartao', '2027-01', app, certo, l, '2026-12-25');
+  const existente = (valor: number) =>
+    ({ id: 'aj', tipo: 'saida', data: '2026-12-25', valor, contaId: 'cartao', fatura: '2027-01', descricao: 'Ajuste da fatura', excluidoEm: null }) as Lancamento;
+
+  it('cria a diferença, para mais ou para menos', () => {
+    expect(ajustar(10000, 12550)).toMatchObject({ tipo: 'criar', dados: { tipo: 'saida', valor: 2550, fatura: '2027-01' } });
+    expect(ajustar(10000, 9000)).toMatchObject({ tipo: 'criar', dados: { valor: -1000 } });
+    expect(ajustar(10000, 10000)).toBeNull();
+  });
+  it('ajustar de novo muda o mesmo item, e ele some quando a diferença zera', () => {
+    expect(ajustar(12550, 13000, [existente(2550)])).toEqual({ tipo: 'atualizar', id: 'aj', valor: 3000 });
+    expect(ajustar(12550, 10000, [existente(2550)])).toEqual({ tipo: 'excluir', id: 'aj' });
+    expect(ajustar(10000, 12000, [{ ...existente(2550), fatura: '2027-02' }])).toMatchObject({ tipo: 'criar' });
   });
 });
 
