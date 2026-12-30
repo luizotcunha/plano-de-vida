@@ -80,6 +80,11 @@ export const routes: Routes = [
         loadComponent: () => import('./telas/calculadoras/calculadoras').then((m) => m.Calculadoras),
       },
       {
+        path: 'gastos',
+        title: 'Para onde foi',
+        loadComponent: () => import('./telas/gastos/gastos').then((m) => m.Gastos),
+      },
+      {
         path: 'planejar',
         title: 'Planejar',
         loadComponent: () => import('./telas/planejar/planejar').then((m) => m.Planejar),

@@ -72,6 +72,7 @@ export class Planejar {
     const fixas = totalMensalRecorrencias(this.dados.recorrencias(), mesDaData(this.visao.hoje())).saida;
     const projecao = this.dados.perfil();
     return [
+      { rota: '/gastos', titulo: 'Para onde foi', icone: 'bar_chart', descricao: 'Gastos por mês, assinaturas e custo do crédito' },
       { rota: '/previsao', titulo: 'Previsão de saldo', icone: 'query_stats', descricao: 'Próximos 12 meses e quanto dá para gastar', destaque: `Seguro para gastar: ${formatarDinheiro(seguro.valor)}` },
       { rota: '/metas', titulo: 'Metas', icone: 'flag', descricao: 'Objetivos com prazo e quanto guardar por mês', destaque: metas.length ? `${metas.length} meta(s) · ${formatarDinheiro(metas.reduce((s, m) => s + m.porMes, 0))}/mês` : undefined },
       { rota: '/recorrencias', titulo: 'Recorrentes', icone: 'event_repeat', descricao: 'Entradas e saídas de todo mês', destaque: fixas ? `${formatarDinheiro(fixas)} por mês` : undefined },

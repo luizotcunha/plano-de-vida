@@ -686,3 +686,19 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Aviso de mesmo valor e dia na conta e no cartão.
 - Testes de navegador podem usar emuladores em outras portas
   (e2e/util.mjs, prepararContexto), para rodar em grupos.
+
+======================================================================
+25. VERSÃO 1.19 (30/12/2026)
+======================================================================
+- Tela "Para onde foi" (/gastos): gastos por categoria mês a mês (3, 6 ou 12
+  meses), maiores gastos com filtro por mês e categoria, assinaturas e custo
+  do crédito. Regras em dominio/gastos.ts.
+- Assinaturas: cobranças que se repetem, da categoria Assinaturas ou de
+  serviços conhecidos, com cobrança nos últimos 45 dias, que não estão nas
+  recorrentes. "Tornar recorrente" ou "Ignorar" (só neste aparelho).
+- Custo do crédito: juros, IOF e multa por atraso; e Pix no crédito, pelo
+  nome na fatura ("MP*MP" no Mercado Pago).
+- Avisos novos: juros ou Pix no crédito no mês, e assinaturas fora da
+  previsão.
+- Correção: entrada sem categoria era somada como gasto "Sem categoria".
+- Ao usar um ícone novo, rodar "npm run icones" (confere em "verificar").

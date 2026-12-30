@@ -5,6 +5,7 @@ add_card
 add_shopping_cart
 android
 backup
+bar_chart
 beach_access
 calculate
 calendar_month
@@ -58,6 +59,7 @@ rule
 savings
 school
 search
+sell
 settings
 shopping_bag
 shopping_cart

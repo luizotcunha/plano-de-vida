@@ -1,0 +1,93 @@
+<mat-chip-listbox aria-label="Período" [value]="quantos()" (change)="mudarPeriodo($event.value)" [hideSingleSelectionIndicator]="true">
+  @for (n of [3, 6, 12]; track n) { <mat-chip-option [value]="n">{{ n }} meses</mat-chip-option> }
+</mat-chip-listbox>
+
+@if (g().meses.length) {
+  <section class="bloco" aria-label="Gastos por categoria">
+    <p class="nota">Toque em um mês ou em uma categoria para ver os maiores gastos dele.</p>
+    <div class="rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Categoria</th>
+            @for (m of g().meses; track m) {
+              <th scope="col" class="num"><button type="button" (click)="alternarMes(m)" [attr.aria-pressed]="mes() === m">{{ m | mes }}</button></th>
+            }
+            @if (g().meses.length > 1) { <th scope="col" class="num">Total</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of g().linhas; track l.categoriaId) {
+            <tr [class.escolhida]="categoria() === l.categoriaId">
+              <th scope="row"><button type="button" (click)="alternarCategoria(l.categoriaId)" [attr.aria-pressed]="categoria() === l.categoriaId"><app-icone-categoria [nome]="l.nome" [pequeno]="true" />{{ l.nome }}</button></th>
+              @for (v of l.valores; track $index) { <td class="num" [class.zero]="!v">{{ v ? (v | dinheiro) : '–' }}</td> }
+              @if (g().meses.length > 1) { <td class="num"><strong>{{ l.total | dinheiro }}</strong></td> }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            @for (t of g().totais; track $index) { <td class="num">{{ t | dinheiro }}</td> }
+            @if (g().meses.length > 1) { <td class="num">{{ totalGeral() | dinheiro }}</td> }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    @if (g().media !== null) { <p>Média dos meses já fechados: <strong>{{ g().media! | dinheiro }}</strong></p> }
+    <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou vence).</p>
+  </section>
+
+  <section class="bloco" aria-label="Maiores gastos">
+    <h2>Maiores gastos</h2>
+    <p class="nota">{{ filtro() }}@if (mes() || categoria() !== null) { <button mat-button (click)="limpar()">Ver tudo</button> }</p>
+    <ul class="lista">
+      @for (x of maiores(); track x.descricao) {
+        <li>
+          <span class="nome">{{ x.descricao }}<span class="sub">{{ nomes().get(x.categoriaId ?? '') ?? 'Sem categoria' }}@if (x.vezes > 1) { · {{ x.vezes }} vezes }</span></span>
+          <strong class="num">{{ x.total | dinheiro }}</strong>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="bloco" aria-label="Assinaturas">
+    <h2>Parecem se repetir todo mês</h2>
+    @if (assinaturas.lista().length) {
+      <p>Somam <strong>{{ assinaturas.total() | dinheiro }}</strong> por mês e ainda não estão na previsão.</p>
+      <ul class="lista">
+        @for (s of assinaturas.lista(); track s.chave) {
+          <li>
+            <span class="nome">{{ s.descricao }}<span class="sub">{{ s.valor | dinheiro }} · última em {{ s.ultima | data: true }} · {{ nomes().get(s.contaId) }}</span></span>
+            <span class="botoes">
+              <button mat-stroked-button (click)="cadastrar(s)" [attr.aria-label]="'Tornar recorrente: ' + s.descricao">Tornar recorrente</button>
+              <button mat-button (click)="ignorar(s)" [attr.aria-label]="'Ignorar ' + s.descricao">Ignorar</button>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="nota">Nenhuma cobrança mensal fora das <a routerLink="/recorrencias">recorrentes</a>.</p>
+    }
+  </section>
+
+  <section class="bloco" aria-label="Custo do crédito">
+    <h2>Custo do crédito</h2>
+    @if (credito().total) {
+      <div class="numeros">
+        <div><span class="sub">Juros, IOF e multas</span><strong>{{ credito().encargos | dinheiro }}</strong></div>
+        <div><span class="sub">Pix no crédito</span><strong>{{ credito().pix | dinheiro }}</strong></div>
+      </div>
+      <ul class="lista">
+        @for (c of credito().meses; track c.mes) {
+          <li><span class="nome">{{ c.mes | mes }}</span><span class="num">{{ c.encargos | dinheiro }} em juros e taxas · {{ c.pixNoCredito | dinheiro }} em Pix</span></li>
+        }
+      </ul>
+      <p class="nota">O Pix no crédito é reconhecido pelo nome na fatura (no Mercado Pago, "MP*MP"). O valor inclui a taxa, que o banco não mostra separada.</p>
+    } @else {
+      <p class="nota">Nenhum juro, taxa ou Pix no crédito neste período.</p>
+    }
+  </section>
+} @else {
+  <p class="nota">Nenhum gasto lançado neste período. <a routerLink="/lancar">Lance o primeiro</a> ou <a routerLink="/importar">importe um extrato</a>.</p>
+}
