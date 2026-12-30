@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "540256580089-273uq3sn0ht78sqgj45t1mf7l2al2i9n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.com.planodevida.app",
+            "certificate_hash": "85708a948bfa605387b9648f2d0290e287235813"
+          }
+        },
+        {
           "client_id": "540256580089-dsll4816er9dl6l9a4tqfa7vb042r1n1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
