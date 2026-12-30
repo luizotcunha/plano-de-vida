@@ -7,7 +7,7 @@ import { servir } from './servidor-estatico.mjs';
 execFileSync('npx', ['ng', 'build', '--configuration', 'pwa-teste'], { stdio: 'inherit' });
 const estatico = await servir('dist/pwa-teste/browser', 4301);
 
-const servidor = spawn('npx', ['ng', 'serve', '--port', '4300'], { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+const servidor = spawn('npx', ['ng', 'serve', '--port', '4300', '--no-hmr'], { stdio: ['ignore', 'pipe', 'inherit'], detached: true });
 let saida = '';
 await new Promise((resolver, rejeitar) => {
   const t = setTimeout(() => rejeitar(new Error('ng serve não subiu')), 180000);

@@ -1,18 +1,27 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Andamento, Atividade } from '../../core/atividade';
 import { Diretorio } from '../../core/diretorio';
 import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
+import { Sincronizacao } from '../../core/sincronizacao';
+import { tituloDaRota } from '../../core/titulo-rota';
+import { AvisoAtividade } from '../../ui/aviso-atividade';
+import { esperaVisivel } from '../../ui/espera';
+import { EsqueletoTela } from '../../ui/esqueleto-tela';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
 import { SemaforoVersao } from '../../ui/semaforo-versao';
+
+/** Depois disto, explica a demora e oferece tentar de novo. */
+const DEMORA_MS = 8000;
 
 interface ItemMenu {
   rota: string;
@@ -26,7 +35,7 @@ export const ROTAS_PLANEJAR = ['/planejar', '/metas', '/previsao', '/projecao', 
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
   selector: 'app-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao, SemaforoVersao],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao, SemaforoVersao, AvisoAtividade, EsqueletoTela],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })
@@ -39,27 +48,51 @@ export class Casca {
     { initialValue: false },
   );
   protected readonly carregado = this.dados.carregado;
+  /** Esqueleto só se os dados demorarem (do aparelho, eles vêm na hora). */
+  protected readonly esqueleto = esperaVisivel(computed(() => (this.dados.carregado() ? null : true)));
+  private readonly atividade = inject(Atividade);
+  /** Pílula "o que está carregando". */
+  protected readonly andamento = esperaVisivel(computed<Andamento | null>(() => this.atividade.atual() ?? this.dados.buscando()));
+  private readonly sinc = inject(Sincronizacao);
+  protected readonly online = this.sinc.online;
+  private readonly demorou = signal(false);
+  /** Sem dados para mostrar e sem previsão: explicar em vez de esperar calado. */
+  protected readonly semResposta = computed(() => !this.dados.carregado() && (!this.online() || this.demorou()));
+  protected readonly temNoAparelho = this.dados.temNoAparelho;
+  private relogioDemora: ReturnType<typeof setTimeout> | undefined;
+
+  private vigiarDemora(): void {
+    clearTimeout(this.relogioDemora);
+    this.demorou.set(false);
+    this.relogioDemora = setTimeout(() => this.demorou.set(true), DEMORA_MS);
+  }
+  protected tentarDeNovo(): void {
+    this.vigiarDemora();
+    this.dados.buscarOQueFalta();
+  }
+  protected usarDoAparelho(): void {
+    this.dados.usarDoAparelho();
+  }
 
   constructor() {
     // Ficha de uso (último acesso) para a tela "Quem usa o app" do dono.
     inject(Diretorio).registrarAcesso();
+    effect(() => {
+      if (this.dados.carregado()) clearTimeout(this.relogioDemora);
+      else this.vigiarDemora();
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.relogioDemora));
   }
 
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
   protected readonly configuracaoConcluida = this.dados.configuracaoConcluida;
 
   private readonly navegacao = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), { initialValue: null });
-  private readonly url = computed(() => (this.navegacao(), this.router.url));
+  protected readonly url = computed(() => (this.navegacao(), this.router.url));
   /** Título da tela atual (do "title" da rota). */
   protected readonly titulo = computed(() => {
     this.navegacao();
-    let r: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
-    let titulo = '';
-    while (r) {
-      if (r.title) titulo = r.title;
-      r = r.firstChild;
-    }
-    return titulo;
+    return tituloDaRota(this.router.routerState.snapshot.root);
   });
   protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao'));
   protected readonly naTelaLancar = computed(() => this.url().startsWith('/lancar'));

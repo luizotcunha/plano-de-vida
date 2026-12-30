@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { Diretorio } from '../../core/diretorio';
+import { Atividade } from '../../core/atividade';
+import { esperaVisivel } from '../../ui/espera';
 import { Autenticacao } from '../../core/autenticacao';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
@@ -64,7 +66,12 @@ export class Ajustes {
   }
   private readonly arquivos = inject(Arquivos);
   private readonly snack = inject(MatSnackBar);
-  protected readonly ocupado = signal(false);
+  /** Operação demorada em andamento (uma por vez). */
+  private readonly operacao = signal<'cache' | 'excel' | 'copia' | 'restaurar' | null>(null);
+  protected readonly ocupado = computed(() => this.operacao() !== null);
+  /** A que aparece no botão (só se demorar). */
+  protected readonly fazendo = esperaVisivel(this.operacao);
+  private readonly atividade = inject(Atividade);
   /** Cópia escolhida para restaurar, aguardando a confirmação digitada. */
   protected readonly copiaEscolhida = signal<{ copia: ArquivoCopia; total: number; nome: string } | null>(null);
   private readonly confirmacaoModelo = signal({ texto: '' });
@@ -73,27 +80,34 @@ export class Ajustes {
   protected readonly PALAVRA = 'RESTAURAR';
 
   protected async limparCache(): Promise<void> {
-    this.ocupado.set(true);
-    const motivo = await this.atualizacao.limparCache();
+    this.operacao.set('cache');
+    const motivo = await this.atividade.durante('Baixando o app e os dados de novo', () => this.atualizacao.limparCache());
     if (!motivo) return; // a página está recarregando
-    this.ocupado.set(false);
+    this.operacao.set(null);
     this.snack.open(motivo, 'OK', { duration: 6000 });
   }
 
   protected async exportarExcel(): Promise<void> {
-    this.ocupado.set(true);
+    this.operacao.set('excel');
     try {
-      await this.exportacao.exportarExcel();
+      await this.atividade.durante('Gerando a planilha', () => this.exportacao.exportarExcel());
     } catch (e) {
       this.snack.open(`Não foi possível exportar: ${(e as Error).message}`, 'OK', { duration: 6000 });
     } finally {
-      this.ocupado.set(false);
+      this.operacao.set(null);
     }
   }
 
   protected async baixarCopia(): Promise<void> {
-    await this.exportacao.baixarCopia();
-    this.snack.open('Cópia baixada.', undefined, { duration: 2500 });
+    this.operacao.set('copia');
+    try {
+      await this.atividade.durante('Gerando a cópia', () => this.exportacao.baixarCopia());
+      this.snack.open('Cópia baixada.', undefined, { duration: 2500 });
+    } catch (e) {
+      this.snack.open(`Não foi possível baixar a cópia: ${(e as Error).message}`, 'OK', { duration: 6000 });
+    } finally {
+      this.operacao.set(null);
+    }
   }
 
   protected async escolherArquivo(evento: Event): Promise<void> {
@@ -117,17 +131,17 @@ export class Ajustes {
       this.snack.open('Restaurar exige internet.', 'OK', { duration: 5000 });
       return;
     }
-    this.ocupado.set(true);
+    this.operacao.set('restaurar');
     try {
       // Antes de apagar, baixa automaticamente uma cópia do estado atual.
-      await this.exportacao.baixarCopia();
+      await this.atividade.durante('Guardando uma cópia antes de restaurar', () => this.exportacao.baixarCopia());
       const n = this.dados.restaurar(escolhida.copia.colecoes);
       this.copiaEscolhida.set(null);
       this.snack.open(`Restauração enviada: ${n} registros. Acompanhe o envio no indicador de sincronização.`, 'OK', { duration: 6000 });
     } catch (e) {
       this.snack.open(`Não foi possível restaurar: ${(e as Error).message}`, 'OK', { duration: 6000 });
     } finally {
-      this.ocupado.set(false);
+      this.operacao.set(null);
     }
   }
 

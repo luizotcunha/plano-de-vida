@@ -28,7 +28,7 @@
       <div class="linha">
         <mat-icon aria-hidden="true">sync</mat-icon>
         <span class="texto"><strong>Cache geral</strong><span class="sub">Baixa de novo o app e os dados do servidor. Nada é apagado da sua conta.</span></span>
-        <button mat-stroked-button (click)="limparCache()" [disabled]="ocupado()">Atualizar cache geral</button>
+        <button mat-stroked-button (click)="limparCache()" [disabled]="ocupado()">@if (fazendo() === 'cache') { <span class="giro" aria-hidden="true"></span> Atualizando… } @else { Atualizar cache geral }</button>
       </div>
     @if (diretorio.ehDono()) {
       <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Quem usa o app</strong><span class="sub">Contas, último acesso e última alteração (só você vê)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
@@ -84,9 +84,9 @@
       A cópia (JSON) guarda tudo e serve para restaurar; o Excel é para consultar.
     </p>
     <div class="botoes">
-      <button mat-flat-button (click)="baixarCopia()" [disabled]="!dados.carregado()"><mat-icon>download</mat-icon> Baixar cópia (JSON)</button>
-      <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado() || !dados.carregado()"><mat-icon>grid_on</mat-icon> Exportar Excel</button>
-      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.carregado()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
+      <button mat-flat-button (click)="baixarCopia()" [disabled]="ocupado() || !dados.completo()">@if (fazendo() === 'copia') { <span class="giro" aria-hidden="true"></span> } @else { <mat-icon>download</mat-icon> } {{ fazendo() === 'copia' ? 'Gerando…' : 'Baixar cópia (JSON)' }}</button>
+      <button mat-stroked-button (click)="exportarExcel()" [disabled]="ocupado() || !dados.completo()">@if (fazendo() === 'excel') { <span class="giro" aria-hidden="true"></span> } @else { <mat-icon>grid_on</mat-icon> } {{ fazendo() === 'excel' ? 'Gerando…' : 'Exportar Excel' }}</button>
+      <button mat-stroked-button (click)="arquivo.click()" [disabled]="!dados.completo()"><mat-icon>upload</mat-icon> Restaurar cópia</button>
       <input #arquivo type="file" accept="application/json,.json" (change)="escolherArquivo($event)" aria-label="Arquivo de cópia" hidden />
     </div>
     @if (copiaEscolhida(); as c) {
@@ -98,7 +98,7 @@
           <input matInput [formField]="confirmacaoForm.texto" autocomplete="off" />
         </mat-form-field>
         <div class="botoes">
-          <button mat-flat-button class="perigo" (click)="restaurar()" [disabled]="ocupado() || !confirmado()">Restaurar</button>
+          <button mat-flat-button class="perigo" (click)="restaurar()" [disabled]="ocupado() || !confirmado()">@if (fazendo() === 'restaurar') { <span class="giro" aria-hidden="true"></span> Restaurando… } @else { Restaurar }</button>
           <button mat-button (click)="copiaEscolhida.set(null)">Cancelar</button>
         </div>
       </div>
@@ -119,7 +119,7 @@
         </strong>
         <span class="sub">{{ leituras.hoje() | number }} de {{ limiteLeituras | number }} por dia (plano gratuito) · leituras do servidor hoje (aprox.)</span>
       </span>
-      <button mat-button (click)="dados.recarregarTudo()"><mat-icon>sync</mat-icon> Recarregar tudo</button>
+      <button mat-button (click)="dados.recarregarTudo()" [disabled]="!!dados.buscando()"><mat-icon>sync</mat-icon> Recarregar tudo</button>
     </div>
     @for (erro of sinc.erros(); track $index) { <p class="erro">{{ erro }}</p> }
     @if (sinc.erros().length) { <button mat-button (click)="sinc.limparErros()">Limpar avisos</button> }

@@ -49,13 +49,21 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
   private readonly mapa = signal<ReadonlyMap<string, T>>(new Map());
   private readonly carregadaSinal = signal(false);
   private cancelar: Unsubscribe | null = null;
+  private geracao = 0;
   readonly ref: CollectionReference<DocumentData>;
 
   /** Todos os documentos, inclusive os da lixeira. */
   readonly todos: Signal<T[]> = computed(() => [...this.mapa().values()]);
   /** Documentos ativos (fora da lixeira). */
   readonly ativos: Signal<T[]> = computed(() => this.todos().filter((d) => d.excluidoEm == null));
+  /**
+   * Dá para usar: já veio inteira do servidor alguma vez neste aparelho (e o
+   * cache foi lido) ou acabou de vir. Aparelho novo não passa por "vazio".
+   */
   readonly carregada = this.carregadaSinal.asReadonly();
+  private readonly buscandoSinal = signal(false);
+  /** Baixando a coleção inteira do servidor. */
+  readonly buscando = this.buscandoSinal.asReadonly();
 
   constructor(private readonly op: OpcoesColecao) {
     this.ref = collection(op.db, 'usuarios', op.uid, op.nome);
@@ -71,9 +79,11 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
 
   async iniciar(forcarCompleta = false): Promise<void> {
     this.parar();
+    const minha = this.geracao;
     // 1. cache local
     try {
       const cache = await getDocsFromCache(this.ref);
+      if (minha !== this.geracao) return; // parou ou recomeçou enquanto lia
       const inicial = new Map<string, T>();
       let temPendente = false;
       for (const d of cache.docs) {
@@ -85,10 +95,12 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
     } catch {
       // cache indisponível: segue só com o servidor
     }
-    this.carregadaSinal.set(true);
+
+    if (minha !== this.geracao) return;
 
     // 2. servidor
     const cursor = lerLocal<Cursor>(this.chaveCursor);
+    if (cursor) this.carregadaSinal.set(true);
     const precisaCompleta =
       forcarCompleta ||
       !cursor ||
@@ -97,6 +109,7 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
       ? this.ref
       : query(this.ref, where('atualizadoEm', '>', Timestamp.fromMillis(cursor.atualizadoEmMs)));
     let completaConcluida = !precisaCompleta;
+    this.buscandoSinal.set(precisaCompleta);
 
     this.cancelar = onSnapshot(
       consulta,
@@ -125,9 +138,12 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
           this.op.aoLerDoServidor(lidos);
           this.avancarCursor(snap.docs, precisaCompleta && !completaConcluida);
           completaConcluida = true;
+          this.buscandoSinal.set(false);
+          this.carregadaSinal.set(true);
         }
       },
       (erro) => {
+        this.buscandoSinal.set(false);
         this.op.aoErro(`Falha ao sincronizar "${this.op.nome}": ${erro.message}`);
       },
     );
@@ -159,6 +175,7 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
   }
 
   parar(): void {
+    this.geracao++;
     this.cancelar?.();
     this.cancelar = null;
   }

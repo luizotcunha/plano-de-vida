@@ -18,6 +18,20 @@ export const COLECOES = [
 
 export type NomeColecao = (typeof COLECOES)[number];
 
+/** Como cada coleção aparece em "Buscando …", na ordem em que é mostrada. */
+export const ROTULOS_COLECOES: Record<NomeColecao, string> = {
+  config: 'perfil',
+  contas: 'contas e cartões',
+  categorias: 'categorias',
+  lancamentos: 'lançamentos',
+  pagamentosFatura: 'faturas pagas',
+  recorrencias: 'recorrentes',
+  metas: 'metas',
+  patrimonio: 'patrimônio',
+  historicoPatrimonio: 'histórico do patrimônio',
+  regras: 'regras de categoria',
+};
+
 /** Dias na lixeira antes de apagar de vez. */
 export const DIAS_LIXEIRA = 30;
 

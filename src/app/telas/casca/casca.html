@@ -1,3 +1,4 @@
+@if (andamento(); as a) { <app-aviso-atividade [andamento]="a" /> }
 <mat-sidenav-container class="container">
   @if (!celular()) {
     <mat-sidenav mode="side" opened class="lateral">
@@ -48,15 +49,21 @@
     }
 
     <main class="pagina" [class.celular]="celular()">
-      @if (carregado()) {
+      @if (carregado() && !esqueleto()) {
         <router-outlet />
       } @else {
-        <div class="carregando" aria-busy="true" aria-label="Carregando">
-          <div class="esqueleto" style="height: 120px"></div>
-          <div class="esqueleto" style="height: 64px"></div>
-          <div class="esqueleto" style="height: 64px"></div>
-          <div class="esqueleto" style="height: 200px"></div>
-        </div>
+        @if (semResposta()) {
+          <div class="sem-resposta" role="alert">
+            <mat-icon aria-hidden="true">cloud_off</mat-icon>
+            <div class="texto">
+              <strong>{{ online() ? 'O servidor está demorando para responder' : 'Falta internet para buscar seus dados' }}</strong>
+              <span>{{ temNoAparelho() ? 'Este aparelho tem só uma parte dos seus dados, então os totais podem estar incompletos.' : 'Seus dados estão guardados na sua conta; este aparelho ainda não baixou nada.' }} {{ online() ? '' : 'Quando a conexão voltar, eles aparecem sozinhos.' }}</span>
+            </div>
+            <button mat-flat-button (click)="tentarDeNovo()">Tentar de novo</button>
+            @if (temNoAparelho()) { <button mat-button (click)="usarDoAparelho()">Usar o que está no aparelho</button> }
+          </div>
+        }
+        @if (esqueleto()) { <app-esqueleto-tela [url]="url()" /> }
       }
     </main>
 

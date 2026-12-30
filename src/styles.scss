@@ -94,5 +94,16 @@ h1.titulo-pagina {
   .esqueleto { animation: none; }
 }
 
+// Giro pequeno dentro de botões ("Gerando…").
+.giro {
+  display: inline-block; width: 14px; height: 14px; margin-right: 6px; box-sizing: border-box; vertical-align: -2px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: giro 0.8s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .giro { animation-duration: 4s; }
+}
+
 // Tela de borda a borda no Android: a gaveta de baixo não fica atrás da barra de navegação.
 .mat-bottom-sheet-container { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
