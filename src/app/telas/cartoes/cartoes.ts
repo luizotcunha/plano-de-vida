@@ -10,20 +10,24 @@ import { firstValueFrom } from 'rxjs';
 import { Relogio } from '../../core/relogio';
 import { Dados } from '../../dados/dados';
 import {
+  ajusteDaFatura,
   Cartao,
   comprasDaFatura,
   diferencasEmFaturasPagas,
+  faturaPaga,
   idPagamentoFatura,
   limiteDisponivel,
   parcelamentosEmAndamento,
   resumoDasFaturas,
   ResumoFatura,
+  totalDaFatura,
   validarPagamento,
 } from '../../dominio';
 import { Dialogos } from '../../ui/dialogo';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 import { IconeCategoria } from '../../ui/categoria-visual';
 import { Valor } from '../../ui/valor';
+import { AjustarFatura, DadosAjusteFatura } from './ajustar-fatura';
 import { DadosPagamento, PagarFatura, ResultadoPagamento } from './pagar-fatura';
 
 const PAGAS_VISIVEIS = 6;
@@ -86,6 +90,29 @@ export class Cartoes {
 
   protected alternarTodas(id: string): void {
     this.mostrarTodas.update((m) => ({ ...m, [id]: !m[id] }));
+  }
+
+  /** Deixa a fatura com o total informado; a diferença vira um item de ajuste. */
+  protected async ajustar(cartao: Cartao, f: ResumoFatura): Promise<void> {
+    const ref = this.dialog.open<AjustarFatura, DadosAjusteFatura, number>(AjustarFatura, {
+      data: { nome: cartao.nome, fatura: f.fatura, total: f.total },
+      maxWidth: '480px',
+      width: '100%',
+    });
+    const certo = await firstValueFrom(ref.afterClosed());
+    if (certo === undefined) return;
+    // Recalcula: outro aparelho pode ter mudado a fatura com a janela aberta.
+    const lanc = this.dados.lancamentos();
+    if (faturaPaga(cartao.id, f.fatura, this.dados.pagamentosFatura())) {
+      this.snack.open('Esta fatura já está paga. Desfaça o pagamento para ajustar.', 'OK', { duration: 5000 });
+      return;
+    }
+    const a = ajusteDaFatura(cartao.id, f.fatura, totalDaFatura(cartao, f.fatura, lanc), certo, lanc, this.relogio.hoje());
+    if (!a) return;
+    if (a.tipo === 'criar') this.dados.criar('lancamentos', { ...a.dados });
+    else if (a.tipo === 'atualizar') await this.dados.atualizar('lancamentos', a.id, { valor: a.valor });
+    else this.dados.excluir('lancamentos', a.id);
+    this.snack.open('Valor da fatura ajustado.', undefined, { duration: 3000 });
   }
 
   protected async pagar(cartao: Cartao, f: ResumoFatura): Promise<void> {

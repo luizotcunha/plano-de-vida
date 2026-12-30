@@ -98,6 +98,9 @@ export class Lancar {
   readonly duplicar = input<string>();
   /** ?conta=id: já abre com esta conta/cartão (ex.: "Nova compra" na tela Cartões). */
   readonly conta = input<string>();
+  /** ?de=cartoes: ao salvar ou cancelar a edição, volta para Cartões (senão, para o Extrato). */
+  readonly de = input<string>();
+  protected readonly voltarPara = computed(() => (this.de() === 'cartoes' ? '/cartoes' : '/extrato'));
 
   protected readonly erros = signal<string[]>([]);
   protected readonly editando = computed(() => !!this.id());
@@ -489,7 +492,7 @@ export class Lancar {
         const { grupoId: _g, parcela: _p, totalParcelas: _t, ...campos } = itens[0];
         this.dados.atualizar('lancamentos', id, campos);
         this.snack.open('Lançamento alterado.', undefined, { duration: 2500 });
-        void this.router.navigateByUrl('/extrato');
+        void this.router.navigateByUrl(this.voltarPara());
         return;
       }
       const { noAparelho } = this.dados.loteSalvoNoAparelho(

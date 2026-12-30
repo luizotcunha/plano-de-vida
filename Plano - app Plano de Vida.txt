@@ -614,3 +614,14 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   prevista), o que já aconteceu, de onde vem o gasto, próximos
   compromissos, saldo das contas no fim do mês e os 3 meses seguintes.
   "Ver extrato" abre no mês escolhido.
+
+======================================================================
+20. VERSÃO 1.14 (30/12/2026)
+======================================================================
+- Cartões: "Ajustar valor" da fatura em aberto. Informa o total certo e a
+  diferença entra como "Ajuste da fatura" (saída sem categoria; um só por
+  fatura). As compras da fatura em aberto abrem para editar.
+- Chave de assinatura nova: a anterior foi perdida. Quem tem a 1.13 ou
+  anterior no Android precisa desinstalar e instalar a 1.14 à mão (antes,
+  conferir que está tudo sincronizado). As seguintes atualizam sozinhas.
+  Chave e senha em ~/plano-de-vida-chaves/: guardar cópia fora do PC.

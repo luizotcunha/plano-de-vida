@@ -21,9 +21,12 @@
           @if (a.situacao === 'aberta' && c.diasFechar !== null && c.diasFechar >= 0) { Fecha em {{ c.diasFechar }} dia(s) · }
           Vence {{ a.vencimento | data: true }}@if (c.diasVencer !== null && c.diasVencer >= 0) { (em {{ c.diasVencer }} dia(s)) }
         </span>
-        @if (a.total > 0) {
-          <button mat-flat-button class="pagar" (click)="pagar(c.cartao, a)">Pagar fatura</button>
-        }
+        <div class="acoes">
+          @if (a.total > 0) {
+            <button mat-flat-button class="pagar" (click)="pagar(c.cartao, a)">Pagar fatura</button>
+          }
+          <button mat-stroked-button class="ajustar" (click)="ajustar(c.cartao, a)"><mat-icon>edit</mat-icon> Ajustar valor</button>
+        </div>
       } @else {
         <span class="rotulo">Nenhuma fatura em aberto</span>
       }
@@ -95,6 +98,11 @@
   <p>Nenhum cartão cadastrado. <a routerLink="/configuracao">Cadastre na configuração</a>.</p>
 }
 
+<ng-template #compra let-l>
+  <span>{{ l.data | data: true }} · {{ l.descricao || nomes().get(l.categoriaId ?? '') || 'Compra' }}@if (l.totalParcelas) { ({{ l.parcela }}/{{ l.totalParcelas }}) }</span>
+  <span class="valor">{{ l.valor | dinheiro }}</span>
+</ng-template>
+
 <ng-template #fatura let-f let-cartao="cartao">
   <mat-expansion-panel>
     <mat-expansion-panel-header>
@@ -117,8 +125,14 @@
     <ul class="compras">
       @for (l of f.compras; track l.id) {
         <li>
-          <span>{{ l.data | data: true }} · {{ l.descricao || nomes().get(l.categoriaId ?? '') || 'Compra' }}@if (l.totalParcelas) { ({{ l.parcela }}/{{ l.totalParcelas }}) }</span>
-          <span class="valor">{{ l.valor | dinheiro }}</span>
+          @if (f.pagamento) {
+            <ng-container *ngTemplateOutlet="compra; context: { $implicit: l }" />
+          } @else {
+            <a class="editar" [routerLink]="['/lancar', l.id]" [queryParams]="{ de: 'cartoes' }">
+              <ng-container *ngTemplateOutlet="compra; context: { $implicit: l }" />
+              <mat-icon aria-label="Editar">edit</mat-icon>
+            </a>
+          }
         </li>
       } @empty {
         <li class="vazio">Nenhuma compra nesta fatura.</li>
@@ -132,6 +146,7 @@
       @if (f.pagamento) {
         <button mat-button (click)="desfazer(cartao, f)"><mat-icon>undo</mat-icon> Desfazer pagamento</button>
       } @else {
+        <button mat-button (click)="ajustar(cartao, f)"><mat-icon>edit</mat-icon> Ajustar valor</button>
         <button mat-flat-button (click)="pagar(cartao, f)" [disabled]="f.total <= 0"><mat-icon>payments</mat-icon> Pagar {{ f.total | dinheiro }}</button>
       }
     </mat-action-row>

@@ -1,5 +1,6 @@
 import { faturaSugerida } from './cartao';
 import { dataNoMes, diferencaMeses, mesDaData, somarMeses } from './datas';
+import { DESCRICAO_AJUSTE_FATURA } from './conferencia';
 import { ajustarDiaUtil } from './dias-uteis';
 import { chaveDescricao } from './texto';
 import { ativo, Cartao, Centavos, Conta, DataISO, Lancamento, MesISO, PagamentoFatura, Recorrencia } from './tipos';
@@ -152,7 +153,7 @@ export function detectarRecorrentes(
   const jaRecorrentes = new Set(recorrencias.filter(ativo).map((r) => `${r.contaId}|${chaveDescricao(r.descricao)}`));
   const grupos = new Map<string, Lancamento[]>();
   for (const l of lancamentos) {
-    if (!ativo(l) || l.tipo !== 'saida' || l.recorrenciaId || l.totalParcelas || l.valor <= 0 || !l.descricao) continue;
+    if (!ativo(l) || l.tipo !== 'saida' || l.recorrenciaId || l.totalParcelas || l.valor <= 0 || !l.descricao || l.descricao === DESCRICAO_AJUSTE_FATURA) continue;
     const chave = `${l.contaId}|${chaveDescricao(l.descricao)}`;
     if (!chaveDescricao(l.descricao) || jaRecorrentes.has(chave)) continue;
     const g = grupos.get(chave) ?? [];
