@@ -46,6 +46,15 @@ export async function escolher(escopo, pagina, rotulo, opcao) {
   await pagina.getByRole('option', { name: opcao, exact: true }).click();
 }
 
+/**
+ * Espera a janela aberta terminar de montar. O que o robô digita no mesmo
+ * instante em que ela aparece se perde (campo ainda não ligado ao formulário).
+ */
+export async function janelaPronta(pagina) {
+  await pagina.locator('mat-dialog-container').waitFor();
+  await pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 50)))));
+}
+
 /** Preenche um campo pelo rótulo (limpa antes). */
 export async function preencher(escopo, rotulo, valor) {
   const campo = escopo.getByLabel(rotulo, { exact: true });

@@ -1,7 +1,7 @@
 // Cartão (v1.7): parcelado com valor da parcela, compra já em andamento, limite e parcelamentos.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, limparBanco, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, janelaPronta, limparBanco, preencher, URL_APP } from './util.mjs';
 
 let b;
 const p = () => b.pagina;
@@ -19,6 +19,19 @@ const parcelasDo = async (descricao) =>
     .filter((l) => l.campos.descricao?.stringValue === descricao)
     .map((l) => ({ parcela: Number(l.campos.parcela.integerValue), total: Number(l.campos.totalParcelas.integerValue), fatura: l.campos.fatura.stringValue, valor: Number(l.campos.valor.integerValue) }))
     .sort((a, b) => a.parcela - b.parcela);
+
+/** Ajusta a fatura atual, digitando só depois de a janela montar. */
+async function ajustarPara(valor) {
+  await p().locator('.plastico').getByRole('button', { name: 'Ajustar valor' }).click();
+  const campo = p().getByLabel('Valor certo da fatura (R$)');
+  await janelaPronta(p());
+  await campo.fill(valor);
+  const janela = p().locator('mat-dialog-container');
+  await p().getByRole('button', { name: 'Salvar' }).click({ timeout: 5000 }).catch(async (e) => {
+    throw new Error(`Salvar indisponível: campo "${await campo.inputValue()}", janela "${await janela.textContent()}"`, { cause: e });
+  });
+  await janela.waitFor({ state: 'detached' });
+}
 
 describe('Cartão', () => {
   it('configura com limite de R$ 5.000', async () => {
@@ -135,12 +148,6 @@ describe('Cartão', () => {
 
   it('Cartões: ajusta o valor da fatura e abre a compra para editar', async () => {
     const ajuste = async () => (await documentosNoEmulador('lancamentos')).filter((l) => l.campos.descricao?.stringValue === 'Ajuste da fatura' && !l.campos.excluidoEm?.stringValue && !l.campos.excluidoEm?.timestampValue);
-    const ajustarPara = async (valor) => {
-      await p().locator('.plastico').getByRole('button', { name: 'Ajustar valor' }).click();
-      await p().getByLabel('Valor certo da fatura (R$)').fill(valor);
-      await p().getByRole('button', { name: 'Salvar' }).click();
-      await p().locator('mat-dialog-container').waitFor({ state: 'detached' });
-    };
     await p().goto(`${URL_APP}/cartoes`);
     // jan/2027: 99,90 + 100,00 = 199,90
     await ajustarPara('250,00');
@@ -176,6 +183,46 @@ describe('Cartão', () => {
     await p().setViewportSize({ width: 390, height: 844 });
     await capturar(p(), 'v115-atencao-celular');
     await p().setViewportSize({ width: 1280, height: 900 });
+    await p().clock.setFixedTime(new Date('2026-12-20T12:00:00'));
+  });
+
+  it('Início: indicadores, evolução do patrimônio e aviso de lançamento sem categoria', async () => {
+    // O ajuste da fatura entra sem categoria: o aviso leva ao extrato filtrado.
+    await p().goto(`${URL_APP}/cartoes`);
+    await ajustarPara('250,00');
+    await p().clock.setFixedTime(new Date('2027-01-15T12:00:00'));
+    await p().goto(`${URL_APP}/painel`);
+    const saude = p().getByRole('group', { name: 'Indicadores do mês' });
+    await saude.getByText('sem entradas no mês').waitFor();
+    await saude.getByText(/R\$\s199,90 em recorrentes e parcelas/).waitFor();
+    // dez/2026 foi gravado nas visitas anteriores; o patrimônio é negativo
+    const evolucao = p().getByRole('region', { name: 'Evolução do patrimônio' });
+    await evolucao.getByRole('button', { name: 'Ver como tabela' }).click();
+    await evolucao.getByRole('cell', { name: 'dez/2026' }).waitFor();
+    assert.equal(await evolucao.locator('tbody tr').count(), 2);
+    await evolucao.scrollIntoViewIfNeeded();
+    await capturar(p(), 'v116-evolucao');
+    await saude.scrollIntoViewIfNeeded();
+    await capturar(p(), 'v116-indicadores');
+    // o gráfico não pode alargar a coluna nem a página
+    const cabe = () => p().evaluate(() => {
+      const col = document.querySelector('.principal').getBoundingClientRect();
+      return [...document.querySelectorAll('.principal > *')].every((e) => e.getBoundingClientRect().right <= col.right + 1) && document.querySelector('main').scrollWidth <= document.querySelector('main').clientWidth + 1;
+    });
+    assert.ok(await cabe());
+    await p().setViewportSize({ width: 390, height: 844 });
+    assert.ok(await esperarValor(cabe, Boolean));
+    await capturar(p(), 'v116-indicadores-celular');
+    await evolucao.scrollIntoViewIfNeeded();
+    await capturar(p(), 'v116-evolucao-celular');
+    await p().setViewportSize({ width: 1280, height: 900 });
+    const atencao = p().getByRole('region', { name: 'Atenção' });
+    const aviso = atencao.locator('.aviso').filter({ hasText: '1 lançamento sem categoria em 12/2026' });
+    if (!(await aviso.count())) await atencao.getByRole('button', { name: /Ver todos/ }).click();
+    await aviso.getByRole('link', { name: 'Classificar' }).click();
+    await p().waitForURL(/extrato\?mes=2026-12&categoria=sem/);
+    await p().getByText('Ajuste da fatura').first().waitFor();
+    assert.equal(await p().getByText('Geladeira').count(), 0);
     await p().clock.setFixedTime(new Date('2026-12-20T12:00:00'));
   });
 

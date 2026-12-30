@@ -2,7 +2,7 @@
   <figcaption class="cabecalho">
     <span class="titulo">{{ titulo() }}</span>
     <span class="legenda">
-      @for (s of series(); track s.nome) {
+      @for (s of series().length > 1 ? series() : []; track s.nome) {
         <span class="item"><span class="chave" [class]="'s' + s.cor"></span>{{ s.nome }}</span>
       }
       @if (referencia(); as r) {
@@ -17,7 +17,7 @@
       [attr.width]="largura()"
       [attr.height]="altura"
       role="img"
-      [attr.aria-label]="titulo() + '. Use as setas para ver os valores de cada idade.'"
+      [attr.aria-label]="titulo() + '. Use as setas para ver os valores de cada ponto.'"
       tabindex="0"
       (pointermove)="mover($event)"
       (pointerleave)="indice.set(null)"
@@ -31,7 +31,7 @@
       }
       <!-- eixo X -->
       @for (t of ticksX(); track t.i) {
-        <text class="eixo" [attr.x]="x(t.i)" [attr.y]="altura - 10" text-anchor="middle">{{ t.v }}</text>
+        <text class="eixo" [attr.x]="x(t.i)" [attr.y]="altura - 10" [attr.text-anchor]="margemDireita() === 16 && t.i > 0 && t.i === rotulosX().length - 1 ? 'end' : 'middle'">{{ t.v }}</text>
       }
       <!-- idade alvo -->
       @if (indiceDestaque() >= 0) {
@@ -82,7 +82,7 @@
     <div class="tabela-rolagem">
       <table>
         <thead>
-          <tr><th>{{ prefixoX() ? 'Idade' : '' }}</th>@for (s of series(); track s.nome) { <th class="num">{{ s.nome }}</th> }</tr>
+          <tr><th>{{ nomeX() }}</th>@for (s of series(); track s.nome) { <th class="num">{{ s.nome }}</th> }</tr>
         </thead>
         <tbody>
           @for (v of rotulosX(); track v; let i = $index) {

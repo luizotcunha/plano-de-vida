@@ -2,7 +2,7 @@
 // importação de extrato, conferência de saldo, calculadoras e lembretes.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, FIRESTORE, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
+import { abrirNavegador, capturar, documentosNoEmulador, entrarComo, escolherOpcao, esperarValor, FIRESTORE, janelaPronta, limparBanco, opcaoEscolhida, preencher, URL_APP } from './util.mjs';
 
 let b;
 const p = () => b.pagina;
@@ -89,6 +89,7 @@ describe('v1.1', () => {
     await p().getByRole('radio', { name: /Entradas/ }).click();
     await p().getByRole('button', { name: 'Nova entrada' }).click();
     const d = p().getByRole('dialog');
+    await janelaPronta(p());
     await d.getByLabel('Descrição').fill('Pensão');
     await d.getByLabel('Valor (R$)').fill('800,00');
     await d.getByRole('combobox', { name: 'Categoria' }).click();
@@ -155,6 +156,7 @@ describe('v1.1', () => {
     await p().goto(`${URL_APP}/painel`);
     await p().getByRole('button', { name: 'Conferir saldo de Conta corrente' }).click();
     const dialogo = p().getByRole('dialog');
+    await janelaPronta(p());
     await dialogo.getByLabel('Saldo que o banco mostra hoje (R$)').fill('400,00');
     await dialogo.getByRole('button', { name: 'Criar ajuste' }).click();
     await p().getByText('Saldo de Conta corrente ajustado.').waitFor();
@@ -235,6 +237,7 @@ describe('v1.1', () => {
     await item.click();
     const d = p().getByRole('dialog');
     await d.getByText('Ajustar só janeiro de 2027').waitFor();
+    await janelaPronta(p());
     await d.getByLabel('Valor (R$)').fill('1.600,00');
     await d.getByRole('button', { name: 'Salvar só este mês' }).click();
     await p().getByText('Ajustado só neste mês.').waitFor();
@@ -280,7 +283,9 @@ describe('v1.1', () => {
       });
       assert.equal(r.status, 200);
     }
+    // A 1ª abertura traz os nomes novos do servidor; a conferência (uma por abertura) os vê na 2ª.
     await p().goto(`${URL_APP}/painel`);
+    await p().waitForTimeout(1500);
     await p().reload();
     const novas = await esperarValor(
       () => documentosNoEmulador('categorias'),

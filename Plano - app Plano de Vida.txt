@@ -638,3 +638,16 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   prazo vencido pede novo prazo.
 - Avisos novos: falta para os compromissos até a próxima entrada, limite
   do cartão (80% e estourado) e fatura fechada para conferir.
+
+======================================================================
+22. VERSÃO 1.16 (30/12/2026)
+======================================================================
+- Início, indicadores do mês: taxa de poupança ((entradas - saídas) /
+  entradas), renda comprometida (recorrentes + parcelas) e gasto contra o
+  mês anterior. Reserva em meses de gasto médio.
+- Por categoria: mês anterior e média dos 3 meses completos antes. Só
+  compara com meses usados por inteiro (depois do início de uso).
+- Gráfico da evolução do patrimônio (o que já era gravado todo mês).
+- Avisos novos: categoria 30% e R$ 100 acima da média, metas que não
+  cabem no aporte, possível lançamento duplicado e lançamentos sem
+  categoria (abre o extrato filtrado). Regras em dominio/indicadores.ts.

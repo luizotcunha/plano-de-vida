@@ -65,6 +65,26 @@
         </div>
       </div>
 
+      <div class="saude" role="group" aria-label="Indicadores do mês">
+        <div>
+          <span class="rotulo-p">Taxa de poupança</span>
+          @if (saude().poupanca !== null) { <strong [class.vencida]="saude().poupanca! < 0">{{ pct(saude().poupanca!) }}</strong><span class="sub">da renda não vira gasto</span> }
+          @else { <strong>–</strong><span class="sub">sem entradas no mês</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">Renda comprometida</span>
+          @if (saude().comprometida !== null) { <strong>{{ pct(saude().comprometida!) }}</strong> } @else { <strong>–</strong> }
+          <span class="sub">{{ saude().compromissos | dinheiro }} em recorrentes e parcelas</span>
+        </div>
+        @if (contraAnterior(); as c) {
+          <div>
+            <span class="rotulo-p">Gasto x {{ c.mes | mes }}</span>
+            <strong><app-valor [centavos]="c.diferenca" [mostrarMais]="true" /></strong>
+            <span class="sub">foram {{ c.gasto | dinheiro }}</span>
+          </div>
+        }
+      </div>
+
       @if (resumo().saidas || resumo().aportes) {
         <h3>De onde vem o gasto</h3>
         <ul class="lista compacta" aria-label="De onde vem o gasto">
@@ -117,6 +137,9 @@
                 <span class="cat-valores"><app-valor [centavos]="c.realizado" /></span>
               </div>
               <div class="trilho"><div class="barra" [style.width.%]="c.pct"></div></div>
+              @if (c.anterior !== null) {
+                <span class="sub">mês anterior {{ c.anterior | dinheiro }}@if (c.media !== null) { · média {{ c.media | dinheiro }} }@if (c.variacao) { ({{ c.variacao > 0 ? '+' : '' }}{{ c.variacao }}%) }</span>
+              }
             </div>
           </div>
         } @empty {
@@ -130,6 +153,13 @@
       </div>
       <p class="nota">Compras no cartão contam no mês em que a fatura é paga (ou no vencimento, se ainda em aberto). A sobra já desconta os aportes.</p>
     </section>
+
+    @if (evolucao(); as e) {
+      <section class="bloco" aria-label="Evolução do patrimônio">
+        <app-grafico-linhas titulo="Evolução do patrimônio" [rotulosX]="e.meses" [series]="e.series" nomeX="Mês" />
+        <p class="nota">{{ e.diferenca < 0 ? 'Caiu' : 'Subiu' }} <app-valor [centavos]="e.diferenca < 0 ? -e.diferenca : e.diferenca" /> desde {{ e.desde | mes }}. O app guarda o valor de cada mês em que você o abre.</p>
+      </section>
+    }
   </div>
 
   <div class="lado">
@@ -173,6 +203,7 @@
       <div class="objetivo">
         <div class="obj-topo"><span>Reserva de emergência</span><span class="suave"><app-valor [centavos]="visao.reserva()" /> de <app-valor [centavos]="visao.reservaIdeal()" /></span></div>
         <mat-progress-bar mode="determinate" [value]="reservaPct()" aria-label="Reserva em relação à ideal" />
+        @if (saude().mesesDeReserva !== null) { <p class="nota">Cobre <strong>{{ meses(saude().mesesDeReserva!) }}</strong> meses de gasto</p> }
         <p class="nota">Ideal = {{ perfil()?.mesesReserva }} meses de gasto médio ({{ visao.gastoMedio().origem === 'manual' ? 'valor informado' : 'média de ' + visao.gastoMedio().meses + ' meses' }})</p>
       </div>
       @for (m of metas(); track m.meta.id) {
