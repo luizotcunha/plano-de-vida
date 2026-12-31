@@ -1,7 +1,14 @@
 import { Routes } from '@angular/router';
-import { exigeLogin, somenteAConfirmar, somenteDono, somenteSemLogin } from './core/guardas';
+import { exigeLogin, somenteAConfirmar, somenteDono, somenteSemLogin, visitanteNaWeb } from './core/guardas';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Plano de Vida: controle financeiro pessoal',
+    canMatch: [visitanteNaWeb],
+    loadComponent: () => import('./telas/landing/landing').then((m) => m.Landing),
+  },
   {
     path: 'entrar',
     canActivate: [somenteSemLogin],

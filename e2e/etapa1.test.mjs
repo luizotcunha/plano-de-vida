@@ -62,8 +62,8 @@ after(async () => {
 });
 
 describe('Etapa 1', () => {
-  it('sem login, vai para a tela de entrar', async () => {
-    await pagina.goto(URL_APP);
+  it('sem login, uma tela do app leva para a de entrar', async () => {
+    await pagina.goto(`${URL_APP}/painel`);
     await pagina.getByRole('button', { name: 'Entrar com Google' }).waitFor();
     assert.match(pagina.url(), /\/entrar$/);
   });

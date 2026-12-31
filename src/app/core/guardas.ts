@@ -1,8 +1,21 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
+import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { Diretorio } from './diretorio';
 import { Autenticacao } from './autenticacao';
 import { ContaAtiva } from './conta-ativa';
+
+/**
+ * A página de apresentação, em "/": só no navegador e sem login. No Android, no
+ * site instalado como app e em qualquer outro endereço, vai direto ao login.
+ */
+export const visitanteNaWeb: CanMatchFn = async () => {
+  const auth = inject(Autenticacao);
+  const conta = inject(ContaAtiva);
+  if (Capacitor.isNativePlatform() || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return false;
+  await auth.pronto;
+  return !auth.usuario() && !auth.aConfirmar() && !conta.exemplo();
+};
 
 // inject() só funciona antes do primeiro await.
 export const exigeLogin: CanActivateFn = async () => {
