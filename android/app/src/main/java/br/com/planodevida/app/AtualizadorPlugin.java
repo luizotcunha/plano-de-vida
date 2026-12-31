@@ -7,7 +7,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -28,6 +31,7 @@ import java.util.concurrent.Executors;
 /**
  * Atualização do app pelos Releases do GitHub: baixa o APK, confere o SHA-256
  * e entrega ao instalador do Android (que só aceita APK assinado com a mesma chave).
+ * Conta cada etapa à página pelo evento "progresso".
  */
 @CapacitorPlugin(name = "Atualizador")
 public class AtualizadorPlugin extends Plugin {
@@ -37,15 +41,39 @@ public class AtualizadorPlugin extends Plugin {
 
     private final ExecutorService fila = Executors.newSingleThreadExecutor();
     private PluginCall instalacao;
+    /** Sessão em andamento no instalador; avisos de outra (abandonada) são ignorados. */
+    private volatile int sessaoAtual = -1;
+
+    private final PackageInstaller.SessionCallback andamento = new PackageInstaller.SessionCallback() {
+        @Override
+        public void onProgressChanged(int id, float progresso) {
+            if (id == sessaoAtual) avisar("instalando", Math.round(progresso * 100), 0, 0);
+        }
+
+        @Override
+        public void onCreated(int id) {}
+
+        @Override
+        public void onBadgingChanged(int id) {}
+
+        @Override
+        public void onActiveChanged(int id, boolean ativa) {}
+
+        @Override
+        public void onFinished(int id, boolean sucesso) {}
+    };
 
     private final BroadcastReceiver resultado = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) != sessaoAtual) return;
             int estado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (estado == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirmar != null && getActivity() != null) getActivity().startActivity(confirmar);
-                else terminar("Não foi possível abrir o instalador do Android.", null);
+                if (confirmar != null && getActivity() != null) {
+                    avisar("confirmar", -1, 0, 0);
+                    getActivity().startActivity(confirmar);
+                } else terminar("Não foi possível abrir o instalador do Android.", null);
             } else if (estado == PackageInstaller.STATUS_SUCCESS) {
                 terminar(null, null);
             } else if (estado == PackageInstaller.STATUS_FAILURE_ABORTED) {
@@ -59,11 +87,13 @@ public class AtualizadorPlugin extends Plugin {
     @Override
     public void load() {
         ContextCompat.registerReceiver(getContext(), resultado, new IntentFilter(ACAO_RESULTADO), ContextCompat.RECEIVER_NOT_EXPORTED);
+        instalador().registerSessionCallback(andamento, new Handler(Looper.getMainLooper()));
     }
 
     @Override
     protected void handleOnDestroy() {
         getContext().unregisterReceiver(resultado);
+        instalador().unregisterSessionCallback(andamento);
         fila.shutdown();
     }
 
@@ -81,6 +111,7 @@ public class AtualizadorPlugin extends Plugin {
             try {
                 if (!destino.exists() || !sha256.equals(hash(destino))) {
                     baixarPara(url, destino);
+                    avisar("conferindo", -1, 0, 0);
                     if (!sha256.equals(hash(destino))) {
                         destino.delete();
                         call.reject("O arquivo baixado não confere com o publicado.");
@@ -104,7 +135,10 @@ public class AtualizadorPlugin extends Plugin {
                 call.reject("A atualização ainda não foi baixada.");
                 return;
             }
-            PackageInstaller instalador = getContext().getPackageManager().getPackageInstaller();
+            PackageInstaller instalador = instalador();
+            // Nova tentativa: desiste da anterior (por exemplo, a confirmação foi deixada de lado).
+            abandonar(sessaoAtual);
+            terminar("Instalação recomeçada.", "CANCELADA");
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(getContext().getPackageName());
             // Android 12+: depois que o próprio app se instalou uma vez, dispensa a confirmação.
@@ -114,9 +148,11 @@ public class AtualizadorPlugin extends Plugin {
             int id = -1;
             try {
                 id = instalador.createSession(params);
+                sessaoAtual = id;
                 try (PackageInstaller.Session sessao = instalador.openSession(id)) {
                     try (InputStream de = new FileInputStream(apk); OutputStream para = sessao.openWrite("app.apk", 0, apk.length())) {
-                        copiar(de, para);
+                        long total = apk.length();
+                        copiar(de, para, (copiado) -> sessao.setStagingProgress((float) copiado / total));
                         sessao.fsync(para);
                     }
                     synchronized (this) {
@@ -128,13 +164,7 @@ public class AtualizadorPlugin extends Plugin {
                     sessao.commit(PendingIntent.getBroadcast(getContext(), id, intent, flags).getIntentSender());
                 }
             } catch (Exception e) {
-                if (id != -1) {
-                    try {
-                        instalador.abandonSession(id);
-                    } catch (Exception ignorada) {
-                        // a sessão já terminou
-                    }
-                }
+                abandonar(id);
                 synchronized (this) {
                     instalacao = null;
                 }
@@ -150,28 +180,68 @@ public class AtualizadorPlugin extends Plugin {
         instalacao = null;
     }
 
+    private void abandonar(int id) {
+        if (id == sessaoAtual) sessaoAtual = -1;
+        if (id == -1) return;
+        try {
+            instalador().abandonSession(id);
+        } catch (Exception ignorada) {
+            // a sessão já terminou
+        }
+    }
+
+    private PackageInstaller instalador() {
+        return getContext().getPackageManager().getPackageInstaller();
+    }
+
+    /** porcentagem -1: o Android não informa quanto falta. */
+    private void avisar(String etapa, int porcentagem, long baixado, long total) {
+        JSObject evento = new JSObject();
+        evento.put("etapa", etapa);
+        evento.put("porcentagem", porcentagem);
+        evento.put("baixado", baixado);
+        evento.put("total", total);
+        notifyListeners("progresso", evento);
+    }
+
     private File arquivo() {
         return new File(getContext().getCacheDir(), "atualizacao.apk");
     }
 
-    private static void baixarPara(String url, File destino) throws IOException {
+    private void baixarPara(String url, File destino) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15_000);
         c.setReadTimeout(30_000);
         try {
             if (c.getResponseCode() != 200) throw new IOException("resposta " + c.getResponseCode());
+            long total = c.getContentLengthLong();
+            int[] ultima = { -2 };
             try (InputStream de = c.getInputStream(); OutputStream para = new FileOutputStream(destino)) {
-                copiar(de, para);
+                copiar(de, para, (baixado) -> {
+                    int porcentagem = total > 0 ? (int) ((baixado * 100) / total) : -1;
+                    if (porcentagem == ultima[0]) return;
+                    ultima[0] = porcentagem;
+                    avisar("baixando", porcentagem, baixado, Math.max(total, 0));
+                });
             }
         } finally {
             c.disconnect();
         }
     }
 
-    private static void copiar(InputStream de, OutputStream para) throws IOException {
+    private interface AoCopiar {
+        void ate(long bytes);
+    }
+
+    private static void copiar(InputStream de, OutputStream para, AoCopiar aoCopiar) throws IOException {
         byte[] bloco = new byte[64 * 1024];
+        long feito = 0;
         int n;
-        while ((n = de.read(bloco)) > 0) para.write(bloco, 0, n);
+        while ((n = de.read(bloco)) > 0) {
+            para.write(bloco, 0, n);
+            feito += n;
+            aoCopiar.ate(feito);
+        }
     }
 
     private static String hash(File f) throws Exception {
