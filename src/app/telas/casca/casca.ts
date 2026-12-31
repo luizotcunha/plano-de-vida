@@ -21,6 +21,7 @@ import { AvisoAtividade } from '../../ui/aviso-atividade';
 import { esperaVisivel } from '../../ui/espera';
 import { EsqueletoTela } from '../../ui/esqueleto-tela';
 import { FaixaAtualizacao } from '../../ui/faixa-atualizacao';
+import { PuxarAtualizar } from '../../ui/puxar-atualizar';
 import { IndicadorSincronizacao } from '../../ui/indicador-sincronizacao';
 import { SemaforoVersao } from '../../ui/semaforo-versao';
 
@@ -36,10 +37,12 @@ interface ItemMenu {
 /** Rotas que ficam sob "Planejar" no celular. */
 export const ROTAS_PLANEJAR = ['/planejar', '/dashboard', '/meus-numeros', '/gastos', '/metas', '/previsao', '/projecao', '/calculadoras', '/recorrencias', '/importar', '/regras'];
 
+const TELAS_DE_PREENCHER = ['/lancar', '/comecar', '/configuracao', '/relatar', '/importar'];
+
 /** Estrutura das telas: menu lateral agrupado no computador; barra inferior no celular. */
 @Component({
   selector: 'app-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao, SemaforoVersao, AvisoAtividade, EsqueletoTela],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule, MatButtonModule, MatTooltipModule, IndicadorSincronizacao, FaixaAtualizacao, SemaforoVersao, AvisoAtividade, EsqueletoTela, PuxarAtualizar],
   templateUrl: './casca.html',
   styleUrl: './casca.scss',
 })
@@ -121,6 +124,8 @@ export class Casca {
     return tituloDaRota(this.router.routerState.snapshot.root);
   });
   protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao') || this.url().startsWith('/comecar'));
+  /** Puxar para atualizar, menos onde há algo sendo preenchido. */
+  protected readonly podePuxar = computed(() => this.carregado() && !TELAS_DE_PREENCHER.some((r) => this.url().startsWith(r)));
   protected readonly naTelaLancar = computed(() => this.url().startsWith('/lancar'));
   protected readonly emPlanejar = computed(() => ROTAS_PLANEJAR.some((r) => this.url().startsWith(r)));
 

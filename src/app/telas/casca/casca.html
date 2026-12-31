@@ -35,6 +35,7 @@
         <a mat-icon-button routerLink="/ajustes" aria-label="Ajustes"><mat-icon>settings</mat-icon></a>
       }
     </header>
+    <app-puxar-atualizar [ativo]="podePuxar()" />
 
     <app-faixa-atualizacao class="atualizacao" />
     @if (versaoMaisNova()) {

@@ -89,6 +89,11 @@ export class Atualizacao {
     setInterval(() => void this.verificar(), 30 * 60_000);
   }
 
+  /** Ao puxar para atualizar: confere já, mas sem repetir a consulta a cada gesto. */
+  verificarAoPuxar(): void {
+    if (Date.now() - this.ultima > 2 * 60_000) void this.verificar(true);
+  }
+
   /** `agora`: pedido do usuário, ignora o intervalo entre verificações. */
   async verificar(agora = false): Promise<void> {
     if (this.ocupada() || this.estado() === 'pronta') return;
