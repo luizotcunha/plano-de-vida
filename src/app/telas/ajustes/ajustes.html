@@ -85,6 +85,36 @@
       </div>
     }
     @if (lembretes.erro(); as e) { <p class="erro">{{ e }}</p> }
+    @if (notificacoes.disponivel && !contaAtiva.exemplo()) {
+      <div class="linha">
+        <mat-icon aria-hidden="true">receipt_long</mat-icon>
+        <span class="texto"><strong>Sugerir lançamentos</strong><span class="sub">Lê os avisos do Mercado Pago neste celular. Nada é lançado sem você confirmar no Início.</span></span>
+        <mat-slide-toggle [checked]="notificacoes.preferencias().sugerir" (change)="notificacoes.alterar({ sugerir: $event.checked })" aria-label="Sugerir lançamentos pelos avisos do banco" />
+      </div>
+      @if (diretorio.ehDono()) {
+        <div class="linha">
+          <mat-icon aria-hidden="true">cloud_upload</mat-icon>
+          <span class="texto"><strong>Guardar todos os avisos</strong><span class="sub">De todos os apps, inclusive mensagens, na sua conta no servidor, por 30 dias. Serve para melhorar a leitura. Códigos de acesso são escondidos. Só você tem esta opção.</span></span>
+          <mat-slide-toggle [checked]="notificacoes.preferencias().guardarTodas" (change)="notificacoes.alterar({ guardarTodas: $event.checked })" aria-label="Guardar todos os avisos do celular no servidor" />
+        </div>
+      }
+      @if (notificacoes.preferencias().sugerir || notificacoes.preferencias().guardarTodas || notificacoes.ultimoEnvio()) {
+        <div class="sub-opcoes lista">
+          @if ((notificacoes.preferencias().sugerir || notificacoes.preferencias().guardarTodas) && notificacoes.acesso() === false) {
+            <p class="erro">Falta liberar o acesso a notificações no Android.</p>
+            <button mat-flat-button (click)="notificacoes.abrirAcesso()">Liberar acesso</button>
+            <p class="sub">Se o Android disser que a configuração é restrita: abra Configurações &gt; Apps &gt; Plano de Vida, toque nos três pontos e em "Permitir configurações restritas". Depois volte aqui.</p>
+          } @else if (notificacoes.acesso()) {
+            <p class="sub">Acesso liberado no Android.</p>
+          }
+          @if (notificacoes.ultimoEnvio(); as u) {
+            <p class="sub">{{ u.total }} aviso(s) enviados ao servidor. O último envio foi em {{ u.quando | date: 'dd/MM, HH:mm' }}.</p>
+            <button mat-stroked-button (click)="apagarAvisos()" [disabled]="apagandoAvisos()">Apagar avisos guardados</button>
+          }
+        </div>
+      }
+      @if (notificacoes.erro(); as e) { <p class="erro">{{ e }}</p> }
+    }
   </section>
 
   <section class="bloco">

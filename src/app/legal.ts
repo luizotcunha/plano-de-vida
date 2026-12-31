@@ -5,4 +5,4 @@
  */
 export const RESPONSAVEL = '';
 export const CONTATO = '';
-export const TEXTOS_LEGAIS_DESDE = '30 de dezembro de 2026';
+export const TEXTOS_LEGAIS_DESDE = '31 de dezembro de 2026';

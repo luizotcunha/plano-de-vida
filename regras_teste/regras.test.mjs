@@ -170,6 +170,25 @@ describe('relatos de problema', () => {
   });
 });
 
+describe('avisos do celular', () => {
+  const lote = (extra = {}) => ({ criadoEm: serverTimestamp(), itens: [{ app: 'a', titulo: 't', texto: 'x', quando: 1 }], ...extra });
+
+  it('só o dono grava, na própria conta; ninguém mais lê', async () => {
+    await assertSucceeds(setDoc(doc(dbDono(), caminho(DONO, 'notificacoes', 'n1')), lote()));
+    await assertSucceeds(getDocs(collection(dbDono(), `usuarios/${DONO}/notificacoes`)));
+    await assertFails(getDoc(doc(dbOutro(), caminho(DONO, 'notificacoes', 'n1'))));
+    await assertFails(setDoc(doc(dbOutro(), caminho(OUTRO, 'notificacoes', 'n1')), lote()));
+    await assertFails(setDoc(doc(dbDono(), caminho(OUTRO, 'notificacoes', 'n1')), lote()));
+    await assertSucceeds(deleteDoc(doc(dbDono(), caminho(DONO, 'notificacoes', 'n1'))));
+  });
+
+  it('recusa formato errado', async () => {
+    for (const x of [{ itens: [] }, { itens: Array(51).fill({ app: 'a' }) }, { itens: 'x' }, { criadoEm: new Date('2020-01-01') }, { extra: 1 }]) {
+      await assertFails(setDoc(doc(dbDono(), caminho(DONO, 'notificacoes', 'n2')), lote(x)));
+    }
+  });
+});
+
 describe('acesso', () => {
   it('dono lê e grava os próprios dados', async () => {
     const db = dbDono();

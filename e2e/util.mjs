@@ -37,7 +37,9 @@ export async function abrirNavegador(opcoes = {}) {
   const erros = [];
   pagina.on('pageerror', (e) => erros.push(`${pagina.url()}: ${e.message}`));
   pagina.on('console', (m) => {
-    if (m.type() === 'error' && m.text().includes('ERROR')) erros.push(`${pagina.url()}: ${m.text().split('\n')[0]}`);
+    // Do próprio Angular, sem efeito: o ouvinte de validade do campo dispara antes da primeira atualização.
+    if (m.text().includes('NG0950') && m.text().includes('onAnimationStart')) return;
+    if (m.type() === 'error' && m.text().includes('ERROR')) erros.push(`${pagina.url()}: ${m.text().split('\n').slice(0, 14).join('\n')}`);
   });
   return { navegador, contexto, pagina, erros };
 }

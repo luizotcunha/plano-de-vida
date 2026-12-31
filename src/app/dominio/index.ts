@@ -30,3 +30,4 @@ export * from './indicadores';
 export * from './gastos';
 export * from './tipico';
 export * from './atualizacao';
+export * from './notificacoes';

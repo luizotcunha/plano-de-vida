@@ -224,6 +224,14 @@ service cloud.firestore {
             || (d.observacao is string && d.observacao.size() <= 500));
     }
 
+    // Avisos do celular, para melhorar a leitura: só o dono do app, na própria conta.
+    function notificacoesValidas(uid, d) {
+      return ehDono(uid)
+        && d.keys().hasOnly(['criadoEm', 'itens'])
+        && d.criadoEm == request.time
+        && d.itens is list && d.itens.size() >= 1 && d.itens.size() <= 50;
+    }
+
     function valido(colecao, docId, d) {
       return (colecao == 'contas' && contaValida(d))
         || (colecao == 'categorias' && categoriaValida(d))
@@ -290,7 +298,10 @@ service cloud.firestore {
 
       match /{colecao}/{docId} {
         allow read, delete: if autorizado(uid);
-        allow create, update: if autorizado(uid) && valido(colecao, docId, request.resource.data);
+        allow create, update: if autorizado(uid)
+          && (colecao == 'notificacoes'
+            ? notificacoesValidas(uid, request.resource.data)
+            : valido(colecao, docId, request.resource.data));
       }
     }
   }
