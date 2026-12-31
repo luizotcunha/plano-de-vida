@@ -98,7 +98,7 @@
           <mat-slide-toggle [checked]="notificacoes.preferencias().guardarTodas" (change)="notificacoes.alterar({ guardarTodas: $event.checked })" aria-label="Guardar todos os avisos do celular no servidor" />
         </div>
       }
-      @if (notificacoes.preferencias().sugerir || notificacoes.preferencias().guardarTodas || notificacoes.ultimoEnvio()) {
+      @if (notificacoes.preferencias().sugerir || notificacoes.preferencias().guardarTodas || notificacoes.ultimoEnvio()?.total) {
         <div class="sub-opcoes lista">
           @if ((notificacoes.preferencias().sugerir || notificacoes.preferencias().guardarTodas) && notificacoes.acesso() === false) {
             <p class="erro">Falta liberar o acesso a notificações no Android.</p>
@@ -107,10 +107,10 @@
           } @else if (notificacoes.acesso()) {
             <p class="sub">Acesso liberado no Android.</p>
           }
-          @if (notificacoes.ultimoEnvio(); as u) {
+          @if (notificacoes.ultimoEnvio(); as u) { @if (u.total) {
             <p class="sub">{{ u.total }} aviso(s) enviados ao servidor. O último envio foi em {{ u.quando | date: 'dd/MM, HH:mm' }}.</p>
             <button mat-stroked-button (click)="apagarAvisos()" [disabled]="apagandoAvisos()">Apagar avisos guardados</button>
-          }
+          } }
         </div>
       }
       @if (notificacoes.erro(); as e) { <p class="erro">{{ e }}</p> }

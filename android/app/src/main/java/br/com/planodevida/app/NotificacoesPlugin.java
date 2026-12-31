@@ -73,7 +73,8 @@ public class NotificacoesPlugin extends Plugin {
     /** A página já guardou até este id: sai da fila. */
     @PluginMethod
     public void confirmar(PluginCall call) {
-        fila().confirmar(call.getLong("ate", 0L));
+        // Não usar call.getLong: devolve o padrão quando o número é pequeno (chega como Integer).
+        fila().confirmar(call.getData().optLong("ate", 0));
         call.resolve();
     }
 }
