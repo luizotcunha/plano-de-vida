@@ -729,3 +729,16 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Projeção: "Com meus gastos" (aporte = sobra; renda = gasto típico) ou "Com
   minhas premissas".
 - Com 3 meses completos de uso, o gasto médio (reserva ideal) é o mês típico.
+
+======================================================================
+28. VERSÃO 1.22 (30/12/2026)
+======================================================================
+- Bloco "Atenção" único (ui/lista-avisos.ts): no Início, os 3 mais graves e
+  "Ver todos"; no Dashboard, todos, separados por gravidade.
+- Avisos novos: quanto dá para gastar por dia contra o ritmo; mês típico no
+  vermelho; conta que sai em até 3 dias; entrada recorrente a conferir; fatura
+  aberta alta para a média ou prestes a fechar; como o mês fechou (dias 1 a 7);
+  7 dias sem lançar; reserva baixa; notificações desligadas no celular.
+- Notificações novas (Android), cada uma com seu botão em Ajustes: fatura que
+  fecha amanhã, dia de receber, valor por dia (quartas), conferir a semana
+  (domingos) e resumo do mês (dia 1º). "Testar agora" manda uma em 5 segundos.

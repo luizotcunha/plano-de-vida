@@ -163,7 +163,7 @@ describe('v1.1', () => {
     const linha = p().locator('li').filter({ hasText: 'Conta corrente' }).first();
     await esperarValor(async () => (await linha.textContent()).replace(/ /g, ' '), (t) => t.includes('R$ 400,00'));
     assert.match((await linha.textContent()).replace(/ /g, ' '), /R\$ 400,00/);
-    const ajustes = (await documentosNoEmulador('lancamentos')).filter((l) => l.campos.tipo.stringValue === 'ajuste');
+    const ajustes = await esperarValor(async () => (await documentosNoEmulador('lancamentos')).filter((l) => l.campos.tipo.stringValue === 'ajuste'), (l) => l.length > 0);
     assert.equal(ajustes.length, 1);
   });
 

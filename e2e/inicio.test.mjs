@@ -63,6 +63,11 @@ describe('Início e Dashboard', () => {
     await p().getByRole('link', { name: /Ver tudo no Dashboard/ }).click();
     const patrimonio = regiao('Patrimônio');
     await patrimonio.waitFor();
+    // todos os avisos, separados por gravidade, sem "Ver todos"
+    const atencao = regiao('Atenção');
+    await atencao.getByText(/^Bom saber \(\d+\)$/).waitFor();
+    await atencao.getByText('Você ainda não baixou nenhuma cópia dos dados.').waitFor();
+    assert.equal(await atencao.getByRole('button', { name: /Ver todos/ }).count(), 0);
     assert.match(await texto(patrimonio), /Patrimônio líquido ?R\$ /);
     const valores = (await patrimonio.locator('li .valor').allInnerTexts()).map((t) => Number(t.replace('−', '-').replace(/[^\d-]/g, '')));
     const total = valores.pop();

@@ -9,6 +9,7 @@ import { IconeCategoria } from '../../ui/categoria-visual';
 import { DataPipe, DinheiroPipe, MesPipe } from '../../ui/formatos';
 import { GraficoLinhas } from '../../ui/grafico-linhas';
 import { Info } from '../../ui/info';
+import { ListaAvisos } from '../../ui/lista-avisos';
 import { SeletorMes } from '../../ui/seletor-mes';
 import { Valor } from '../../ui/valor';
 
@@ -19,7 +20,7 @@ const MESES_HISTORICO = 6;
 /** Visão completa, com o mês à escolha. O Início mostra só o essencial. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, MatButtonModule, MatProgressBarModule, DataPipe, DinheiroPipe, MesPipe, SeletorMes, Valor, IconeCategoria, GraficoLinhas, Info],
+  imports: [RouterLink, MatButtonModule, MatProgressBarModule, DataPipe, DinheiroPipe, MesPipe, SeletorMes, Valor, IconeCategoria, GraficoLinhas, Info, ListaAvisos],
   templateUrl: './dashboard.html',
   styleUrls: ['../painel/blocos.scss', './dashboard.scss'],
 })

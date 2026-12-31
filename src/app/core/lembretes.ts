@@ -11,11 +11,15 @@ export interface PreferenciasLembretes {
   diasAntes: number;
   hora: string;
   incluirContasFixas: boolean;
+  fechamento: boolean;
+  entradas: boolean;
+  porDia: boolean;
+  resumos: boolean;
 }
 
 const CHAVE = 'lembretes';
 const CANAL = 'vencimentos';
-const PADRAO: PreferenciasLembretes = { ativo: false, diasAntes: 3, hora: '09:00', incluirContasFixas: false };
+const PADRAO: PreferenciasLembretes = { ativo: false, diasAntes: 3, hora: '09:00', incluirContasFixas: true, fechamento: true, entradas: true, porDia: true, resumos: true };
 
 /**
  * Lembretes de vencimento de fatura (e contas fixas) por notificação local
@@ -45,6 +49,10 @@ export class Lembretes {
       hora: p.hora,
       incluirContasFixas: p.incluirContasFixas,
       negativo: this.visao.previsao().primeiroNegativo,
+      avisarFechamento: p.fechamento,
+      avisarEntradas: p.entradas,
+      resumos: p.resumos,
+      porDia: p.porDia && this.visao.previsao().seguroParaGastar.temEntrada ? this.visao.previsao().seguroParaGastar : null,
     });
   });
 
@@ -77,6 +85,18 @@ export class Lembretes {
     }
     gravarLocal(CHAVE, novo);
     this.preferencias.set(novo);
+  }
+
+  /** Manda uma notificação em alguns segundos, para conferir se chega. */
+  async testar(): Promise<void> {
+    try {
+      await LocalNotifications.schedule({
+        notifications: [{ id: 1, title: 'Plano de Vida', body: 'As notificações estão funcionando.', channelId: CANAL, schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, isExactNotification: false }],
+      });
+      this.erro.set(null);
+    } catch (e) {
+      this.erro.set(`Não foi possível enviar o teste: ${(e as Error).message}`);
+    }
   }
 
   /** Cancela os lembretes anteriores e agenda os atuais (com atraso curto para juntar mudanças). */

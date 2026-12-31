@@ -49,9 +49,9 @@
     <div class="linha alta">
       <mat-icon aria-hidden="true">notifications</mat-icon>
       <span class="texto">
-        <strong>Lembretes de vencimento</strong>
+        <strong>Notificações</strong>
         @if (lembretes.disponivel) {
-          <span class="sub">Notificação de fatura a vencer ou vencida e de saldo previsto negativo</span>
+          <span class="sub">Fatura a vencer ou vencida e saldo previsto negativo, mais o que você escolher abaixo</span>
         } @else {
           <span class="sub">Disponível no app Android (o navegador não agenda notificações sem servidor).</span>
         }
@@ -70,7 +70,12 @@
           <mat-label>Horário</mat-label>
           <input matInput type="time" [value]="lembretes.preferencias().hora" (change)="lembretes.alterar({ hora: $any($event.target).value || '09:00' })" />
         </mat-form-field>
-        <mat-slide-toggle [checked]="lembretes.preferencias().incluirContasFixas" (change)="lembretes.alterar({ incluirContasFixas: $event.checked })">Lembrar também das contas fixas</mat-slide-toggle>
+        <mat-slide-toggle [checked]="lembretes.preferencias().incluirContasFixas" (change)="lembretes.alterar({ incluirContasFixas: $event.checked })">Contas fixas, no dia</mat-slide-toggle>
+        <mat-slide-toggle [checked]="lembretes.preferencias().fechamento" (change)="lembretes.alterar({ fechamento: $event.checked })">Fatura que fecha amanhã</mat-slide-toggle>
+        <mat-slide-toggle [checked]="lembretes.preferencias().entradas" (change)="lembretes.alterar({ entradas: $event.checked })">Dia de receber</mat-slide-toggle>
+        <mat-slide-toggle [checked]="lembretes.preferencias().porDia" (change)="lembretes.alterar({ porDia: $event.checked })">Quanto dá para gastar por dia (quartas)</mat-slide-toggle>
+        <mat-slide-toggle [checked]="lembretes.preferencias().resumos" (change)="lembretes.alterar({ resumos: $event.checked })">Conferir a semana (domingos) e resumo do mês</mat-slide-toggle>
+        <button mat-stroked-button (click)="lembretes.testar()">Testar agora (chega em 5 segundos)</button>
         <span class="sub">{{ lembretes.agendados() }} lembrete(s) agendado(s) para os próximos 2 meses.</span>
       </div>
     }
