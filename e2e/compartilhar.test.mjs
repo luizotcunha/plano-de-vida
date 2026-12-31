@@ -24,6 +24,7 @@ async function virarAndroid() {
     window.Capacitor = {
       PluginHeaders: [
         { name: 'Recebidos', methods: metodos(['addListener', 'removeListener']) },
+        { name: 'Atualizador', methods: metodos(['addListener', 'removeListener']) },
         { name: 'App', methods: metodos(['addListener', 'removeListener', 'getInfo', 'minimizeApp']) },
         { name: 'LocalNotifications', methods: metodos(['addListener', 'removeListener', 'getPending', 'cancel', 'schedule', 'createChannel', 'checkPermissions']) },
         { name: 'FirebaseAuthentication', methods: metodos(['addListener', 'removeListener', 'signOut']) },

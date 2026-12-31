@@ -11,9 +11,9 @@
         <span class="texto"><strong>Atualização do app</strong><span class="sub">
           @switch (atualizacao.estado()) {
             @case ('verificando') { Procurando versão nova… }
-            @case ('baixando') { Baixando a versão {{ atualizacao.nova()?.versao }}… }
+            @case ('baixando') { {{ atualizacao.andamento() }} }
             @case ('pronta') { Versão {{ atualizacao.nova()?.versao }} pronta }
-            @case ('instalando') { Instalando a versão {{ atualizacao.nova()?.versao }}… }
+            @case ('instalando') { {{ atualizacao.andamento() }} }
             @case ('erro') { {{ atualizacao.erro() }} }
             @case ('em-dia') { Você está na versão mais recente }
             @default { Verifica sozinho ao abrir o app }

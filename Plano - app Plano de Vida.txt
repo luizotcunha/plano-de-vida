@@ -797,3 +797,13 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - OFX chega como "application/octet-stream": por isso o app também aparece para
   outros arquivos sem tipo conhecido.
 - e2e/compartilhar: ponte do Android simulada no Chrome.
+
+======================================================================
+33. VERSÃO 1.27: ANDAMENTO DA ATUALIZAÇÃO
+======================================================================
+- A faixa de versão nova mostra cada etapa: baixando (% e MB), conferindo,
+  esperando a confirmação do Android e instalando (%). O AtualizadorPlugin
+  manda o evento "progresso".
+- Se a confirmação ficar para trás ou o Android passar de 30 segundos, aparece
+  "Tentar de novo", que abandona a tentativa anterior.
+- A % da instalação é a que o Android informa e anda em saltos. No site não há %.

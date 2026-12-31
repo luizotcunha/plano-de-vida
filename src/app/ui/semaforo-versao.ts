@@ -36,8 +36,9 @@ export class SemaforoVersao {
         return { cor: 'verde', dica: 'é a mais recente' };
       case 'baixando':
         return { cor: 'vermelho', dica: `baixando a versão ${nova}` };
-      case 'pronta':
       case 'instalando':
+        return { cor: 'vermelho', dica: `instalando a versão ${nova}` };
+      case 'pronta':
         return { cor: 'vermelho', dica: `há a versão ${nova}, toque para trocar` };
       case 'erro':
         return { cor: 'amarelo', dica: 'não deu para conferir, toque para tentar de novo' };

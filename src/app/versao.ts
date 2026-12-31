@@ -1,2 +1,2 @@
 /** Versão do app; igual à tag do Git e ao package.json (seção 13). */
-export const VERSAO_APP = '1.26.0';
+export const VERSAO_APP = '1.27.0';
