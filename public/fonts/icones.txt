@@ -22,6 +22,7 @@ compare_arrows
 content_copy
 credit_card
 credit_score
+dashboard
 delete
 delete_forever
 directions_car
@@ -37,6 +38,7 @@ grid_on
 group
 health_and_safety
 home
+info
 insights
 language
 lock

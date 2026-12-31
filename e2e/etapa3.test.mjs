@@ -87,14 +87,16 @@ describe('Etapa 3', () => {
     await p().waitForURL('**/painel');
   });
 
-  it('painel: divisão do aporte bate com a planilha (450 / 524 / 526)', async () => {
+  it('Dashboard: divisão do aporte bate com a planilha (450 / 524 / 526)', async () => {
+    await p().getByRole('link', { name: /Ver tudo no Dashboard/ }).click();
+    await p().waitForURL('**/dashboard');
     const card = p().locator('section').filter({ hasText: 'Sugestão do aporte' });
     await card.waitFor();
     const valor = async (rotulo) => reais(await card.locator('li').filter({ hasText: rotulo }).locator('.valor').textContent());
     assert.equal(Math.round(await valor('1. Reserva')), 450);
     assert.equal(Math.round(await valor('2. Metas')), 524);
     assert.equal(Math.round(await valor('3. Longo prazo')), 526);
-    await capturar(p(), 'painel');
+    await capturar(p(), 'dashboard');
   });
 
   it('projeção aos 60 anos bate com a planilha nos três cenários', async () => {

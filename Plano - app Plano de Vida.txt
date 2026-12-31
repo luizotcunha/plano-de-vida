@@ -702,3 +702,15 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   previsão.
 - Correção: entrada sem categoria era somada como gasto "Sem categoria".
 - Ao usar um ícone novo, rodar "npm run icones" (confere em "verificar").
+
+======================================================================
+26. VERSÃO 1.20 (30/12/2026)
+======================================================================
+- Início mais simples: seguro para gastar, Atenção, o mês atual (entra, sai,
+  sobra e as 3 maiores categorias), contas e as 4 próximas movimentações.
+- Tela nova "Dashboard" (/dashboard): tudo o que saiu do Início, com escolha
+  do mês, mais "Entrou e saiu por mês" e o patrimônio aberto em partes.
+- Ícone de informação nas duas telas (ui/info.ts): o que é e como é
+  calculado. Textos em ui/explicacoes.ts; ao mudar um cálculo, revisar o
+  texto dele.
+- Estilos comuns às duas telas em telas/painel/blocos.scss.

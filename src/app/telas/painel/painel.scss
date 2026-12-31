@@ -1,14 +1,3 @@
-.layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
-.principal, .lado { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 999px) { .layout { grid-template-columns: 1fr; } }
-
-h2 { font: var(--mat-sys-title-medium); margin: 0 0 8px; }
-h3 { font: var(--mat-sys-title-small); margin: 20px 0 4px; }
-.sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-.bloco { padding: 16px 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
-.cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; h2 { margin: 0; } }
-.nota { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); margin: 6px 0 0; }
-
 .destaque {
   padding: 20px 24px; border-radius: 24px;
   background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container);
@@ -34,45 +23,14 @@ h3 { font: var(--mat-sys-title-small); margin: 20px 0 4px; }
   &.grave > mat-icon { color: var(--mat-sys-error); }
 }
 .ver-todos { justify-self: start; }
-.vencida { color: var(--mat-sys-error); }
-
-.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 4px;
-  > div { display: flex; flex-direction: column; font: var(--mat-sys-title-large); }
-  @media (max-width: 599px) {
-    grid-template-columns: 1fr 1fr;
-    > div:last-child { grid-column: 1 / -1; }
-  }
-}
-.saude { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px;
-  > div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
-  strong { font: var(--mat-sys-title-medium); }
-}
-.rotulo-p { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
-
-.categorias { display: grid; gap: 12px; margin-top: 8px; }
-.categoria { display: flex; gap: 12px; align-items: center; }
-.cat-corpo { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.cat-topo { display: flex; justify-content: space-between; gap: 8px; }
-.cat-nome { font: var(--mat-sys-body-large); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cat-valores { font: var(--mat-sys-body-medium); white-space: nowrap; }
-.trilho { height: 6px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
-.barra { height: 100%; border-radius: 3px; background: var(--mat-sys-primary); }
-.rodape-bloco { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px -12px 0; }
-
-.lista { list-style: none; padding: 0; margin: 0; }
-.lista li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.lista li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
-.lista .nome { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.compacta li { min-height: 40px; }
-.dia { min-width: 44px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-.direita { display: flex; flex-direction: column; align-items: flex-end; }
-.mes-linha { flex: 1; display: flex; align-items: center; gap: 10px; margin: 0 -8px; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
-  &:hover, &[aria-pressed='true'] { background: var(--mat-sys-surface-container-high); }
-}
-.lista .valor { font: var(--mat-sys-body-large); }
-.lista li.total { font-weight: 600; }
 .conferir { margin-right: -8px; }
 
-.objetivo { display: grid; gap: 6px; padding: 8px 0; }
-.obj-topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: var(--mat-sys-body-medium); }
-.cabecalho.mes { justify-content: flex-start; margin: -8px 0 0 -12px; }
+h2::first-letter { text-transform: uppercase; }
+.trilho.grosso { height: 10px; border-radius: 5px; margin-top: 12px; .barra { border-radius: 5px; } }
+.barra.estourou { background: var(--mat-sys-error); }
+.ir { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none;
+  &:hover { background: var(--mat-sys-surface-container); }
+  .nome { flex: 1; display: flex; flex-direction: column; }
+  mat-icon { color: var(--mat-sys-primary); }
+}
+.no-texto { color: var(--mat-sys-primary); }

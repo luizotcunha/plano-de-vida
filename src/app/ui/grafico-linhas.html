@@ -1,6 +1,6 @@
 <figure class="grafico">
   <figcaption class="cabecalho">
-    <span class="titulo">{{ titulo() }}</span>
+    @if (titulo()) { <span class="titulo">{{ titulo() }}</span> }
     <span class="legenda">
       @for (s of series().length > 1 ? series() : []; track s.nome) {
         <span class="item"><span class="chave" [class]="'s' + s.cor"></span>{{ s.nome }}</span>
@@ -17,7 +17,7 @@
       [attr.width]="largura()"
       [attr.height]="altura"
       role="img"
-      [attr.aria-label]="titulo() + '. Use as setas para ver os valores de cada ponto.'"
+      [attr.aria-label]="(titulo() || descricao()) + '. Use as setas para ver os valores de cada ponto.'"
       tabindex="0"
       (pointermove)="mover($event)"
       (pointerleave)="indice.set(null)"
