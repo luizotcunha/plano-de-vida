@@ -30,7 +30,7 @@ import { environment } from '../../../environments/environment';
   imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatIconModule, DecimalPipe, DatePipe],
   templateUrl: './ajustes.html',
   styles: `
-    .colunas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; max-width: 1000px; }
+    .colunas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; max-width: 1000px; }
     .bloco { padding: 16px 20px 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
     h2 { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 0 0 8px; }
     .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 64px; color: inherit; text-decoration: none; border-radius: 12px; padding: 0 8px; margin: 0 -8px; }

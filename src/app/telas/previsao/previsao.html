@@ -28,9 +28,9 @@
         @for (m of p().meses; track m.mes) {
           <tr>
             <td>{{ m.mes | mes }}</td>
-            <td class="num">{{ m.entradas | dinheiro }}</td>
-            <td class="num">{{ m.saidas | dinheiro }}</td>
-            <td class="num" [class.negativo]="m.saldoFim < 0"><strong>{{ m.saldoFim | dinheiro }}</strong></td>
+            <td class="num" data-rotulo="Entra">{{ m.entradas | dinheiro }}</td>
+            <td class="num" data-rotulo="Sai">{{ m.saidas | dinheiro }}</td>
+            <td class="num fim" [class.negativo]="m.saldoFim < 0"><strong>{{ m.saldoFim | dinheiro }}</strong></td>
           </tr>
         }
       </tbody>

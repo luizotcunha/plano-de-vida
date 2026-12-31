@@ -16,7 +16,7 @@ import { MesPipe } from './formatos';
   `,
   styles: `
     .seletor { display: inline-flex; align-items: center; gap: 4px; }
-    .rotulo { font: var(--mat-sys-title-medium); min-width: 160px; text-align: center; }
+    .rotulo { font: var(--mat-sys-title-medium); min-width: min(160px, 34vw); text-align: center; }
   `,
 })
 export class SeletorMes {

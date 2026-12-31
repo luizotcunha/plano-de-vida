@@ -29,7 +29,7 @@ import { PassoMetas } from '../configuracao/passo-metas';
     <app-passo-metas rotuloSalvar="Salvar metas" (salvo)="salvo()" />
   `,
   styles: `
-    .lista { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-bottom: 32px; }
+    .lista { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); margin-bottom: 32px; }
     .meta { padding: 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); display: grid; gap: 12px; }
     .topo { display: flex; justify-content: space-between; gap: 8px; }
     .numeros { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font: var(--mat-sys-title-medium); }

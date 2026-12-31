@@ -19,7 +19,10 @@
 .tabela th, .tabela td { padding: 10px 8px; border-bottom: 1px solid var(--mat-sys-outline-variant); text-align: left; }
 .tabela th { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rolagem { overflow-x: auto; max-height: 420px; }
 .modos { margin-bottom: 20px; }
 @media (max-width: 599px) { .modos { width: 100%; mat-button-toggle { flex: 1 1 auto; --mat-button-toggle-label-text-size: 13px; } }
 @media (max-width: 599px) { ::ng-deep .modos .mat-button-toggle-label-content { padding: 0 8px !important; } } }
+@media (max-width: 359px) {
+  .modos mat-button-toggle { flex: 1 1 0; min-width: 0; }
+  ::ng-deep .modos .mat-button-toggle-label-content { display: grid; place-items: center; min-height: 48px; padding: 0 4px !important; white-space: normal; line-height: 1.2 !important; }
+}

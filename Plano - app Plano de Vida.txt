@@ -833,3 +833,12 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - 1.29.1: a 1.29.0 reenviava os mesmos avisos sem parar. call.getLong do Capacitor
   devolve o padrão quando o número chega como Integer, e a fila não esvaziava.
   Agora usa getData().optLong, e a página para se a fila não andar.
+
+======================================================================
+36. VERSÃO 1.30: SEM ROLAGEM LATERAL
+======================================================================
+- Tabelas sem espaço viram blocos (Gastos, Importar, Previsão e a dos gráficos).
+- Calculadoras no celular: link "Todas as calculadoras" no lugar da faixa.
+- O gráfico tinha mínimo de 320 px e saía cortado em celulares de 360 px.
+- e2e/espacamento.test.mjs mede todas as telas em 320 e 900 px. Outras larguras:
+  LARGURAS=360,768.

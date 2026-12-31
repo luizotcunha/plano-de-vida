@@ -78,7 +78,7 @@ export class GraficoLinhas {
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
       const el = this.area().nativeElement;
-      const obs = new ResizeObserver(([e]) => this.largura.set(Math.max(320, Math.floor(e.contentRect.width))));
+      const obs = new ResizeObserver(([e]) => this.largura.set(Math.max(200, Math.floor(e.contentRect.width))));
       obs.observe(el);
       destroy.onDestroy(() => obs.disconnect());
     });

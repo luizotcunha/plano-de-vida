@@ -45,6 +45,7 @@ const LISTA: ItemCalc[] = [
       }
     </nav>
     @if (atual(); as a) {
+      <a class="voltar" [routerLink]="[]"><mat-icon aria-hidden="true">chevron_left</mat-icon>Todas as calculadoras</a>
       <section class="calc">
         <h2>{{ a.titulo }}</h2>
         @switch (a.id) {
@@ -71,8 +72,10 @@ const LISTA: ItemCalc[] = [
     .icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
     .texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .descricao { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-    // Com uma calculadora aberta, o menu vira uma faixa rolável de botões.
-    .menu.compacto { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 8px; scrollbar-width: thin; }
+    /* Com uma calculadora aberta, o menu vira botões pequenos; no celular, só um link de volta. */
+    .menu.compacto { display: flex; flex-wrap: wrap; gap: 8px; }
+    .voltar { display: none; align-items: center; min-height: 48px; margin-left: -4px; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); text-decoration: none; }
+    @media (max-width: 599px) { .menu.compacto { display: none; } .voltar { display: inline-flex; } }
     .menu.compacto .item { flex: none; padding: 8px 14px 8px 8px; border-radius: 999px; }
     .menu.compacto .icone { width: 32px; height: 32px; border-radius: 50%; }
     .menu.compacto strong { font: var(--mat-sys-label-large); white-space: nowrap; }
