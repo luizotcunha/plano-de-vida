@@ -24,3 +24,12 @@ export function apagarLocais(prefixo: string): void {
     // sem armazenamento local: nada a apagar.
   }
 }
+
+/** Apaga as preferências de uma conta (chaves terminadas em ":uid"). */
+export function apagarLocaisDe(uid: string): void {
+  try {
+    for (const chave of Object.keys(localStorage)) if (chave.endsWith(`:${uid}`)) localStorage.removeItem(chave);
+  } catch {
+    // sem armazenamento local: nada a apagar.
+  }
+}

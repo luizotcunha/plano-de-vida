@@ -10,6 +10,7 @@ import { Diretorio } from '../../core/diretorio';
 import { Atividade } from '../../core/atividade';
 import { esperaVisivel } from '../../ui/espera';
 import { Autenticacao } from '../../core/autenticacao';
+import { ContaAtiva } from '../../core/conta-ativa';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { Dados } from '../../dados/dados';
@@ -39,6 +40,8 @@ import { environment } from '../../../environments/environment';
     .sub-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0 8px 38px; }
     .sub-opcoes mat-form-field { width: 130px; }
     .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .legais { margin: 12px 0 0; }
+    .legais a { color: var(--mat-sys-primary); }
     .erro { color: var(--mat-sys-error); }
     .restaurar { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .restaurar mat-form-field { width: 100%; }
@@ -47,6 +50,7 @@ import { environment } from '../../../environments/environment';
 })
 export class Ajustes {
   protected readonly auth = inject(Autenticacao);
+  protected readonly contaAtiva = inject(ContaAtiva);
   protected readonly diretorio = inject(Diretorio);
   protected readonly sinc = inject(Sincronizacao);
   protected readonly leituras = inject(ContadorLeituras);

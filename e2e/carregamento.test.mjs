@@ -43,7 +43,7 @@ describe('Carregamento', () => {
     await p.locator('[data-tela="painel"]').waitFor();
     await pilula(p).getByText(/Buscando perfil/).waitFor();
     await pilula(p).getByText('0 de 10').waitFor();
-    assert.equal(await p.getByText('Falta terminar a configuração inicial.').count(), 0);
+    assert.equal(await p.getByRole('heading', { name: 'Vamos começar' }).count(), 0);
     await capturar(p, 'carregando-painel');
     await p.getByRole('link', { name: 'Extrato', exact: true }).click();
     await p.locator('[data-tela="extrato"]').waitFor();
@@ -73,7 +73,7 @@ describe('Carregamento', () => {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe na largura');
     await contexto.setOffline(false);
     await soltar();
-    await p.getByText('Falta terminar a configuração inicial.').waitFor({ timeout: 40000 });
+    await p.getByRole('heading', { name: 'Vamos começar' }).waitFor({ timeout: 40000 });
     await p.locator('.sem-resposta').waitFor({ state: 'detached' });
   });
 

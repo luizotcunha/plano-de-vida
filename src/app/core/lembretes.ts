@@ -4,7 +4,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Dados } from '../dados/dados';
 import { Visao } from '../dados/visao';
 import { agendaDeLembretes, Cartao } from '../dominio';
-import { gravarLocal, lerLocal } from './armazenamento-local';
+import { preferenciaPorConta } from './conta-ativa';
 
 export interface PreferenciasLembretes {
   ativo: boolean;
@@ -31,7 +31,8 @@ export class Lembretes {
   private readonly dados = inject(Dados);
   private readonly visao = inject(Visao);
   readonly disponivel = Capacitor.isNativePlatform();
-  readonly preferencias = signal<PreferenciasLembretes>({ ...PADRAO, ...(lerLocal<PreferenciasLembretes>(CHAVE) ?? {}) });
+  private readonly guardadas = preferenciaPorConta<Partial<PreferenciasLembretes>>(CHAVE, {});
+  readonly preferencias = computed<PreferenciasLembretes>(() => ({ ...PADRAO, ...this.guardadas.valor() }));
   readonly agendados = signal(0);
   readonly erro = signal<string | null>(null);
 
@@ -83,8 +84,7 @@ export class Lembretes {
         novo.ativo = false;
       } else this.erro.set(null);
     }
-    gravarLocal(CHAVE, novo);
-    this.preferencias.set(novo);
+    this.guardadas.gravar(novo);
   }
 
   /** Manda uma notificação em alguns segundos, para conferir se chega. */

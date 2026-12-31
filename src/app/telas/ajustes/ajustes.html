@@ -3,8 +3,8 @@
     <h2>Conta</h2>
     <div class="linha">
       <mat-icon aria-hidden="true">account_circle</mat-icon>
-      <span class="texto"><strong>{{ auth.usuario()?.email }}</strong><span class="sub">Versão {{ versao }}@if (emulador) { · emulador }</span></span>
-      <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button>
+      <span class="texto"><strong>{{ contaAtiva.exemplo() ? 'Conta de exemplo' : auth.usuario()?.email }}</strong><span class="sub">Versão {{ versao }}@if (emulador) { · emulador }</span></span>
+      @if (!contaAtiva.exemplo()) { <button mat-stroked-button (click)="sair()"><mat-icon>logout</mat-icon> Sair</button> }
     </div>
       <div class="linha">
         <mat-icon aria-hidden="true">update</mat-icon>
@@ -31,8 +31,13 @@
         <button mat-stroked-button (click)="limparCache()" [disabled]="ocupado()">@if (fazendo() === 'cache') { <span class="giro" aria-hidden="true"></span> Atualizando… } @else { Atualizar cache geral }</button>
       </div>
     @if (diretorio.ehDono()) {
-      <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Quem usa o app</strong><span class="sub">Contas, último acesso e última alteração (só você vê)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+      <a class="linha clicavel" routerLink="/usuarios"><mat-icon aria-hidden="true">group</mat-icon><span class="texto"><strong>Quem usa o app</strong><span class="sub">Contas, acessos e relatos recebidos (só você vê)</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
     }
+    @if (!contaAtiva.exemplo()) {
+      <a class="linha clicavel" routerLink="/relatar"><mat-icon aria-hidden="true">bug_report</mat-icon><span class="texto"><strong>Relatar problema</strong><span class="sub">Ou mandar uma sugestão</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+      <a class="linha clicavel" routerLink="/excluir-conta"><mat-icon aria-hidden="true">person_remove</mat-icon><span class="texto"><strong>Excluir minha conta</strong><span class="sub">Apaga a conta e todos os dados, para sempre</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    }
+    <p class="sub legais"><a routerLink="/privacidade">Política de privacidade</a> · <a routerLink="/termos">Termos de uso</a></p>
   </section>
 
   <section class="bloco">
@@ -45,7 +50,7 @@
     <h2>Automação</h2>
     <a class="linha clicavel" routerLink="/recorrencias"><mat-icon aria-hidden="true">event_repeat</mat-icon><span class="texto"><strong>Recorrentes</strong><span class="sub">Entradas e saídas de todo mês, com dia útil</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
     <a class="linha clicavel" routerLink="/regras"><mat-icon aria-hidden="true">rule</mat-icon><span class="texto"><strong>Regras de categoria</strong><span class="sub">Categoria automática pela descrição</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
-    <a class="linha clicavel" routerLink="/importar"><mat-icon aria-hidden="true">upload_file</mat-icon><span class="texto"><strong>Importar extrato</strong><span class="sub">OFX ou CSV do banco</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+    <a class="linha clicavel" routerLink="/importar"><mat-icon aria-hidden="true">upload_file</mat-icon><span class="texto"><strong>Importar extrato</strong><span class="sub">PDF, OFX ou CSV do banco</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
     <div class="linha alta">
       <mat-icon aria-hidden="true">notifications</mat-icon>
       <span class="texto">

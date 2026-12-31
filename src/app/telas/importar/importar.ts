@@ -15,6 +15,7 @@ import { Dados } from '../../dados/dados';
 import {
   Cartao,
   chaveDescricao,
+  comprasPositivas,
   conferirImportacao,
   ExtratoLido,
   gravacoesDaImportacao,
@@ -159,7 +160,7 @@ export class Importar {
         const certa = (e.formato === 'pdf' && servem.find((c) => normalizar(c.nome).includes('mercado pago'))) || servem[0];
         if (certa) this.opcoes.update((o) => ({ ...o, contaId: certa.id }));
       }
-      this.opcoes.update((o) => ({ ...o, fatura: e.fatura ?? (e.formato === 'pdf' ? '' : o.fatura), inverterSinais: e.formato === 'pdf' ? false : o.inverterSinais }));
+      this.opcoes.update((o) => ({ ...o, fatura: e.fatura ?? (e.formato === 'pdf' ? '' : o.fatura), inverterSinais: e.formato === 'csv' ? (this.ehCartao() && (e.comprasPositivas ?? comprasPositivas(e.transacoes))) : e.formato === 'pdf' ? false : o.inverterSinais }));
       this.tirarAjuste.set(true);
     } catch (err) {
       this.extrato.set(null);

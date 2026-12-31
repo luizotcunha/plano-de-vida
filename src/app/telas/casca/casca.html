@@ -40,7 +40,14 @@
     @if (versaoMaisNova()) {
       <div class="faixa erro" role="alert">Os dados foram gravados por uma versão mais nova do app. Atualize este app; nada será gravado até lá.</div>
     }
-    @if (carregado() && !configuracaoConcluida() && !naConfiguracao()) {
+    @if (exemplo.aberto()) {
+      <div class="faixa">
+        <mat-icon aria-hidden="true">visibility</mat-icon>
+        <span>Você está vendo dados de exemplo. Nada do que fizer aqui será guardado.</span>
+        <button mat-button (click)="sairDoExemplo()">Sair do exemplo</button>
+      </div>
+    }
+    @if (carregado() && !configuracaoConcluida() && !naConfiguracao() && !contaNova()) {
       <div class="faixa">
         <mat-icon aria-hidden="true">rocket_launch</mat-icon>
         <span>Falta terminar a configuração inicial.</span>

@@ -7,6 +7,7 @@ android
 backup
 bar_chart
 beach_access
+bug_report
 calculate
 calendar_month
 cartao
@@ -47,6 +48,7 @@ notifications
 offline
 payments
 pendente
+person_remove
 pets
 price_change
 query_stats
@@ -76,5 +78,6 @@ undo
 update
 upload
 upload_file
+visibility
 warning
 work

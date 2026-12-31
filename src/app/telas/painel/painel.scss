@@ -25,3 +25,6 @@ h2::first-letter { text-transform: uppercase; }
   mat-icon { color: var(--mat-sys-primary); }
 }
 .no-texto { color: var(--mat-sys-primary); }
+
+.boas-vindas { max-width: 640px; }
+.boas-vindas .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

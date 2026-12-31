@@ -6,6 +6,7 @@ import { Autenticacao } from '../../core/autenticacao';
 import { FIREBASE } from '../../core/firebase';
 import { esperaVisivel } from '../../ui/espera';
 import { Relogio } from '../../core/relogio';
+import { ListaRelatos } from './lista-relatos';
 
 interface Ficha {
   uid: string;
@@ -24,11 +25,11 @@ interface Ficha {
  */
 @Component({
   selector: 'app-usuarios',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, ListaRelatos],
   template: `
     <p class="ajuda">
-      Qualquer pessoa com conta Google pode usar o app, cada uma com os próprios dados. Aqui aparecem só as contas e quando
-      usaram; os dados financeiros de cada uma ficam fechados, inclusive para você. As datas são atualizadas no máximo a cada hora
+      Qualquer pessoa pode criar uma conta e usar o app, cada uma com os próprios dados. Aqui aparecem só as contas e quando
+      usaram; os dados financeiros não aparecem no app, nem para você (só pelo console do Firebase, que você administra). As datas são atualizadas no máximo a cada hora
       (acesso) e a cada 10 minutos (alteração).
     </p>
     <div class="topo">
@@ -70,6 +71,7 @@ interface Ficha {
         }
       </ul>
     }
+    <app-lista-relatos />
   `,
   styles: `
     .ajuda { color: var(--mat-sys-on-surface-variant); margin-top: 0; max-width: 760px; }

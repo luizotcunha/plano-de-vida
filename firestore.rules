@@ -6,8 +6,8 @@ rules_version = '2';
 // - Valida o formato dos dados gravados.
 //
 // Vários usuários, cada um isolado:
-// - qualquer conta Google (e-mail verificado) usa o app e lê/grava só usuarios/{seu uid};
-// - ninguém lê os dados financeiros de outro, nem o dono;
+// - qualquer conta com e-mail verificado (Google ou senha) usa o app e lê/grava só usuarios/{seu uid};
+// - pelo app, ninguém lê os dados financeiros de outro, nem o dono;
 // - diretorio/{uid}: ficha mínima de uso (e-mail, nome, acessos). Cada um grava só a
 //   própria, com o e-mail do login; só o dono (UID abaixo) lista as fichas.
 service cloud.firestore {
@@ -261,7 +261,27 @@ service cloud.firestore {
       allow get: if souDono() || autorizado(uid);
       allow list: if souDono();
       allow create, update: if autorizado(uid) && fichaValida(uid, request.resource.data);
-      allow delete: if souDono();
+      // Quem exclui a própria conta apaga a própria ficha.
+      allow delete: if souDono() || autorizado(uid);
+    }
+
+    // ---------- relatos de problema (cada um envia o seu; só o dono lê todos) ----------
+    function relatoValido(d) {
+      return d.keys().hasOnly(['uid', 'email', 'tipo', 'texto', 'detalhes', 'versao', 'plataforma', 'criadoEm'])
+        && d.uid == request.auth.uid
+        && d.email == request.auth.token.email
+        && d.tipo in ['problema', 'sugestao']
+        && d.texto is string && d.texto.size() >= 1 && d.texto.size() <= 2000
+        && (d.get('detalhes', null) == null || (d.detalhes is string && d.detalhes.size() <= 4000))
+        && d.versao is string && d.versao.size() <= 20
+        && d.plataforma in ['web', 'android']
+        && d.criadoEm == request.time;
+    }
+
+    match /relatos/{id} {
+      allow read, delete: if souDono() || autorizado(resource.data.uid);
+      allow create: if autorizado(request.resource.data.uid) && relatoValido(request.resource.data);
+      allow update: if false;
     }
 
     // ---------- dados de cada usuário ----------

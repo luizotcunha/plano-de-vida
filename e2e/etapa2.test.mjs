@@ -21,8 +21,9 @@ function mesAtualLongo() {
 describe('Etapa 2', () => {
   it('configuração inicial: passo a passo com contas e cartões padrão', async () => {
     await entrarComo(p(), 'dono@teste.local', '/painel');
-    await p().getByText('Falta terminar a configuração inicial.').waitFor();
-    await p().getByRole('link', { name: 'Continuar configuração' }).click();
+    await p().getByRole('heading', { name: 'Vamos começar' }).waitFor();
+    await p().getByRole('link', { name: /Começar/ }).click();
+    await p().getByRole('link', { name: 'Prefiro configurar tudo' }).click();
     await p().getByRole('heading', { name: 'Configuração' }).waitFor();
 
     // Contas: padrões

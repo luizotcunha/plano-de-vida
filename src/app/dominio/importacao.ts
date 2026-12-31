@@ -21,6 +21,8 @@ export interface ExtratoLido {
   /** OFX diz se é extrato de cartão. */
   cartao: boolean;
   transacoes: TransacaoExtrato[];
+  /** Fatura em CSV: compras com valor positivo (é preciso inverter os sinais). */
+  comprasPositivas?: boolean;
   /** Para conferir com o app, quando o arquivo informa. */
   periodo?: { inicio: DataISO; fim: DataISO };
   saldoInicial?: Centavos;
@@ -66,39 +68,104 @@ export function lerOfx(texto: string): ExtratoLido {
 }
 
 // ---------------------------------------------------------------- CSV
-const NOMES_DATA = ['data', 'date', 'data lancamento', 'data da compra', 'dt'];
+const NOMES_DATA = ['data', 'date', 'data lancamento', 'data da compra', 'data de compra', 'dt'];
 const NOMES_DESCRICAO = ['descricao', 'historico', 'lancamento', 'title', 'titulo', 'estabelecimento', 'description', 'memo'];
 const NOMES_VALOR = ['valor', 'amount', 'valor (r$)', 'valor r$', 'quantia'];
+const NOMES_ENTRADA = ['credito', 'entrada'];
+const NOMES_SAIDA = ['debito', 'saida'];
+/** Muitos bancos põem nome, conta e período antes da tabela. */
+const LINHAS_ANTES_DO_CABECALHO = 30;
+/** Linhas de saldo que alguns bancos misturam às transações. */
+const LINHA_DE_SALDO = /^(s a l d o|saldo( (anterior|do dia|final|inicial|total|disponivel|em conta).*)?)$/;
+
+interface Colunas {
+  data: number;
+  descricao: number;
+  /** Detalhe em outra coluna (ex.: "Pix enviado" e o nome de quem recebeu). */
+  detalhe: number;
+  valor: number;
+  entrada: number;
+  saida: number;
+  parcela: number;
+  cartao: boolean;
+}
+
+function lerCabecalho(celulas: string[]): Colunas | null {
+  const nomes = celulas.map((c) => normalizar(c.replace(/"/g, '')));
+  const estrangeira = (c: string) => /us\$|cotacao/.test(c);
+  const acha = (procurados: string[], fora: number[] = []) => {
+    const serve = (i: number) => !fora.includes(i) && !estrangeira(nomes[i]);
+    const exata = nomes.findIndex((c, i) => serve(i) && procurados.includes(c));
+    return exata >= 0 ? exata : nomes.findIndex((c, i) => serve(i) && procurados.some((n) => c.includes(n)));
+  };
+  const data = acha(NOMES_DATA);
+  if (data < 0) return null;
+  const valor = acha(NOMES_VALOR, [data]);
+  const entrada = valor < 0 ? acha(NOMES_ENTRADA, [data]) : -1;
+  const saida = valor < 0 ? acha(NOMES_SAIDA, [data]) : -1;
+  if (valor < 0 && (entrada < 0 || saida < 0)) return null;
+  const descricao = acha(NOMES_DESCRICAO, [data, valor, entrada, saida]);
+  const tem = (n: string) => nomes.includes(n);
+  return {
+    data,
+    descricao,
+    detalhe: nomes.findIndex((c, i) => i !== descricao && (c === 'descricao' || c === 'detalhes')),
+    valor,
+    entrada,
+    saida,
+    parcela: nomes.indexOf('parcela'),
+    cartao: (tem('title') && tem('amount')) || nomes.some((c) => c.includes('final do cartao')) || (tem('lancamento') && tem('categoria') && tem('tipo')),
+  };
+}
+
+function separadorDe(linha: string): string {
+  return [';', '\t', ','].sort((a, b) => contar(linha, b) - contar(linha, a))[0];
+}
 
 /**
- * Lê CSV de extrato ou fatura: detecta separador (; , ou tab) e as colunas
- * de data, descrição e valor pelo cabeçalho. Aceita 25/12/2026 e 2026-12-25;
- * valores 1.234,56 e 1234.56.
+ * Lê CSV de extrato ou fatura sem depender do banco: acha a linha do cabeçalho
+ * (mesmo com texto antes), o separador (; , ou tab) e as colunas de data,
+ * descrição e valor, ou de crédito e débito. Sem cabeçalho, aceita
+ * data;descrição;valor. Datas 25/12/2026 e 2026-12-25; valores 1.234,56 e 1234.56.
  */
 export function lerCsv(texto: string): ExtratoLido {
-  const linhas = texto.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
-  if (linhas.length < 2) throw new Error('O arquivo CSV está vazio.');
-  const separador = [';', '\t', ','].sort((a, b) => contar(linhas[0], b) - contar(linhas[0], a))[0];
-  const cabecalho = dividirCsv(linhas[0], separador).map((c) => normalizar(c.replace(/"/g, '')));
-  const acha = (nomes: string[]) => cabecalho.findIndex((c) => nomes.includes(c)) >= 0
-    ? cabecalho.findIndex((c) => nomes.includes(c))
-    : cabecalho.findIndex((c) => nomes.some((n) => c.includes(n)));
-  const iData = acha(NOMES_DATA);
-  const iDesc = acha(NOMES_DESCRICAO);
-  const iValor = acha(NOMES_VALOR);
-  if (iData < 0 || iValor < 0) {
-    throw new Error('Não encontrei as colunas de data e valor no cabeçalho do CSV.');
+  const linhas = texto.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  if (!linhas.length) throw new Error('O arquivo CSV está vazio.');
+  let colunas: Colunas | null = null;
+  let inicio = 0;
+  for (; inicio < Math.min(linhas.length, LINHAS_ANTES_DO_CABECALHO); inicio++) {
+    colunas = lerCabecalho(dividirCsv(linhas[inicio], separadorDe(linhas[inicio])));
+    if (colunas) break;
   }
+  const corpo = colunas ? linhas.slice(inicio + 1) : linhas;
+  const separador = separadorDe(linhas[colunas ? inicio : 0]);
   const transacoes: TransacaoExtrato[] = [];
-  for (const linha of linhas.slice(1)) {
+  for (const linha of corpo) {
     const c = dividirCsv(linha, separador);
-    const data = lerDataCsv(c[iData] ?? '');
-    const valor = lerValorCsv(c[iValor] ?? '');
-    if (!data || valor === null) continue;
-    const descricao = limparDescricao(iDesc >= 0 ? (c[iDesc] ?? '') : '');
-    transacoes.push({ id: idTransacao(`${data}|${valor}|${normalizar(descricao)}`), data, valor, descricao });
+    const k = colunas ?? { data: 0, descricao: 1, detalhe: -1, valor: c.length - 1, entrada: -1, saida: -1, parcela: -1, cartao: false };
+    if (!colunas && c.length < 3) continue;
+    const data = lerDataCsv(c[k.data] ?? '');
+    const valor = k.valor >= 0 ? lerValorCsv(c[k.valor] ?? '') : Math.abs(lerValorCsv(c[k.entrada] ?? '') ?? 0) - Math.abs(lerValorCsv(c[k.saida] ?? '') ?? 0);
+    if (!data || !valor) continue;
+    const principal = limparDescricao(k.descricao >= 0 ? (c[k.descricao] ?? '') : '');
+    if (LINHA_DE_SALDO.test(normalizar(principal))) continue;
+    const detalhe = limparDescricao(k.detalhe >= 0 ? (c[k.detalhe] ?? '') : '');
+    const descricao = detalhe && !normalizar(principal).includes(normalizar(detalhe)) ? limparDescricao(principal ? `${principal} - ${detalhe}` : detalhe) : principal;
+    const p = /(\d{1,2}) ?(?:\/|de) ?(\d{1,2})/i.exec((k.parcela >= 0 ? c[k.parcela] : /parcela \d.*$/i.exec(principal)?.[0]) ?? '');
+    const parcela = p && +p[1] >= 1 && +p[1] <= +p[2] && +p[2] > 1 ? { parcela: +p[1], totalParcelas: +p[2] } : {};
+    // O ID usa só a coluna principal: é o que já foi gravado em importações antigas.
+    transacoes.push({ id: idTransacao(`${data}|${valor}|${normalizar(principal)}`), data, valor, descricao, ...parcela });
   }
-  return { formato: 'csv', cartao: false, transacoes: marcarRepetidos(transacoes) };
+  if (!colunas && transacoes.length < corpo.length / 2) {
+    throw new Error('Não encontrei as colunas de data e valor no cabeçalho do CSV. Se o banco oferecer OFX, prefira esse formato.');
+  }
+  const cartao = colunas?.cartao ?? false;
+  return { formato: 'csv', cartao, transacoes: marcarRepetidos(transacoes), ...(cartao ? { comprasPositivas: comprasPositivas(transacoes) } : {}) };
+}
+
+/** Na fatura há mais compras que estornos: se a maioria é positiva, compra é positiva. */
+export function comprasPositivas(transacoes: readonly TransacaoExtrato[]): boolean {
+  return transacoes.filter((t) => t.valor > 0).length > transacoes.length / 2;
 }
 
 /** Lê OFX ou CSV pelo conteúdo. */

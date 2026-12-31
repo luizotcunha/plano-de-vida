@@ -1,11 +1,33 @@
 import { Routes } from '@angular/router';
-import { exigeLogin, somenteDono, somenteSemLogin } from './core/guardas';
+import { exigeLogin, somenteAConfirmar, somenteDono, somenteSemLogin } from './core/guardas';
 
 export const routes: Routes = [
   {
     path: 'entrar',
     canActivate: [somenteSemLogin],
     loadComponent: () => import('./telas/entrar/entrar').then((m) => m.Entrar),
+  },
+  {
+    path: 'confirmar-email',
+    title: 'Confirme seu e-mail',
+    canActivate: [somenteAConfirmar],
+    loadComponent: () => import('./telas/entrar/confirmar-email').then((m) => m.ConfirmarEmail),
+  },
+  {
+    path: 'privacidade',
+    title: 'Política de privacidade',
+    loadComponent: () => import('./telas/legal/privacidade').then((m) => m.Privacidade),
+  },
+  {
+    path: 'termos',
+    title: 'Termos de uso',
+    loadComponent: () => import('./telas/legal/termos').then((m) => m.Termos),
+  },
+  {
+    path: 'excluir-conta',
+    title: 'Excluir minha conta',
+    canActivate: [exigeLogin],
+    loadComponent: () => import('./telas/excluir-conta/excluir-conta').then((m) => m.ExcluirConta),
   },
   {
     path: '',
@@ -52,6 +74,16 @@ export const routes: Routes = [
         path: 'lancar/:id',
         title: 'Editar lançamento',
         loadComponent: () => import('./telas/lancar/lancar').then((m) => m.Lancar),
+      },
+      {
+        path: 'comecar',
+        title: 'Vamos começar',
+        loadComponent: () => import('./telas/comecar/comecar').then((m) => m.Comecar),
+      },
+      {
+        path: 'relatar',
+        title: 'Relatar problema',
+        loadComponent: () => import('./telas/relatar/relatar').then((m) => m.Relatar),
       },
       {
         path: 'configuracao',

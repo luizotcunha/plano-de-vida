@@ -54,8 +54,14 @@ export class Arquivos {
   }
 
   /** Lê um arquivo escolhido pelo usuário como texto. */
-  lerTexto(arquivo: File): Promise<string> {
-    return arquivo.text();
+  async lerTexto(arquivo: File): Promise<string> {
+    const bytes = await arquivo.arrayBuffer();
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      // Muitos bancos ainda exportam no formato antigo do Windows (acentos).
+      return new TextDecoder('windows-1252').decode(bytes);
+    }
   }
 }
 

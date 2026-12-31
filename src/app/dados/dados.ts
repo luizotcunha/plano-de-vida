@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { Andamento } from '../core/atividade';
 import { Autenticacao } from '../core/autenticacao';
+import { ContaAtiva } from '../core/conta-ativa';
 import { FIREBASE } from '../core/firebase';
 import { ContadorLeituras } from '../core/leituras';
 import { Relogio } from '../core/relogio';
@@ -64,6 +65,7 @@ export type OperacaoLote =
 export class Dados {
   private readonly fb = inject(FIREBASE);
   private readonly auth = inject(Autenticacao);
+  private readonly contaAtiva = inject(ContaAtiva);
   private readonly sinc = inject(Sincronizacao);
   private readonly diretorio = inject(Diretorio);
   private readonly leituras = inject(ContadorLeituras);
@@ -109,6 +111,8 @@ export class Dados {
     return m;
   });
   readonly configuracaoConcluida = computed(() => this.perfil()?.configuracao?.concluida ?? false);
+  /** Conta sem nenhuma configuração (só vale com tudo carregado do servidor). */
+  readonly contaNova = computed(() => this.completo() && !this.perfil() && !this.contas().length);
   private readonly completo$: Observable<boolean>;
 
   /** Resolve quando todas as coleções terminaram de carregar (cache local). */
@@ -157,6 +161,7 @@ export class Dados {
     this.completo$ = toObservable(this.completo);
     effect(() => {
       const uid = this.auth.usuario()?.uid ?? null;
+      if (this.contaAtiva.exemplo()) return;
       untracked(() => this.trocarUsuario(uid));
     });
     // Formato dos dados: marca a versão atual no perfil, para um app antigo
@@ -229,6 +234,13 @@ export class Dados {
       this.colecoes.set(null);
       return;
     }
+    const cols = this.novasColecoes(uid);
+    this.ativas = { uid, cols };
+    this.colecoes.set(cols);
+    for (const c of Object.values(cols)) void c.iniciar();
+  }
+
+  private novasColecoes(uid: string): Colecoes {
     const criar = <T extends DocumentoComId>(nome: NomeColecao) =>
       new ColecaoSincronizada<T>({
         db: this.fb.db,
@@ -239,7 +251,7 @@ export class Dados {
         aoErro: (m) => this.sinc.registrarErro(m),
         agoraMs: () => this.relogio.agoraMs(),
       });
-    const cols: Colecoes = {
+    return {
       config: criar<ConfigDoc>('config'),
       contas: criar<Conta>('contas'),
       categorias: criar<Categoria>('categorias'),
@@ -251,9 +263,6 @@ export class Dados {
       regras: criar<RegraCategoria>('regras'),
       recorrencias: criar<Recorrencia>('recorrencias'),
     };
-    this.ativas = { uid, cols };
-    this.colecoes.set(cols);
-    for (const c of Object.values(cols)) void c.iniciar();
   }
 
   /**
@@ -279,6 +288,27 @@ export class Dados {
     if (ops.length) this.lote(ops);
   }
 
+  /** Para de ouvir e de gravar (antes de apagar a conta). */
+  pausar(): void {
+    this.trocarUsuario(null);
+  }
+  retomar(): void {
+    this.trocarUsuario(this.auth.usuario()?.uid ?? null);
+  }
+
+  /** Mostra dados de exemplo, só na memória. Os da conta continuam no servidor. */
+  abrirExemplo(docs: Partial<Record<NomeColecao, DocumentoComId[]>>): void {
+    this.contaAtiva.exemplo.set(true);
+    this.trocarUsuario(null);
+    this.colecoes.set(this.novasColecoes('exemplo'));
+    for (const nome of COLECOES) this.colecao(nome).preencher(docs[nome] ?? []);
+  }
+  fecharExemplo(): void {
+    this.colecoes.set(null);
+    this.contaAtiva.exemplo.set(false);
+    this.retomar();
+  }
+
   /** Busca de novo só o que ainda não veio. */
   buscarOQueFalta(): void {
     for (const col of Object.values(this.colecoes() ?? {})) if (!col.carregada()) void col.iniciar();
@@ -287,7 +317,7 @@ export class Dados {
   /** Recarrega tudo do servidor (botão nos Ajustes). */
   recarregarTudo(): void {
     const c = this.colecoes();
-    if (c) for (const col of Object.values(c)) void col.iniciar(true);
+    if (c && !this.contaAtiva.exemplo()) for (const col of Object.values(c)) void col.iniciar(true);
   }
 
   /** Todos os documentos de uma coleção, inclusive lixeira. */
@@ -382,12 +412,12 @@ export class Dados {
           }
         }
       }
-      this.enviar(batch.commit());
+      if (!this.contaAtiva.exemplo()) this.enviar(batch.commit());
       ultimaRef = doc(this.colecao(operacoes[Math.min(i + MAXIMO_POR_LOTE, operacoes.length) - 1].colecao).ref, ids[ids.length - 1]);
     }
     // O Firestore executa as operações em ordem: esta leitura do cache só
     // termina depois que as gravações acima foram aplicadas no aparelho.
-    const noAparelho = ultimaRef
+    const noAparelho = ultimaRef && !this.contaAtiva.exemplo()
       ? getDocFromCache(ultimaRef).then(
           () => undefined,
           () => undefined,
@@ -462,6 +492,7 @@ export class Dados {
     };
     col.aplicarLocal(id, completo as never);
     const ref = doc(col.ref, id);
+    if (this.contaAtiva.exemplo()) return Promise.resolve();
     this.enviar(setDoc(ref, { ...completo, atualizadoEm: serverTimestamp() }));
     // Termina quando já está salvo no aparelho (não espera o servidor).
     return getDocFromCache(ref).then(
@@ -475,7 +506,7 @@ export class Dados {
     this.garantirPodeGravar();
     const col = this.colecao(colecao);
     col.aplicarLocal(id, null);
-    this.enviar(deleteDoc(doc(col.ref, id) as DocumentReference));
+    if (!this.contaAtiva.exemplo()) this.enviar(deleteDoc(doc(col.ref, id) as DocumentReference));
   }
 
   private enviar(promessa: Promise<void>): void {

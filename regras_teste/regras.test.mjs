@@ -13,6 +13,8 @@ import {
   doc,
   getDocs,
   getDoc,
+  query,
+  where,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -130,8 +132,41 @@ describe('diretório de uso', () => {
     await assertSucceeds(setDoc(doc(db, 'diretorio', USUARIA), ficha()));
     await assertFails(setDoc(doc(db, 'diretorio', USUARIA), { primeiroAcesso: new Date('2020-01-01') }, { merge: true }));
     await assertFails(setDoc(doc(dbDono(), 'diretorio', USUARIA), { nome: 'Outro' }, { merge: true }));
-    await assertFails(deleteDoc(doc(db, 'diretorio', USUARIA)));
+    await assertFails(deleteDoc(doc(dbOutro(), 'diretorio', USUARIA)));
     await assertSucceeds(deleteDoc(doc(dbDono(), 'diretorio', USUARIA)));
+  });
+
+  it('quem exclui a conta apaga a própria ficha', async () => {
+    const db = dbUsuaria();
+    await assertSucceeds(setDoc(doc(db, 'diretorio', USUARIA), ficha()));
+    await assertSucceeds(deleteDoc(doc(db, 'diretorio', USUARIA)));
+  });
+});
+
+describe('relatos de problema', () => {
+  const relato = (extra = {}) => ({ uid: USUARIA, email: 'usuaria@exemplo.com', tipo: 'problema', texto: 'Não abre', detalhes: null, versao: '1.23.0', plataforma: 'web', criadoEm: serverTimestamp(), ...extra });
+
+  it('cada um envia, vê e apaga só os seus; o dono lê e apaga todos', async () => {
+    const db = dbUsuaria();
+    await assertSucceeds(setDoc(doc(db, 'relatos', 'r1'), relato()));
+    await assertSucceeds(getDocs(query(collection(db, 'relatos'), where('uid', '==', USUARIA))));
+    await assertFails(getDocs(collection(db, 'relatos')));
+    await assertFails(getDoc(doc(dbOutro(), 'relatos', 'r1')));
+    await assertFails(deleteDoc(doc(dbOutro(), 'relatos', 'r1')));
+    await assertFails(getDocs(collection(dbAnonimo(), 'relatos')));
+    await assertFails(updateDoc(doc(db, 'relatos', 'r1'), { texto: 'mudei' }));
+    await assertSucceeds(getDocs(collection(dbDono(), 'relatos')));
+    await assertSucceeds(deleteDoc(doc(db, 'relatos', 'r1')));
+    await assertSucceeds(setDoc(doc(db, 'relatos', 'r2'), relato()));
+    await assertSucceeds(deleteDoc(doc(dbDono(), 'relatos', 'r2')));
+  });
+
+  it('recusa se passar por outro, texto vazio ou grande e campos a mais', async () => {
+    const db = dbUsuaria();
+    for (const x of [{ uid: OUTRO }, { email: 'dono@exemplo.com' }, { texto: '' }, { texto: 'x'.repeat(2001) }, { detalhes: 'x'.repeat(4001) }, { tipo: 'outro' }, { criadoEm: new Date('2020-01-01') }, { extra: 1 }]) {
+      await assertFails(setDoc(doc(db, 'relatos', 'r3'), relato(x)));
+    }
+    await assertFails(setDoc(doc(dbUsuaria({ email_verified: false }), 'relatos', 'r3'), relato()));
   });
 });
 

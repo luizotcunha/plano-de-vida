@@ -1,5 +1,5 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { gravarLocal, lerLocal } from '../core/armazenamento-local';
+import { computed, inject, Injectable } from '@angular/core';
+import { preferenciaPorConta } from '../core/conta-ativa';
 import { Relogio } from '../core/relogio';
 import { mesTipico } from '../dominio';
 import { Dados } from './dados';
@@ -11,7 +11,8 @@ const CHAVE = 'meus-numeros-ajustes';
 export class MeusNumeros {
   private readonly dados = inject(Dados);
   private readonly relogio = inject(Relogio);
-  private readonly ajustes = signal<Record<string, number>>(lerLocal<Record<string, number>>(CHAVE) ?? {});
+  private readonly preferencia = preferenciaPorConta<Record<string, number>>(CHAVE, {});
+  private readonly ajustes = this.preferencia.valor;
   readonly temAjustes = computed(() => Object.keys(this.ajustes()).length > 0);
 
   /** Null enquanto não há um mês anterior com gastos. */
@@ -31,16 +32,12 @@ export class MeusNumeros {
 
   /** null volta ao valor calculado. */
   ajustar(chave: string, valor: number | null): void {
-    this.ajustes.update((a) => {
-      const novo = { ...a };
-      if (valor === null) delete novo[chave || '-'];
-      else novo[chave || '-'] = valor;
-      return novo;
-    });
-    gravarLocal(CHAVE, this.ajustes());
+    const novo = { ...this.ajustes() };
+    if (valor === null) delete novo[chave || '-'];
+    else novo[chave || '-'] = valor;
+    this.preferencia.gravar(novo);
   }
   limpar(): void {
-    this.ajustes.set({});
-    gravarLocal(CHAVE, {});
+    this.preferencia.gravar({});
   }
 }
