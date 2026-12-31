@@ -11,6 +11,9 @@ e abra no celular (o Android pede para permitir a instalação). A partir da
 versão 1.9 o app procura e baixa as versões novas sozinho; basta tocar em
 "Atualizar".
 
+Para importar um extrato ou fatura, toque em "Compartilhar" no app do banco e
+escolha o Plano de Vida.
+
 ## Comandos
 
 | Comando | O que faz |

@@ -785,3 +785,15 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   Lançar, avisos rápidos).
 - e2e/espacamento: nenhuma tela passa de 360px e nada fica atrás das barras do
   Android (simuladas no Chrome).
+
+======================================================================
+32. VERSÃO 1.26: COMPARTILHAR COM O APP
+======================================================================
+- O Plano de Vida aparece no "Compartilhar" do Android para PDF, CSV e OFX
+  (AndroidManifest.xml). Um arquivo por vez, até 15 MB.
+- RecebidosPlugin.java lê o arquivo; core/recebidos.ts guarda na memória e abre
+  a tela de importar. Sem login, espera a pessoa entrar. Nada é lançado sem
+  confirmar.
+- OFX chega como "application/octet-stream": por isso o app também aparece para
+  outros arquivos sem tipo conhecido.
+- e2e/compartilhar: ponte do Android simulada no Chrome.
