@@ -48,7 +48,7 @@ interface Atalho {
   `,
   styles: `
     .secao { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 8px 0 12px; }
-    .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 24px; }
+    .grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 32px; }
     .atalho {
       display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: var(--raio);
       background: var(--mat-sys-surface-container-low); color: inherit; text-decoration: none;
@@ -57,7 +57,7 @@ interface Atalho {
     }
     .icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; flex: none;
       background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-    .texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     strong { font: var(--mat-sys-title-medium); }
     .descricao { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .destaque { font: var(--mat-sys-label-large); color: var(--mat-sys-primary); margin-top: 4px; }

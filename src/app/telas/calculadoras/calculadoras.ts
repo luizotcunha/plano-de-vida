@@ -62,21 +62,21 @@ const LISTA: ItemCalc[] = [
     }
   `,
   styles: `
-    .dica { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin: 0 0 12px; }
+    .dica { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin: 0 0 16px; }
     .dica a { color: var(--mat-sys-primary); }
     .menu { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
-    .item { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; text-decoration: none; }
+    .item { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; text-decoration: none; }
     .item:hover { background: var(--mat-sys-surface-container); }
     .item.ativo { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     .icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-    .texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .descricao { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     // Com uma calculadora aberta, o menu vira uma faixa rolável de botões.
-    .menu.compacto { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; scrollbar-width: thin; }
+    .menu.compacto { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 8px; scrollbar-width: thin; }
     .menu.compacto .item { flex: none; padding: 8px 14px 8px 8px; border-radius: 999px; }
     .menu.compacto .icone { width: 32px; height: 32px; border-radius: 50%; }
     .menu.compacto strong { font: var(--mat-sys-label-large); white-space: nowrap; }
-    .calc h2 { font: var(--mat-sys-title-large); margin: 8px 0 8px; }
+    .calc h2 { font: var(--mat-sys-title-large); margin: 20px 0 12px; }
   `,
 })
 export class Calculadoras {

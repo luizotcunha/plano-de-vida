@@ -54,13 +54,14 @@ const ROTULOS: Partial<Record<NomeColecao, string>> = {
     </ul>
   `,
   styles: `
+    .ajuda { margin-top: 0; }
     .ajuda, .sub, .vazio { color: var(--mat-sys-on-surface-variant); }
     .sub { font: var(--mat-sys-body-small); }
     .lista { list-style: none; padding: 0; }
-    .lista li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .principal { flex: 1; min-width: 0; }
+    .lista li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .principal { flex: 1 1 200px; min-width: 0; }
     .valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .acoes-topo { margin-bottom: 8px; }
+    .acoes-topo { margin-bottom: 16px; }
   `,
 })
 export class Lixeira {

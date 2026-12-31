@@ -3,18 +3,18 @@
 .filtros-botao { position: relative; }
 .contador { position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); line-height: 16px; text-align: center; }
 .busca { width: 100%; margin-bottom: 8px; }
-.filtros { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 8px; }
+.filtros { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 12px; }
 .totais {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 16px;
-  > div { display: flex; flex-direction: column; padding: 12px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); font: var(--mat-sys-title-large); }
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 20px;
+  > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); font: var(--mat-sys-title-large); }
 }
 @media (max-width: 839px) {
   .totais { grid-template-columns: 1fr 1fr; }
   .total-previsto { grid-column: 1 / -1; }
 }
 .rotulo { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
-.dia { margin-bottom: 8px; }
-.dia-cabecalho { display: flex; justify-content: space-between; padding: 8px 4px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.dia { margin-bottom: 16px; }
+.dia-cabecalho { display: flex; justify-content: space-between; gap: 12px; padding: 8px 4px 10px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
 .itens { list-style: none; padding: 0; margin: 0; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); overflow: hidden; }
 .itens li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 .lancamento {
@@ -34,8 +34,8 @@ a.lancamento { text-decoration: none; box-sizing: border-box; }
 .nota { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); text-align: center; }
 
 // Recorrentes previstas (meses que ainda não chegaram)
-.previstos { margin-bottom: 8px; }
+.previstos { margin-bottom: 16px; }
 .previstos .itens { background: transparent; border: 1px dashed var(--mat-sys-outline-variant); }
 .previsto .titulo, .previsto .valor { opacity: 0.85; }
-.mini { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
+.mini { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 .previsto-total { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }

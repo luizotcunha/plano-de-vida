@@ -34,7 +34,7 @@ interface LinhaDivida {
         <mat-form-field subscriptSizing="dynamic"><mat-label>Saldo devedor (R$)</mat-label><input matInput appDinheiro [formField]="l.saldo" /></mat-form-field>
         <mat-form-field subscriptSizing="dynamic"><mat-label>Juros ao mês (%)</mat-label><input matInput appPercentual [formField]="l.jurosMensal" /></mat-form-field>
         <mat-form-field subscriptSizing="dynamic"><mat-label>Parcela mínima (R$)</mat-label><input matInput appDinheiro [formField]="l.parcelaMinima" /></mat-form-field>
-        <button mat-icon-button type="button" (click)="remover(i)" aria-label="Remover dívida"><mat-icon>delete</mat-icon></button>
+        <button mat-icon-button class="remover" type="button" (click)="remover(i)" aria-label="Remover dívida"><mat-icon>delete</mat-icon></button>
       </div>
     }
     <div class="campos">

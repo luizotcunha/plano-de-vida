@@ -105,5 +105,20 @@ h1.titulo-pagina {
   .giro { animation-duration: 4s; }
 }
 
+// Links no corpo do texto: cor do tema (o azul padrão do navegador some no escuro).
+main p a:not([class]) { color: var(--mat-sys-primary); }
+
+// Avisos rápidos acima do menu do celular e da barra de navegação do Android.
+@media (max-width: 839px) {
+  .mat-mdc-snack-bar-container { margin-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
 // Tela de borda a borda no Android: a gaveta de baixo não fica atrás da barra de navegação.
 .mat-bottom-sheet-container { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+
+// Chave liga/desliga: o texto não encosta nela.
+.mat-mdc-slide-toggle .mdc-label { padding-left: 12px; }
+
+// Janelas: mesma folga em todas, com os botões separados do conteúdo.
+.mat-mdc-dialog-actions.mat-mdc-dialog-actions { gap: 8px; padding: 12px 24px 20px; }
+.mat-mdc-dialog-actions.mat-mdc-dialog-actions > * { margin-left: 0; }

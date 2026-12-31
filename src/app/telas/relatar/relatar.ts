@@ -34,7 +34,7 @@ import { Sincronizacao } from '../../core/sincronizacao';
     }
   `,
   styles: `
-    :host { display: grid; gap: 14px; justify-items: start; max-width: 640px; }
+    :host { display: grid; gap: 18px; justify-items: start; max-width: 640px; }
     p { margin: 0; }
     mat-form-field { width: 100%; }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
