@@ -28,23 +28,7 @@
       </section>
     }
 
-    @if (avisos.lista().length) {
-      <section class="bloco avisos" aria-label="Atenção">
-        <h2>Atenção <app-info termo="atencao" /></h2>
-        @for (a of avisosVisiveis(); track a.id) {
-          <div class="aviso" [class]="a.nivel" [attr.role]="a.nivel === 'grave' ? 'alert' : null">
-            <mat-icon aria-hidden="true">{{ a.icone }}</mat-icon>
-            <span class="texto">{{ a.texto }}</span>
-            @if (a.acao.copia) { <button mat-button (click)="baixarCopia()">{{ a.acao.rotulo }}</button> }
-            @else { <a mat-button [routerLink]="a.acao.rota" [queryParams]="a.acao.parametros">{{ a.acao.rotulo }}</a> }
-            @if (a.adiarDias) { <button mat-icon-button (click)="avisos.adiar(a)" aria-label="Lembrar depois" [title]="'Lembrar depois (' + a.adiarDias + ' dias)'"><mat-icon>close</mat-icon></button> }
-          </div>
-        }
-        @if (maisAvisos()) {
-          <button mat-button class="ver-todos" (click)="todosAvisos.set(!todosAvisos())" [attr.aria-expanded]="todosAvisos()">{{ todosAvisos() ? 'Mostrar menos' : 'Ver todos (' + avisos.lista().length + ')' }}</button>
-        }
-      </section>
-    }
+    <app-lista-avisos [max]="3" />
 
     <section class="bloco" aria-label="Este mês">
       <h2>{{ mes | mes: true }} <app-info termo="mes" /></h2>

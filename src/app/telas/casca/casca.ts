@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +11,8 @@ import { Andamento, Atividade } from '../../core/atividade';
 import { Diretorio } from '../../core/diretorio';
 import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
+import { Visao } from '../../dados/visao';
+import { mesDaData } from '../../dominio';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { tituloDaRota } from '../../core/titulo-rota';
 import { AvisoAtividade } from '../../ui/aviso-atividade';
@@ -42,6 +44,7 @@ export const ROTAS_PLANEJAR = ['/planejar', '/dashboard', '/meus-numeros', '/gas
 export class Casca {
   private readonly dados = inject(Dados);
   private readonly router = inject(Router);
+  private readonly visao = inject(Visao);
   protected readonly avisos = inject(Avisos);
   protected readonly celular = toSignal(
     inject(BreakpointObserver).observe('(max-width: 839px)').pipe(map((r) => r.matches)),
@@ -82,6 +85,17 @@ export class Casca {
       else this.vigiarDemora();
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.relogioDemora));
+    // Patrimônio líquido do mês, para o gráfico: ao abrir o app e a cada troca de tela, se mudou.
+    effect(() => {
+      this.url();
+      if (!this.dados.completo() || !this.configuracaoConcluida() || this.versaoMaisNova()) return;
+      untracked(() => {
+        const mes = mesDaData(this.visao.hoje());
+        const valor = this.visao.patrimonioLiquido();
+        const atual = this.dados.todos('historicoPatrimonio').find((h) => h.id === mes) as { valor?: number } | undefined;
+        if (atual?.valor !== valor) void this.dados.definir('historicoPatrimonio', mes, { mes, valor });
+      });
+    });
   }
 
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
