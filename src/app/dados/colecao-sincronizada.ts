@@ -174,6 +174,12 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
     this.mapa.set(novo);
   }
 
+  /** Dados que não vêm do servidor (exemplo). */
+  preencher(docs: readonly T[]): void {
+    this.mapa.set(new Map(docs.map((d) => [d.id, d])));
+    this.carregadaSinal.set(true);
+  }
+
   parar(): void {
     this.geracao++;
     this.cancelar?.();

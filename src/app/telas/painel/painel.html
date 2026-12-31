@@ -1,3 +1,13 @@
+@if (dados.contaNova()) {
+  <section class="boas-vindas bloco">
+    <h2>Vamos começar</h2>
+    <p>Diga quanto você tem na conta e, se quiser, seu salário e seu cartão. Com isso o app já mostra quanto dá para gastar.</p>
+    <div class="botoes">
+      <a mat-flat-button routerLink="/comecar">Começar (1 minuto)</a>
+      <button mat-stroked-button (click)="exemplo.abrir()">Ver com dados de exemplo</button>
+    </div>
+  </section>
+} @else {
 <div class="layout">
   <div class="principal">
     <section class="destaque" aria-label="Seguro para gastar">
@@ -98,3 +108,4 @@
     </a>
   </div>
 </div>
+}

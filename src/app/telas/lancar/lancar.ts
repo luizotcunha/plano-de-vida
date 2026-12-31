@@ -12,6 +12,7 @@ import { IconeCategoria } from '../../ui/categoria-visual';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { gravarLocal, lerLocal } from '../../core/armazenamento-local';
+import { ContaAtiva } from '../../core/conta-ativa';
 import { Relogio } from '../../core/relogio';
 import { Dados, OperacaoLote } from '../../dados/dados';
 import {
@@ -92,6 +93,10 @@ interface ModeloLancamento {
 })
 export class Lancar {
   private readonly dados = inject(Dados);
+  private readonly contaAtiva = inject(ContaAtiva);
+  private chaveUltimo(tipo: string): string {
+    return `ultimo:${tipo}:${this.contaAtiva.id()}`;
+  }
   private readonly relogio = inject(Relogio);
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
@@ -374,7 +379,7 @@ export class Lancar {
   }
 
   private modeloNovo(tipo: TipoLancamento, base?: ModeloLancamento): ModeloLancamento {
-    const u = lerLocal<Ultimos>(`ultimo:${tipo}`) ?? {};
+    const u = lerLocal<Ultimos>(this.chaveUltimo(tipo)) ?? {};
     const contas = this.dados.contasAtivas().filter((c) => tipo === 'saida' || c.tipo === 'conta');
     const cats = this.dados.categoriasAtivas().filter((c) => c.tipo === tipo);
     return {
@@ -504,7 +509,7 @@ export class Lancar {
       const { noAparelho } = this.dados.loteSalvoNoAparelho(
         itens.map((dados) => ({ tipo: 'criar' as const, colecao: 'lancamentos' as const, dados: { ...dados } })),
       );
-      gravarLocal(`ultimo:${novo.tipo}`, { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
+      gravarLocal(this.chaveUltimo(novo.tipo), { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
       const msg = itens.length > 1 ? `${itens.length} lançamentos criados.` : 'Lançado.';
       // Só confirma depois de salvo no aparelho (milissegundos; não espera a internet).
       void noAparelho.then(() =>
@@ -564,7 +569,7 @@ export class Lancar {
       ativa: true,
     };
     const { noAparelho } = this.dados.loteSalvoNoAparelho([{ tipo: 'criar', colecao: 'recorrencias', dados }]);
-    gravarLocal(`ultimo:${novo.tipo}`, { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
+    gravarLocal(this.chaveUltimo(novo.tipo), { contaId: novo.contaId, categoriaId: novo.categoriaId ?? undefined });
     void noAparelho.then(() =>
       this.snack
         .open('Recorrente criada: repete todo mês.', 'Ver recorrentes', { duration: 4000 })

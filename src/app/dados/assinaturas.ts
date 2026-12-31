@@ -1,5 +1,5 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { gravarLocal, lerLocal } from '../core/armazenamento-local';
+import { computed, inject, Injectable } from '@angular/core';
+import { preferenciaPorConta } from '../core/conta-ativa';
 import { Relogio } from '../core/relogio';
 import { detectarAssinaturas } from '../dominio';
 import { Dados } from './dados';
@@ -12,7 +12,8 @@ export class Assinaturas {
   private readonly dados = inject(Dados);
   private readonly relogio = inject(Relogio);
   /** "Não é mensal" (neste aparelho). */
-  private readonly ignoradas = signal<string[]>(lerLocal<string[]>(CHAVE) ?? []);
+  private readonly preferencia = preferenciaPorConta<string[]>(CHAVE, []);
+  private readonly ignoradas = this.preferencia.valor;
 
   readonly lista = computed(() => {
     const ignoradas = new Set(this.ignoradas());
@@ -28,11 +29,9 @@ export class Assinaturas {
   readonly total = computed(() => this.lista().reduce((s, x) => s + x.valor, 0));
 
   ignorar(chave: string): void {
-    this.ignoradas.update((l) => [...l, chave]);
-    gravarLocal(CHAVE, this.ignoradas());
+    this.preferencia.gravar([...this.ignoradas(), chave]);
   }
   desfazer(chave: string): void {
-    this.ignoradas.update((l) => l.filter((x) => x !== chave));
-    gravarLocal(CHAVE, this.ignoradas());
+    this.preferencia.gravar(this.ignoradas().filter((x) => x !== chave));
   }
 }

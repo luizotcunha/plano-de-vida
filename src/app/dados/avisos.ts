@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { gravarLocal, lerLocal } from '../core/armazenamento-local';
+import { preferenciaPorConta } from '../core/conta-ativa';
 import { Lembretes } from '../core/lembretes';
 import { ativo, Aviso, Cartao, categoriasForaDoNormal, custoDoCredito, diasEntre, mesDaData, mesCompletoDeUso, limiteDisponivel, mesComSemCategoria, montarAvisos, possiveisDuplicados, repetidosEntreContaECartao, somarMeses } from '../dominio';
 import { Assinaturas } from './assinaturas';
@@ -21,7 +21,8 @@ export class Avisos {
   private readonly numeros = inject(MeusNumeros);
   private readonly lembretes = inject(Lembretes);
   /** ID do aviso -> dia até quando fica escondido (neste aparelho). */
-  private readonly adiados = signal<Record<string, string>>(lerLocal<Record<string, string>>(CHAVE_ADIADOS) ?? {});
+  private readonly preferencia = preferenciaPorConta<Record<string, string>>(CHAVE_ADIADOS, {});
+  private readonly adiados = this.preferencia.valor;
 
   readonly lista = computed<Aviso[]>(() => {
     if (!this.dados.carregado()) return [];
@@ -83,11 +84,7 @@ export class Avisos {
     if (!a.adiarDias) return;
     const hoje = this.visao.hoje();
     const ate = new Date(Date.parse(hoje) + a.adiarDias * 86_400_000).toISOString().slice(0, 10);
-    this.adiados.update((m) => {
-      // Aproveita para limpar os que já venceram.
-      const novo = { ...Object.fromEntries(Object.entries(m).filter(([, dia]) => dia >= hoje)), [a.id]: ate };
-      gravarLocal(CHAVE_ADIADOS, novo);
-      return novo;
-    });
+    // Aproveita para limpar os que já venceram.
+    this.preferencia.gravar({ ...Object.fromEntries(Object.entries(this.adiados()).filter(([, dia]) => dia >= hoje)), [a.id]: ate });
   }
 }

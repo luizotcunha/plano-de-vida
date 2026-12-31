@@ -23,7 +23,7 @@ describe('Vários usuários', () => {
   it('qualquer conta entra direto, com o próprio espaço', async () => {
     const p = amiga.pagina;
     await entrarComo(p, 'amiga@teste.local', '/painel');
-    await p.getByText('Falta terminar a configuração inicial.').waitFor();
+    await p.getByRole('heading', { name: 'Vamos começar' }).waitFor();
     await p.goto(`${URL_APP}/ajustes`);
     await p.getByRole('button', { name: 'Criar registro de teste' }).click();
     await p.getByText('1 registro(s) de teste.').waitFor();

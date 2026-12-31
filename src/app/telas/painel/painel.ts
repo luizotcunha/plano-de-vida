@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Android } from '../../core/android';
 import { Dados } from '../../dados/dados';
+import { Exemplo } from '../../dados/exemplo';
 import { Visao } from '../../dados/visao';
 import { compararVersao, ContaCorrente, lancamentoDeAjuste, mesDaData } from '../../dominio';
 import { IconeCategoria } from '../../ui/categoria-visual';
@@ -28,7 +29,8 @@ const MAX_CATEGORIAS = 3;
   styleUrls: ['./blocos.scss', './painel.scss'],
 })
 export class Painel {
-  private readonly dados = inject(Dados);
+  protected readonly dados = inject(Dados);
+  protected readonly exemplo = inject(Exemplo);
   protected readonly visao = inject(Visao);
   private readonly android = inject(Android);
   private readonly dialog = inject(MatDialog);

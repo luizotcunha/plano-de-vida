@@ -742,3 +742,25 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Notificações novas (Android), cada uma com seu botão em Ajustes: fatura que
   fecha amanhã, dia de receber, valor por dia (quartas), conferir a semana
   (domingos) e resumo do mês (dia 1º). "Testar agora" manda uma em 5 segundos.
+
+======================================================================
+29. VERSÃO 1.23: PREPARAR PARA OUTRAS PESSOAS
+======================================================================
+- Login por e-mail e senha, além do Google. Só entra com o e-mail confirmado
+  (as regras do banco exigem). ANTES DE PUBLICAR: ligar "E-mail/senha" no
+  Firebase Authentication.
+- Regras novas: cada pessoa apaga a própria ficha; coleção relatos/ (cada um
+  envia o seu; só o dono lê todos). PUBLICAR AS REGRAS ANTES DO SITE.
+- Excluir minha conta (/excluir-conta): pede o login de novo, apaga dados,
+  relatos, ficha e login, nesta ordem, e limpa o aparelho.
+- Privacidade e termos (/privacidade, /termos), abertos sem login. Nome e
+  contato do responsável em src/app/legal.ts (vazios: preencher).
+- Relatar problema (/relatar). Os últimos 5 erros ficam só no aparelho e vão
+  junto se a pessoa deixar marcado. O dono lê em "Quem usa o app".
+- Preferências do aparelho separadas por conta (core/conta-ativa.ts). As
+  antigas passam para a primeira conta que abrir o app.
+- Primeiro uso em uma tela (/comecar): saldo, salário e cartão.
+- Dados de exemplo, com ou sem login: só na memória, nada vai ao servidor.
+- CSV flexível: acha o cabeçalho depois de textos, aceita crédito e débito em
+  colunas separadas, arquivo sem cabeçalho e acentos do Windows; inverte os
+  sinais sozinho na fatura. Testado com arquivos montados à mão, não reais.

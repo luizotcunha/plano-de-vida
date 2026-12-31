@@ -1,0 +1,7 @@
+main { max-width: 720px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top, 0px)) 20px 48px; line-height: 1.6; }
+h1 { font: var(--mat-sys-headline-medium); margin: 16px 0 4px; }
+h2 { font: var(--mat-sys-title-medium); margin: 28px 0 4px; }
+p, ul { margin: 0 0 12px; }
+li { margin-bottom: 6px; }
+.data { color: var(--mat-sys-on-surface-variant); }
+a { color: var(--mat-sys-primary); }

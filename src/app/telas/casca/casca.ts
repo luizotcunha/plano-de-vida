@@ -8,9 +8,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Andamento, Atividade } from '../../core/atividade';
+import { Autenticacao } from '../../core/autenticacao';
 import { Diretorio } from '../../core/diretorio';
 import { Avisos } from '../../dados/avisos';
 import { Dados } from '../../dados/dados';
+import { Exemplo } from '../../dados/exemplo';
 import { Visao } from '../../dados/visao';
 import { mesDaData } from '../../dominio';
 import { Sincronizacao } from '../../core/sincronizacao';
@@ -98,7 +100,17 @@ export class Casca {
     });
   }
 
+  protected readonly exemplo = inject(Exemplo);
+  private readonly auth = inject(Autenticacao);
+  protected async sairDoExemplo(): Promise<void> {
+    this.exemplo.fechar();
+    // A guarda não roda de novo dentro da casca: sem login, sai dela aqui.
+    await this.router.navigateByUrl(this.auth.usuario() ? '/painel' : '/entrar');
+  }
+
   protected readonly versaoMaisNova = this.dados.versaoMaisNova;
+  /** Ainda sem nada: o próprio Início convida a começar. */
+  protected readonly contaNova = computed(() => this.dados.contaNova() && this.url().startsWith('/painel'));
   protected readonly configuracaoConcluida = this.dados.configuracaoConcluida;
 
   private readonly navegacao = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd)), { initialValue: null });
@@ -108,7 +120,7 @@ export class Casca {
     this.navegacao();
     return tituloDaRota(this.router.routerState.snapshot.root);
   });
-  protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao'));
+  protected readonly naConfiguracao = computed(() => this.url().startsWith('/configuracao') || this.url().startsWith('/comecar'));
   protected readonly naTelaLancar = computed(() => this.url().startsWith('/lancar'));
   protected readonly emPlanejar = computed(() => ROTAS_PLANEJAR.some((r) => this.url().startsWith(r)));
 
