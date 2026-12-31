@@ -46,6 +46,9 @@ interface ConfigDoc extends DocumentoComId {
   [campo: string]: unknown;
 }
 
+/** Entre uma leitura completa e outra pelo gesto de puxar. */
+const INTERVALO_COMPLETA_MS = 2 * 60_000;
+
 /** Operação para gravação em lote (batch). */
 export type OperacaoLote =
   | { tipo: 'criar'; colecao: NomeColecao; id?: string; dados: Record<string, unknown> }
@@ -318,6 +321,22 @@ export class Dados {
   recarregarTudo(): void {
     const c = this.colecoes();
     if (c && !this.contaAtiva.exemplo()) for (const col of Object.values(c)) void col.iniciar(true);
+  }
+
+  private ultimaCompleta = 0;
+  /**
+   * Puxar para atualizar: termina quando o servidor responder por todas as
+   * coleções (false = alguma falhou). Lê tudo de novo; se acabou de fazer isso,
+   * só o que mudou, para não gastar o limite de leituras do dia.
+   */
+  async atualizarDoServidor(): Promise<boolean> {
+    const c = this.colecoes();
+    if (!c || this.contaAtiva.exemplo()) return true;
+    const completa = this.relogio.agoraMs() - this.ultimaCompleta > INTERVALO_COMPLETA_MS;
+    const chegaram = await Promise.all(Object.values(c).map((col) => col.buscarDeNovo(completa)));
+    const tudo = chegaram.every(Boolean);
+    if (completa && tudo) this.ultimaCompleta = this.relogio.agoraMs();
+    return tudo;
   }
 
   /** Todos os documentos de uma coleção, inclusive lixeira. */

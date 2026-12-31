@@ -807,3 +807,13 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - Se a confirmação ficar para trás ou o Android passar de 30 segundos, aparece
   "Tentar de novo", que abandona a tentativa anterior.
 - A % da instalação é a que o Android informa e anda em saltos. No site não há %.
+
+======================================================================
+34. VERSÃO 1.28: PUXAR PARA ATUALIZAR
+======================================================================
+- No app do Android, puxar a tela para baixo (no topo) lê tudo de novo do
+  servidor e confere se há versão nova. ui/puxar-atualizar.ts.
+- Puxar de novo em menos de 2 minutos busca só o que mudou, para não gastar o
+  limite de leituras do plano grátis.
+- Desligado onde há algo sendo preenchido: Lançar, primeiro uso, Configuração,
+  Relatar problema e Importar.

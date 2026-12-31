@@ -50,6 +50,8 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
   private readonly carregadaSinal = signal(false);
   private cancelar: Unsubscribe | null = null;
   private geracao = 0;
+  /** Quem espera a próxima resposta do servidor (true = chegou). */
+  private esperando: ((chegou: boolean) => void)[] = [];
   readonly ref: CollectionReference<DocumentData>;
 
   /** Todos os documentos, inclusive os da lixeira. */
@@ -75,6 +77,20 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
 
   obter(id: string): T | undefined {
     return this.mapa().get(id);
+  }
+
+  /** Busca de novo no servidor; termina quando ele responder (false = falhou ou foi interrompida). */
+  buscarDeNovo(completa: boolean): Promise<boolean> {
+    const fim = this.iniciar(completa);
+    return new Promise((resolver) => {
+      this.esperando.push(resolver);
+      void fim.catch(() => this.avisarEspera(false));
+    });
+  }
+  private avisarEspera(chegou: boolean): void {
+    const lista = this.esperando;
+    this.esperando = [];
+    for (const f of lista) f(chegou);
   }
 
   async iniciar(forcarCompleta = false): Promise<void> {
@@ -140,10 +156,12 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
           completaConcluida = true;
           this.buscandoSinal.set(false);
           this.carregadaSinal.set(true);
+          this.avisarEspera(true);
         }
       },
       (erro) => {
         this.buscandoSinal.set(false);
+        this.avisarEspera(false);
         this.op.aoErro(`Falha ao sincronizar "${this.op.nome}": ${erro.message}`);
       },
     );
@@ -182,6 +200,7 @@ export class ColecaoSincronizada<T extends DocumentoComId> {
 
   parar(): void {
     this.geracao++;
+    this.avisarEspera(false);
     this.cancelar?.();
     this.cancelar = null;
   }
