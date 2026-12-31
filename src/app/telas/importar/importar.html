@@ -1,9 +1,12 @@
-<p class="ajuda">
-  Baixe o extrato da conta ou a fatura do cartão no site/app do banco em <strong>OFX</strong> ou <strong>CSV</strong> e escolha o arquivo aqui. Se o banco oferecer os dois, prefira OFX. PDF, por enquanto, só do Mercado Pago.
-  O arquivo é lido no seu aparelho e não é enviado a lugar nenhum.
-  O app não duplica: transações já importadas são puladas e as que você já lançou à mão são só marcadas como conferidas.
-  A categoria vem das suas <a routerLink="/regras">regras</a> e do seu histórico.
-</p>
+@if (!extrato()) {
+  <p class="ajuda">
+    Baixe o extrato da conta ou a fatura do cartão no site/app do banco em <strong>OFX</strong> ou <strong>CSV</strong> e escolha o arquivo aqui. Se o banco oferecer os dois, prefira OFX. PDF, por enquanto, só do Mercado Pago.
+    No app do Android, também dá para tocar em <strong>Compartilhar</strong> no app do banco e escolher o Plano de Vida.
+    O arquivo é lido no seu aparelho e não é enviado a lugar nenhum.
+    O app não duplica: transações já importadas são puladas e as que você já lançou à mão são só marcadas como conferidas.
+    A categoria vem das suas <a routerLink="/regras">regras</a> e do seu histórico.
+  </p>
+}
 
 <div class="opcoes">
   <mat-form-field subscriptSizing="dynamic">

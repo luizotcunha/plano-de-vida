@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import { Atividade } from '../../core/atividade';
 import { Arquivos } from '../../core/arquivos';
 import { linhasDoPdf } from '../../core/leitor-pdf';
+import { Recebidos } from '../../core/recebidos';
 import { Relogio } from '../../core/relogio';
 import { OperacaoLote } from '../../dados/dados';
 import { Dados } from '../../dados/dados';
@@ -39,6 +40,11 @@ const ROTULO_ACAO: Record<LinhaImportacao['acao'], string> = {
   duplicado: 'Já importado',
   ignorar: 'Ignorado',
 };
+
+/** Pelo conteúdo também: outro app pode compartilhar sem dizer o nome nem o tipo. */
+async function ehPdf(a: File): Promise<boolean> {
+  return /\.pdf$/i.test(a.name) || a.type === 'application/pdf' || (await a.slice(0, 5).text()) === '%PDF-';
+}
 
 @Component({
   selector: 'app-importar',
@@ -144,12 +150,31 @@ export class Importar {
     const input = evento.target as HTMLInputElement;
     const arquivo = input.files?.[0];
     input.value = '';
-    if (!arquivo) return;
+    if (arquivo) await this.ler(arquivo);
+  }
+
+  constructor() {
+    // Arquivo mandado pelo "Compartilhar" do Android, com a tela abrindo ou já aberta.
+    const recebidos = inject(Recebidos);
+    effect(() => {
+      if (!recebidos.pendente() || this.importando()) return;
+      untracked(() => {
+        const a = recebidos.pegar();
+        if (a instanceof File) void this.ler(a);
+        else if (a) {
+          this.extrato.set(null);
+          this.erro.set(a.erro);
+        }
+      });
+    });
+  }
+
+  private async ler(arquivo: File): Promise<void> {
     this.erro.set('');
     this.escolhas.set({});
     try {
       const e = await this.atividade.durante('Lendo o extrato', async () =>
-        /\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf' ? lerPdf(await linhasDoPdf(arquivo)) : lerExtrato(await this.arquivos.lerTexto(arquivo)),
+        (await ehPdf(arquivo)) ? lerPdf(await linhasDoPdf(arquivo)) : lerExtrato(await this.arquivos.lerTexto(arquivo)),
       );
       if (!e.transacoes.length) throw new Error('Nenhuma transação encontrada no arquivo.');
       this.extrato.set(e);
