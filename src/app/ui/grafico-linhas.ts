@@ -54,6 +54,8 @@ function divisoes(maximo: number, minimo = 0): number[] {
 })
 export class GraficoLinhas {
   readonly titulo = input.required<string>();
+  /** Nome para leitores de tela, quando o título fica fora do gráfico. */
+  readonly descricao = input('');
   /** Rótulos do eixo X (ex.: idades). */
   readonly rotulosX = input.required<(number | string)[]>();
   /** Título da coluna do eixo X na tabela. */

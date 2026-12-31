@@ -1,0 +1,16 @@
+.vencida { color: var(--mat-sys-error); }
+
+.saude { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px;
+  > div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+  strong { font: var(--mat-sys-title-medium); }
+  .rotulo-p { display: flex; justify-content: space-between; align-items: center; }
+}
+.rodape-bloco { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px -12px 0; }
+
+.direita { display: flex; flex-direction: column; align-items: flex-end; }
+.mes-linha { flex: 1; display: flex; align-items: center; gap: 10px; margin: 0 -8px; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  &:hover, &[aria-pressed='true'] { background: var(--mat-sys-surface-container-high); }
+}
+.objetivo { display: grid; gap: 6px; padding: 8px 0; }
+.obj-topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font: var(--mat-sys-body-medium); }
+.cabecalho.mes { justify-content: flex-start; margin: -8px 0 0 -12px; }

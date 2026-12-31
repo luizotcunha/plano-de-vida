@@ -68,5 +68,8 @@ import { Component, computed, input } from '@angular/core';
 })
 export class EsqueletoTela {
   readonly url = input.required<string>();
-  protected readonly tela = computed(() => /^\/(painel|extrato|cartoes)\b/.exec(this.url())?.[1] ?? (this.url() === '/' ? 'painel' : 'outra'));
+  protected readonly tela = computed(() => {
+    const t = /^\/(painel|dashboard|extrato|cartoes)\b/.exec(this.url())?.[1] ?? (this.url() === '/' ? 'painel' : 'outra');
+    return t === 'dashboard' ? 'painel' : t;
+  });
 }

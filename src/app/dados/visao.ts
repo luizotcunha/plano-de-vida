@@ -12,6 +12,7 @@ import {
   ParametrosCategorias,
   ParametrosMes,
   previstasQuePesamNoMes,
+  realizadoPorCategoria,
   totalPrevistoDoMes,
   gastoMedioMensal,
   investimentosAtuais,
@@ -151,6 +152,15 @@ export class Visao {
   /** Lançamentos mais as recorrentes ainda não lançadas que pesam no mês. */
   lancamentosComPrevistas(mes: MesISO) {
     return [...this.dados.lancamentos(), ...previstasQuePesamNoMes(this.parametrosDoMes(mes))];
+  }
+
+  /** Maiores gastos do mês por categoria, com as recorrentes previstas (pct em relação ao maior). */
+  maioresCategorias(mes: MesISO, quantas: number) {
+    const linhas = realizadoPorCategoria(mes, this.dados.categorias(), this.dados.contas(), this.lancamentosComPrevistas(mes), this.dados.pagamentosFatura())
+      .filter((l) => l.tipo === 'saida' && l.realizado > 0)
+      .slice(0, quantas);
+    const maior = Math.max(1, ...linhas.map((l) => l.realizado));
+    return linhas.map((l) => ({ ...l, pct: Math.max(2, (l.realizado / maior) * 100) }));
   }
 
   /** Previsão do saldo das contas nos próximos 12 meses. */

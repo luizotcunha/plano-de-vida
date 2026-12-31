@@ -1,0 +1,191 @@
+<div class="layout">
+  <div class="principal">
+    <!-- Mês -->
+    <section class="bloco" aria-label="Resumo do mês">
+      <div class="cabecalho mes">
+        <app-seletor-mes [(mes)]="mes" /><app-info termo="mes" />
+      </div>
+      <div class="tres">
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Entrou' : 'Entra' }}</span>
+          <app-valor [centavos]="resumo().entradas" sinal="entrada" />
+          @if (situacaoMes() === 'atual') { <span class="sub">já entrou {{ resumo().jaEntrou | dinheiro }}</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Saiu' : 'Sai' }}</span>
+          <app-valor [centavos]="resumo().saidas" />
+          @if (situacaoMes() === 'atual') { <span class="sub">já saiu {{ resumo().jaSaiu | dinheiro }}</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">{{ situacaoMes() === 'passado' ? 'Sobrou' : 'Sobra prevista' }}</span>
+          <app-valor [centavos]="resumo().total" [sinal]="resumo().total < 0 ? 'alerta' : 'neutro'" />
+          @if (saldoFim() !== null) { <span class="sub">contas no fim do mês: {{ saldoFim()! | dinheiro }}</span> }
+        </div>
+      </div>
+
+      <div class="saude" role="group" aria-label="Indicadores do mês">
+        <div>
+          <span class="rotulo-p">Taxa de poupança <app-info termo="poupanca" /></span>
+          @if (saude().poupanca !== null) { <strong [class.vencida]="saude().poupanca! < 0">{{ pct(saude().poupanca!) }}</strong><span class="sub">{{ saude().poupanca! < 0 ? 'saiu mais do que entrou' : 'da renda não vira gasto' }}</span> }
+          @else { <strong>–</strong><span class="sub">sem entradas no mês</span> }
+        </div>
+        <div>
+          <span class="rotulo-p">Renda comprometida <app-info termo="comprometida" /></span>
+          @if (saude().comprometida !== null) { <strong>{{ pct(saude().comprometida!) }}</strong> } @else { <strong>–</strong> }
+          <span class="sub">{{ saude().compromissos | dinheiro }} em recorrentes e parcelas</span>
+        </div>
+        @if (contraAnterior(); as c) {
+          <div>
+            <span class="rotulo-p">Gasto x {{ c.mes | mes }} <app-info termo="comparacao" /></span>
+            <strong><app-valor [centavos]="c.diferenca" [mostrarMais]="true" /></strong>
+            <span class="sub">foram {{ c.gasto | dinheiro }}</span>
+          </div>
+        }
+      </div>
+
+      @if (resumo().saidas || resumo().aportes) {
+        <h3>De onde vem o gasto <app-info termo="origem" /></h3>
+        <ul class="lista compacta" aria-label="De onde vem o gasto">
+          @if (resumo().emContas) { <li><span class="nome">Lançado nas contas</span><span class="valor"><app-valor [centavos]="resumo().emContas" /></span></li> }
+          @if (resumo().recorrentes) { <li><span class="nome">Recorrentes que faltam</span><span class="valor"><app-valor [centavos]="resumo().recorrentes" /></span></li> }
+          @if (resumo().faturas) {
+            <li>
+              <span class="nome">Faturas do cartão@if (resumo().parcelas) { <span class="sub">{{ resumo().parcelas | dinheiro }} são parcelas</span> }</span>
+              <span class="valor"><app-valor [centavos]="resumo().faturas" /></span>
+            </li>
+          }
+          @if (resumo().aportes) { <li><span class="nome">Aportes</span><span class="valor"><app-valor [centavos]="resumo().aportes" /></span></li> }
+        </ul>
+      }
+
+      @if (compromissos().length) {
+        <h3>{{ situacaoMes() === 'atual' ? 'Ainda este mês' : 'O que vem neste mês' }} <app-info termo="proximos" /></h3>
+        <ul class="lista compacta" aria-label="Próximos compromissos">
+          @for (e of compromissos(); track $index) {
+            <li>
+              <span class="dia">{{ e.data | data: true }}</span>
+              <span class="nome">{{ e.descricao }}</span>
+              <span class="valor"><app-valor [centavos]="e.valor" [sinal]="e.valor > 0 ? 'entrada' : 'neutro'" [mostrarMais]="true" /></span>
+            </li>
+          }
+        </ul>
+        @if (maisCompromissos()) { <p class="nota">e mais {{ maisCompromissos() }}, veja na Previsão.</p> }
+      }
+
+      <h3>Próximos meses <app-info termo="futuro" /></h3>
+      <ul class="lista compacta" aria-label="Próximos meses">
+        @for (m of proximosMeses(); track m.mes) {
+          <li>
+            <button type="button" class="mes-linha" (click)="mes.set(m.mes)" [attr.aria-pressed]="mes() === m.mes">
+              <span class="nome">{{ m.mes | mes }}<span class="sub">entra {{ m.entradas | dinheiro }} · sai {{ m.saidas | dinheiro }}@if (m.aportes) { · aportes {{ m.aportes | dinheiro }} }</span></span>
+              <span class="valor direita"><app-valor [centavos]="m.total" [sinal]="m.total < 0 ? 'alerta' : 'entrada'" [mostrarMais]="true" /><span class="sub">contas: {{ m.saldoFim | dinheiro }}</span></span>
+            </button>
+          </li>
+        }
+      </ul>
+
+      <h3>Por categoria <app-info termo="categorias" /></h3>
+      <div class="categorias">
+        @for (c of categorias(); track c.nome) {
+          <div class="categoria">
+            <app-icone-categoria [nome]="c.nome" [pequeno]="true" />
+            <div class="cat-corpo">
+              <div class="cat-topo">
+                <span class="cat-nome">{{ c.nome }}</span>
+                <span class="cat-valores"><app-valor [centavos]="c.realizado" /></span>
+              </div>
+              <div class="trilho"><div class="barra" [style.width.%]="c.pct"></div></div>
+              @if (c.anterior !== null) {
+                <span class="sub">mês anterior {{ c.anterior | dinheiro }}@if (c.media !== null) { · média {{ c.media | dinheiro }} }@if (c.variacao) { ({{ c.variacao > 0 ? '+' : '' }}{{ c.variacao }}%) }</span>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="nota">Nenhum gasto {{ situacaoMes() === 'passado' ? 'neste mês' : 'lançado ou previsto neste mês' }}.</p>
+        }
+      </div>
+      <div class="rodape-bloco">
+        <a mat-button routerLink="/gastos">Mês a mês</a>
+        <a mat-button routerLink="/recorrencias">Recorrentes</a>
+        <a mat-button routerLink="/previsao">Previsão</a>
+        <a mat-button routerLink="/extrato" [queryParams]="{ mes: mes() }">Ver extrato</a>
+      </div>
+    </section>
+
+    @if (evolucao(); as e) {
+      <section class="bloco" aria-label="Evolução do patrimônio">
+        <h2>Evolução do patrimônio <app-info termo="evolucao" /></h2>
+        <app-grafico-linhas titulo="" descricao="Evolução do patrimônio" [rotulosX]="e.meses" [series]="e.series" nomeX="Mês" />
+        <p class="nota">{{ e.diferenca < 0 ? 'Caiu' : 'Subiu' }} <app-valor [centavos]="e.diferenca < 0 ? -e.diferenca : e.diferenca" /> desde {{ e.desde | mes }}.</p>
+      </section>
+    }
+  </div>
+
+  <div class="lado">
+    <section class="bloco" aria-label="Patrimônio">
+      <h2>Patrimônio <app-info termo="patrimonio" /></h2>
+      <ul class="lista compacta">
+        @for (x of patrimonio(); track x.nome) {
+          <li><span class="nome">{{ x.nome }}</span><span class="valor"><app-valor [centavos]="x.valor" [mostrarMais]="true" /></span></li>
+        }
+        <li class="total"><span class="nome">Patrimônio líquido</span><span class="valor"><app-valor [centavos]="visao.patrimonioLiquido()" /></span></li>
+      </ul>
+      @if (variacaoPatrimonio(); as v) {
+        <p class="nota">{{ v > 0 ? 'Subiu' : 'Caiu' }} <app-valor [centavos]="v < 0 ? -v : v" /> desde o mês passado</p>
+      }
+    </section>
+
+    @if (historico(); as x) {
+      <section class="bloco" aria-label="Entrou e saiu por mês">
+        <h2>Entrou e saiu por mês <app-info termo="historico" /></h2>
+        <app-grafico-linhas titulo="" descricao="Entrou e saiu por mês" [rotulosX]="x.meses" [series]="x.series" nomeX="Mês" />
+      </section>
+    }
+
+    <section class="bloco">
+      <div class="cabecalho"><h2>Próximas faturas <app-info termo="faturas" /></h2><a mat-button routerLink="/cartoes">Cartões</a></div>
+      <ul class="lista">
+        @for (f of faturas(); track f.cartao.id + f.fatura) {
+          <li>
+            <app-icone-categoria tipo="fatura" [pequeno]="true" />
+            <span class="nome">{{ f.cartao.nome }}<span class="sub">vence {{ f.vencimento | data: true }}</span></span>
+            <span class="valor"><app-valor [centavos]="f.restante" /></span>
+          </li>
+        } @empty {
+          <li class="nota">Nenhuma fatura em aberto.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="bloco">
+      <div class="cabecalho"><h2>Objetivos</h2><a mat-button routerLink="/metas">Metas</a></div>
+      <div class="objetivo">
+        <div class="obj-topo"><span>Reserva de emergência <app-info termo="reserva" /></span><span class="suave"><app-valor [centavos]="visao.reserva()" /> de <app-valor [centavos]="visao.reservaIdeal()" /></span></div>
+        <mat-progress-bar mode="determinate" [value]="reservaPct()" aria-label="Reserva em relação à ideal" />
+        @if (saude().mesesDeReserva !== null) { <p class="nota">Cobre <strong>{{ meses(saude().mesesDeReserva!) }}</strong> meses de gasto</p> }
+        <p class="nota">Ideal = {{ perfil()?.mesesReserva }} meses de gasto médio ({{ visao.gastoMedio().origem === 'manual' ? 'valor informado' : 'média de ' + visao.gastoMedio().meses + ' meses' }})</p>
+      </div>
+      @for (m of metas(); track m.meta.id) {
+        <div class="objetivo">
+          <div class="obj-topo"><span>{{ m.meta.nome }}</span><span class="suave"><app-valor [centavos]="m.guardado" /> de <app-valor [centavos]="m.corrigido" /></span></div>
+          <mat-progress-bar mode="determinate" [value]="m.pct" [attr.aria-label]="'Progresso da meta ' + m.meta.nome" />
+          @if (!m.falta) { <p class="nota">Meta alcançada</p> }
+          @else if (m.vencida) { <p class="nota vencida">Prazo passou em {{ m.meta.prazo | data }} · faltam <app-valor [centavos]="m.falta" /></p> }
+          @else { <p class="nota">Guardar <app-valor [centavos]="m.porMes" />/mês até {{ m.meta.prazo | data }}</p> }
+        </div>
+      }
+    </section>
+
+    @if (perfil()?.aporteMensal && visao.divisaoAporte(); as d) {
+      <section class="bloco aporte">
+        <h2>Sugestão do aporte <app-info termo="aporte" /></h2>
+        <p class="nota">Como dividir <app-valor [centavos]="perfil()?.aporteMensal ?? 0" /> deste mês</p>
+        <ul class="lista">
+          <li><span class="nome">1. Reserva</span><span class="valor"><app-valor [centavos]="d.reserva" /></span></li>
+          <li><span class="nome">2. Metas</span><span class="valor"><app-valor [centavos]="d.metas" /></span></li>
+          <li><span class="nome">3. Longo prazo</span><span class="valor"><app-valor [centavos]="d.longoPrazo" /></span></li>
+        </ul>
+      </section>
+    }
+  </div>
+</div>

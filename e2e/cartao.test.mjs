@@ -124,22 +124,22 @@ describe('Cartão', () => {
     await capturar(p(), 'v110-extrato-parcelas');
   });
 
-  it('Início: resumo do mês e dos próximos, e abre o extrato do mês escolhido', async () => {
-    await p().goto(`${URL_APP}/painel`);
+  it('Dashboard: resumo do mês e dos próximos, e abre o extrato do mês escolhido', async () => {
+    await p().goto(`${URL_APP}/dashboard`);
     const resumo = p().getByRole('region', { name: 'Resumo do mês' });
     const meses = resumo.getByRole('list', { name: 'Próximos meses' });
     await meses.waitFor();
     assert.equal(await meses.locator('li').count(), 3);
-    await capturar(p(), 'v113-inicio');
+    await capturar(p(), 'v120-dashboard');
     // jan e fev: 99,90 + 100,00
     await meses.getByRole('button', { name: /fev\/2027.*sai R\$\s199,90/ }).click();
     const gasto = resumo.getByRole('list', { name: 'De onde vem o gasto' });
     await gasto.getByText(/R\$\s199,90 são parcelas/).waitFor();
     await resumo.getByRole('list', { name: 'Próximos compromissos' }).getByText('Fatura Cartão').waitFor();
-    await capturar(p(), 'v113-inicio-fevereiro');
+    await capturar(p(), 'v120-dashboard-fevereiro');
     await p().setViewportSize({ width: 390, height: 844 });
     await resumo.evaluate((e) => e.scrollIntoView());
-    await capturar(p(), 'v113-inicio-celular');
+    await capturar(p(), 'v120-dashboard-celular');
     await p().setViewportSize({ width: 1280, height: 900 });
     await resumo.getByRole('link', { name: 'Ver extrato' }).click();
     await p().getByText('fevereiro de 2027').waitFor();
@@ -186,12 +186,12 @@ describe('Cartão', () => {
     await p().clock.setFixedTime(new Date('2026-12-20T12:00:00'));
   });
 
-  it('Início: indicadores, evolução do patrimônio e aviso de lançamento sem categoria', async () => {
+  it('Dashboard: indicadores, evolução do patrimônio e aviso de lançamento sem categoria', async () => {
     // O ajuste da fatura entra sem categoria: o aviso leva ao extrato filtrado.
     await p().goto(`${URL_APP}/cartoes`);
     await ajustarPara('250,00');
     await p().clock.setFixedTime(new Date('2027-01-15T12:00:00'));
-    await p().goto(`${URL_APP}/painel`);
+    await p().goto(`${URL_APP}/dashboard`);
     const saude = p().getByRole('group', { name: 'Indicadores do mês' });
     await saude.getByText('sem entradas no mês').waitFor();
     await saude.getByText(/R\$\s199,90 em recorrentes e parcelas/).waitFor();
@@ -216,7 +216,9 @@ describe('Cartão', () => {
     await evolucao.scrollIntoViewIfNeeded();
     await capturar(p(), 'v116-evolucao-celular');
     await p().setViewportSize({ width: 1280, height: 900 });
+    await p().goto(`${URL_APP}/painel`);
     const atencao = p().getByRole('region', { name: 'Atenção' });
+    await atencao.waitFor();
     const aviso = atencao.locator('.aviso').filter({ hasText: '1 lançamento sem categoria em 12/2026' });
     if (!(await aviso.count())) await atencao.getByRole('button', { name: /Ver todos/ }).click();
     await aviso.getByRole('link', { name: 'Classificar' }).click();

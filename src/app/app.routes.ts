@@ -19,6 +19,11 @@ export const routes: Routes = [
         loadComponent: () => import('./telas/painel/painel').then((m) => m.Painel),
       },
       {
+        path: 'dashboard',
+        title: 'Dashboard',
+        loadComponent: () => import('./telas/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
         path: 'lancar',
         title: 'Lançar',
         loadComponent: () => import('./telas/lancar/lancar').then((m) => m.Lancar),
