@@ -78,7 +78,32 @@ export const EXPLICACOES = {
   reserva: {
     titulo: 'Reserva de emergência',
     texto: 'Dinheiro guardado para imprevistos, como ficar sem renda.',
-    conta: 'A ideal é o seu gasto médio mensal vezes os meses de reserva escolhidos na configuração. O gasto médio vem dos últimos meses completos (até 6) ou, com menos de 3, do valor que você informou.',
+    conta: 'A ideal é o seu gasto médio mensal vezes os meses de reserva escolhidos na configuração. O gasto médio é o do seu mês típico (veja em Meus números) ou, com menos de 3 meses completos de uso, o valor que você informou.',
+  },
+  tipico: {
+    titulo: 'Seu mês típico',
+    texto: 'Como deve ser um mês comum seu daqui para a frente, se você continuar gastando como agora.',
+    conta: 'Usa até 6 meses de gastos. O mês atual é o que mais pesa, e cada mês anterior pesa metade do seguinte. As entradas são as recorrentes cadastradas ou, sem elas, a média.',
+  },
+  tipicoCategorias: {
+    titulo: 'Quanto vou gastar por mês',
+    texto: 'O valor esperado em cada categoria. Mude o que não vai se repetir, e tudo nesta tela e na Projeção se ajusta.',
+    conta: 'Categoria com recorrente que cobre a maior parte dela usa a recorrente. O que apareceu em um só mês passado fica fora. O resto é a média, com mais peso para o mês atual.',
+  },
+  tipicoSaldo: {
+    titulo: 'Seu saldo em 12 meses',
+    texto: 'Uma linha mostra só o que já está marcado. A outra soma os gastos do dia a dia e costuma ficar mais perto da realidade.',
+    conta: 'Parte da Previsão e desconta, em cada mês, o que falta para chegar ao seu gasto típico (e soma o que falta das entradas típicas). É uma estimativa: gastos no cartão podem pesar um mês depois.',
+  },
+  compra: {
+    titulo: 'Posso comprar?',
+    texto: 'Mostra se a compra cabe sem deixar suas contas negativas nos próximos 12 meses, contando os seus gastos típicos.',
+    conta: 'À vista, desconta agora. Parcelada, desconta uma parcela por mês a partir do mês que vem, sem juros.',
+  },
+  objetivos: {
+    titulo: 'Objetivos com esse ritmo',
+    texto: 'Quanto você precisa juntar, pelo seu gasto real, e em quanto tempo chega lá guardando tudo o que sobra.',
+    conta: 'Reserva: gasto típico vezes os meses escolhidos. Viver de renda: 12 meses de gasto divididos pela taxa de retirada, com o rendimento do cenário base. Um objetivo de cada vez.',
   },
   aporte: {
     titulo: 'Sugestão do aporte',

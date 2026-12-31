@@ -1,0 +1,92 @@
+<p class="nota">Contas feitas com os seus gastos reais. Para simular com valores livres, use as <a routerLink="/calculadoras">Calculadoras</a>.</p>
+
+@if (t(); as t) {
+  <section class="bloco" aria-label="Seu mês típico">
+    <h2>Seu mês típico <app-info termo="tipico" /></h2>
+    <div class="tres">
+      <div><span class="rotulo-p">Entra</span><app-valor [centavos]="t.entradas" sinal="entrada" /></div>
+      <div><span class="rotulo-p">Gasta</span><app-valor [centavos]="t.gasto" /></div>
+      <div>
+        <span class="rotulo-p">{{ t.sobra < 0 ? 'Falta por mês' : 'Sobra por mês' }}</span>
+        <app-valor [centavos]="t.sobra < 0 ? -t.sobra : t.sobra" [sinal]="t.sobra < 0 ? 'alerta' : 'entrada'" />
+      </div>
+    </div>
+    <p>
+      @if (t.sobra >= 0) { Nesse ritmo, você consegue guardar até <strong>{{ t.sobra | dinheiro }}</strong> por mês. }
+      @else if (corteNecessario(); as c) { Para fechar no zero, é preciso gastar <strong>{{ c }}% a menos</strong> no dia a dia, ou corrigir abaixo o que não vai se repetir. }
+      @else { Só o que é recorrente já passa do que entra. Reveja as <a routerLink="/recorrencias">recorrentes</a>. }
+    </p>
+    <div class="corte">
+      <span class="rotulo-p" id="rotulo-corte">E se eu gastar menos no dia a dia?</span>
+      <mat-chip-listbox aria-labelledby="rotulo-corte" [value]="corte()" (change)="corte.set($event.value ?? 0)" [hideSingleSelectionIndicator]="true">
+        @for (c of cortes; track c) { <mat-chip-option [value]="c">{{ c ? '−' + c + '%' : 'Como está' }}</mat-chip-option> }
+      </mat-chip-listbox>
+    </div>
+  </section>
+
+  <section class="bloco" aria-label="Gastos por categoria">
+    <h2>Quanto vou gastar por mês <app-info termo="tipicoCategorias" /></h2>
+    <p class="nota">Corrija o que vai mudar. Os valores ficam guardados neste aparelho.</p>
+    <ul class="lista linhas">
+      <li>
+        <span class="nome">Entradas<span class="sub">{{ t.origemEntradas === 'recorrente' ? 'recorrentes cadastradas' : 'média dos últimos meses' }}</span></span>
+        <input class="campo" inputmode="decimal" autocomplete="off" aria-label="Entradas por mês" [value]="edicao(base()!.entradas)" (change)="editar(entradas, $event)" />
+        <span class="volta">@if (base()!.entradas !== base()!.entradasCalculadas) { <button mat-icon-button aria-label="Voltar ao calculado: Entradas" (click)="numeros.ajustar(entradas, null)"><mat-icon>undo</mat-icon></button> }</span>
+      </li>
+      @for (l of base()!.linhas; track l.categoriaId) {
+        <li>
+          <app-icone-categoria [nome]="l.nome" [pequeno]="true" />
+          <span class="nome">{{ l.nome }}
+            <span class="sub">
+              @switch (l.origem) {
+                @case ('recorrente') { recorrente cadastrada }
+                @case ('pontual') { só em um mês: fora da conta }
+                @default { {{ ultimos(l.valores) }} }
+              }
+            </span>
+          </span>
+          <input class="campo" inputmode="decimal" autocomplete="off" [attr.aria-label]="l.nome + ' por mês'" [value]="edicao(l.valor)" (change)="editar(l.categoriaId, $event)" />
+          <span class="volta">@if (l.ajustado) { <button mat-icon-button [attr.aria-label]="'Voltar ao calculado: ' + l.nome" [title]="'Voltar a ' + (l.calculado | dinheiro)" (click)="numeros.ajustar(l.categoriaId, null)"><mat-icon>undo</mat-icon></button> }</span>
+        </li>
+      }
+    </ul>
+    @if (numeros.temAjustes()) { <button mat-button (click)="numeros.limpar()">Voltar tudo ao calculado</button> }
+  </section>
+
+  <section class="bloco" aria-label="Seu saldo em 12 meses">
+    <h2>Seu saldo em 12 meses <app-info termo="tipicoSaldo" /></h2>
+    <app-grafico-linhas titulo="" descricao="Seu saldo em 12 meses" [rotulosX]="grafico().meses" [series]="grafico().series" nomeX="Mês" />
+    @if (primeiroNegativo(); as m) { <p class="alerta-texto">Com seus gastos, o dinheiro das contas acaba em {{ m | mes: true }}.</p> }
+    @else { <p class="nota">Com seus gastos, as contas não ficam negativas no período.</p> }
+  </section>
+
+  <section class="bloco" aria-label="Posso comprar?">
+    <h2>Posso comprar? <app-info termo="compra" /></h2>
+    <div class="campos">
+      <label>Valor (R$)<input class="campo" inputmode="decimal" autocomplete="off" [value]="edicao(valorCompra())" (input)="mudarCompra($event)" /></label>
+      <label>Parcelas<input class="campo" type="number" inputmode="numeric" min="1" max="48" [value]="parcelas()" (input)="mudarParcelas($event)" /></label>
+    </div>
+    @if (compra(); as c) {
+      <p class="veredito" role="status">
+        <mat-icon aria-hidden="true">{{ c.negativo ? 'warning' : 'check_circle' }}</mat-icon>
+        <span>
+          @if (!c.negativo) { <strong>Cabe.</strong> O menor saldo do período seria {{ c.menor | dinheiro }}. }
+          @else if (c.jaFaltava) { <strong>Agora não cabe.</strong> Mesmo sem ela, o saldo já fica negativo em {{ c.jaFaltava | mes: true }}. }
+          @else { <strong>Não cabe com folga.</strong> O saldo ficaria negativo em {{ c.negativo | mes: true }}. }
+          @if (parcelas() > 1) { São {{ c.parcela | dinheiro }} por mês. }
+        </span>
+      </p>
+    }
+  </section>
+
+  <section class="bloco" aria-label="Seus objetivos">
+    <h2>Seus objetivos com esse ritmo <app-info termo="objetivos" /></h2>
+    <ul class="lista">
+      <li><span class="nome">Reserva de {{ o().mesesReserva }} meses<span class="sub">{{ o().prazoReserva }}</span></span><strong>{{ o().reserva | dinheiro }}</strong></li>
+      <li><span class="nome">Viver de renda<span class="sub">{{ o().prazoRenda }}</span></span><strong>{{ o().independencia | dinheiro }}</strong></li>
+    </ul>
+    <a mat-button class="ver" routerLink="/projecao">Ver na Projeção</a>
+  </section>
+} @else {
+  <p class="bloco">Esta tela aprende com os seus gastos e precisa de pelo menos um mês anterior lançado. <a routerLink="/importar">Importe um extrato</a> ou confira o "Início do uso" na <a routerLink="/configuracao">configuração</a>.</p>
+}

@@ -27,4 +27,5 @@ export * from './lembretes';
 export * from './avisos';
 export * from './indicadores';
 export * from './gastos';
+export * from './tipico';
 export * from './atualizacao';

@@ -714,3 +714,18 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   calculado. Textos em ui/explicacoes.ts; ao mudar um cálculo, revisar o
   texto dele.
 - Estilos comuns às duas telas em telas/painel/blocos.scss.
+
+======================================================================
+27. VERSÃO 1.21 (30/12/2026)
+======================================================================
+- Tela nova "Meus números" (/meus-numeros): mês típico por categoria, saldo em
+  12 meses com os gastos do dia a dia, "Posso comprar?" e objetivos. As
+  calculadoras continuam com valores livres.
+- Mês típico (dominio/tipico.ts): até 6 meses; o atual pesa 4 (conforme o que
+  já passou) e cada anterior, metade do seguinte. Categoria com recorrente que
+  cobre metade da média ou mais usa a recorrente; gasto que apareceu em um só
+  mês passado fica fora. Valores corrigidos ficam só no aparelho (as regras do
+  banco não têm campo para eles).
+- Projeção: "Com meus gastos" (aporte = sobra; renda = gasto típico) ou "Com
+  minhas premissas".
+- Com 3 meses completos de uso, o gasto médio (reserva ideal) é o mês típico.

@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Dados } from '../../dados/dados';
+import { MeusNumeros } from '../../dados/meus-numeros';
 import { Visao } from '../../dados/visao';
 import { formatarDinheiro, totalMensalRecorrencias, mesDaData } from '../../dominio';
 
@@ -65,15 +66,18 @@ interface Atalho {
 export class Planejar {
   private readonly dados = inject(Dados);
   private readonly visao = inject(Visao);
+  private readonly numeros = inject(MeusNumeros);
 
   protected readonly planejamento = computed<Atalho[]>(() => {
     const seguro = this.visao.previsao().seguroParaGastar;
     const metas = this.visao.metas();
     const fixas = totalMensalRecorrencias(this.dados.recorrencias(), mesDaData(this.visao.hoje())).saida;
     const projecao = this.dados.perfil();
+    const tipico = this.numeros.tipico();
     return [
       { rota: '/dashboard', titulo: 'Dashboard', icone: 'dashboard', descricao: 'Visão completa: indicadores, categorias, patrimônio e próximos meses' },
       { rota: '/gastos', titulo: 'Para onde foi', icone: 'bar_chart', descricao: 'Gastos por mês, assinaturas e custo do crédito' },
+      { rota: '/meus-numeros', titulo: 'Meus números', icone: 'insights', descricao: 'Seu mês típico, posso comprar? e objetivos com os seus gastos', destaque: tipico ? `${tipico.sobra < 0 ? 'Falta' : 'Sobra'} ${formatarDinheiro(Math.abs(tipico.sobra))} por mês` : undefined },
       { rota: '/previsao', titulo: 'Previsão de saldo', icone: 'query_stats', descricao: 'Próximos 12 meses e quanto dá para gastar', destaque: `Seguro para gastar: ${formatarDinheiro(seguro.valor)}` },
       { rota: '/metas', titulo: 'Metas', icone: 'flag', descricao: 'Objetivos com prazo e quanto guardar por mês', destaque: metas.length ? `${metas.length} meta(s) · ${formatarDinheiro(metas.reduce((s, m) => s + m.porMes, 0))}/mês` : undefined },
       { rota: '/recorrencias', titulo: 'Recorrentes', icone: 'event_repeat', descricao: 'Entradas e saídas de todo mês', destaque: fixas ? `${formatarDinheiro(fixas)} por mês` : undefined },

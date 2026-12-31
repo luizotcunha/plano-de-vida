@@ -35,6 +35,7 @@ const LISTA: ItemCalc[] = [
   selector: 'app-calculadoras',
   imports: [RouterLink, MatIconModule, CalcAportes, CalcAvista, CalcDesafio, CalcDividas, CalcFinanciar, CalcIndependencia, CalcInvestimentos, CalcPoder, CalcReserva],
   template: `
+    <p class="dica">Contas livres, com os valores que você quiser. Para usar os seus gastos reais, veja <a routerLink="/meus-numeros">Meus números</a>.</p>
     <nav class="menu" [class.compacto]="!!atual()" aria-label="Calculadoras">
       @for (c of lista; track c.id) {
         <a class="item" [routerLink]="[]" [queryParams]="{ c: c.id }" [class.ativo]="atual()?.id === c.id" [attr.aria-current]="atual()?.id === c.id ? 'page' : null">
@@ -61,6 +62,8 @@ const LISTA: ItemCalc[] = [
     }
   `,
   styles: `
+    .dica { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin: 0 0 12px; }
+    .dica a { color: var(--mat-sys-primary); }
     .menu { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 16px; }
     .item { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; text-decoration: none; }
     .item:hover { background: var(--mat-sys-surface-container); }

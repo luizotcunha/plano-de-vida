@@ -24,6 +24,11 @@ export const routes: Routes = [
         loadComponent: () => import('./telas/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
+        path: 'meus-numeros',
+        title: 'Meus números',
+        loadComponent: () => import('./telas/meus-numeros/meus-numeros').then((m) => m.TelaMeusNumeros),
+      },
+      {
         path: 'lancar',
         title: 'Lançar',
         loadComponent: () => import('./telas/lancar/lancar').then((m) => m.Lancar),
