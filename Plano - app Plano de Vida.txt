@@ -764,3 +764,13 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - CSV flexível: acha o cabeçalho depois de textos, aceita crédito e débito em
   colunas separadas, arquivo sem cabeçalho e acentos do Windows; inverte os
   sinais sozinho na fatura. Testado com arquivos montados à mão, não reais.
+
+======================================================================
+30. VERSÃO 1.24: PÁGINA DE APRESENTAÇÃO
+======================================================================
+- telas/landing: aparece em "/" só no navegador e sem login (guarda
+  visitanteNaWeb). Android, site instalado como app e outros endereços vão
+  direto ao login; com login, "/" abre o app.
+- A conta do topo é só demonstração: nada é guardado nem enviado.
+- Imagens em public/landing: telas com dados de exemplo (claro e escuro) e
+  og.jpg, a prévia ao compartilhar o link.

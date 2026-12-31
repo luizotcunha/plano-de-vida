@@ -1,0 +1,84 @@
+<div class="azul">
+  <header>
+    <a class="marca" routerLink="/"><img src="icons/icone.svg" alt="" width="32" height="32" /> Plano de Vida</a>
+    <a class="entrar" routerLink="/entrar">Entrar</a>
+  </header>
+
+  <section class="topo">
+    <div class="chamada">
+      <h1>Quanto dá para gastar até o próximo salário?</h1>
+      <p>O Plano de Vida junta suas contas, seu cartão e o que ainda vai vencer, e responde com um número só.</p>
+      <div class="acoes">
+        <a class="botao claro" routerLink="/entrar">Começar grátis</a>
+        <button class="botao vazado" type="button" (click)="verExemplo()">Ver com dados de exemplo</button>
+      </div>
+    </div>
+
+    <section class="conta" aria-label="Experimente a conta">
+      <p class="resposta" aria-live="polite">
+        @if (livre() >= 0) { <strong>{{ reais(porDia()) }}</strong> por dia } @else { <strong>Faltam {{ reais(-livre()) }}</strong> para as contas }
+      </p>
+      <svg [attr.viewBox]="caixa" aria-hidden="true">
+        <line class="chao" x1="0" [attr.y1]="linha().base" x2="480" [attr.y2]="linha().base" />
+        <path [attr.d]="linha().d" />
+        <line class="salario" [attr.x1]="linha().fim" [attr.y1]="linha().base" [attr.x2]="linha().fim" y2="20" />
+        <circle [attr.cx]="linha().fim" cy="20" r="8" />
+        <text [attr.x]="linha().venc + 10" [attr.y]="linha().queda + 5">contas</text>
+        <text [attr.x]="linha().fim - 16" y="25" text-anchor="end">salário</text>
+      </svg>
+      <label><span>Tenho na conta <b>{{ reais(tenho()) }}</b></span><input type="range" min="0" max="6000" step="50" [value]="tenho()" [style.--p.%]="(tenho() - 0) / 6000 * 100" (input)="tenho.set(ler($event))" /></label>
+      <label><span>Contas até lá <b>{{ reais(contas()) }}</b></span><input type="range" min="0" max="6000" step="50" [value]="contas()" [style.--p.%]="(contas() - 0) / 6000 * 100" (input)="contas.set(ler($event))" /></label>
+      <label><span>O salário cai em <b>{{ dias() }} {{ dias() === 1 ? 'dia' : 'dias' }}</b></span><input type="range" min="1" max="31" [value]="dias()" [style.--p.%]="(dias() - 1) / 30 * 100" (input)="dias.set(ler($event))" /></label>
+    </section>
+  </section>
+</div>
+
+<main>
+  <section class="mostra">
+    <h2>Abra e já saiba como está o mês</h2>
+    <p>O que você tem, o que vai entrar e sair, e o que pede atenção.</p>
+    <div class="telas">
+      <picture class="grande">
+        <source srcset="landing/inicio-escuro.webp" media="(prefers-color-scheme: dark)" />
+        <img src="landing/inicio.webp" width="1280" height="800" alt="Tela Início no computador, com o valor seguro para gastar, os avisos e o resumo do mês" />
+      </picture>
+      <picture class="pequena">
+        <source srcset="landing/celular-escuro.webp" media="(max-width: 600px) and (prefers-color-scheme: dark)" />
+        <source srcset="landing/celular.webp" media="(max-width: 600px)" />
+        <source srcset="landing/gastos-escuro.webp" media="(prefers-color-scheme: dark)" />
+        <img src="landing/gastos.webp" width="390" height="780" alt="O app no celular" loading="lazy" />
+      </picture>
+    </div>
+    <p class="nota">Telas do app com dados de exemplo.</p>
+  </section>
+
+  <section class="motivos">
+    <div><h3>Avisa antes do aperto</h3><p>Fatura para vencer, saldo que vai ficar negativo, gasto acima do normal. Você fica sabendo a tempo de mudar.</p></div>
+    <div><h3>Mostra para onde foi</h3><p>Seus gastos por categoria, mês a mês, e as assinaturas que se repetem sem você perceber.</p></div>
+    <div><h3>Planeja com o seu gasto real</h3><p>A previsão usa o que você gasta de verdade, e não o que gostaria de gastar.</p></div>
+    <div><h3>Traz o extrato pronto</h3><p>Importe o arquivo OFX ou CSV do seu banco. O app sugere as categorias e pula o que você já lançou.</p></div>
+  </section>
+
+  <section class="seus">
+    <h2>Seu dinheiro é assunto seu</h2>
+    <ul>
+      <li>Sem anúncios e sem venda de dados.</li>
+      <li>Não pede a senha nem se conecta ao seu banco.</li>
+      <li>Você baixa ou apaga tudo quando quiser.</li>
+      <li>Funciona sem internet e sincroniza depois.</li>
+    </ul>
+    <p>Quem pode ver o quê está escrito, sem letra miúda, na <a routerLink="/privacidade">política de privacidade</a>.</p>
+  </section>
+</main>
+
+<div class="azul fim">
+  <h2>Comece com o saldo de hoje</h2>
+  <p>Leva 1 minuto. O resto você preenche aos poucos.</p>
+  <a class="botao claro" routerLink="/entrar">Começar grátis</a>
+  <footer>
+    <span>Plano de Vida, em fase de teste</span>
+    <a href="https://github.com/luizotcunha/plano-de-vida/releases/latest" rel="noopener">App para Android (APK)</a>
+    <a routerLink="/privacidade">Privacidade</a>
+    <a routerLink="/termos">Termos</a>
+  </footer>
+</div>
