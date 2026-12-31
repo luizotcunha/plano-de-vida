@@ -1,6 +1,6 @@
 .cartao { margin-bottom: 40px; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
 .cartao > :not(.plastico):not(.painel) { grid-column: 1 / -1; }
-@media (max-width: 899px) { .cartao { grid-template-columns: 1fr; } }
+@media (max-width: 1099px) { .cartao { grid-template-columns: minmax(0, 1fr); } }
 h3 { font: var(--mat-sys-title-small); margin: 24px 0 12px; color: var(--mat-sys-on-surface-variant); }
 .mes { min-width: 80px; }
 .chip { font: var(--mat-sys-label-small); padding: 2px 8px; border-radius: 999px; margin-left: 8px; background: var(--mat-sys-surface-container-high); }

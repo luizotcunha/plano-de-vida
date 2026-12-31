@@ -5,7 +5,7 @@
 @if (g().meses.length) {
   <section class="bloco" aria-label="Gastos por categoria">
     <p class="nota">Toque em um mês ou em uma categoria para ver os maiores gastos dele.</p>
-    <div class="rolagem">
+    <div class="caixa" [class.ate-3]="g().meses.length <= 3" [class.ate-6]="g().meses.length > 3 && g().meses.length <= 6">
       <table>
         <thead>
           <tr>
@@ -20,16 +20,16 @@
           @for (l of g().linhas; track l.categoriaId) {
             <tr [class.escolhida]="categoria() === l.categoriaId">
               <th scope="row"><button type="button" (click)="alternarCategoria(l.categoriaId)" [attr.aria-pressed]="categoria() === l.categoriaId"><app-icone-categoria [nome]="l.nome" [pequeno]="true" />{{ l.nome }}</button></th>
-              @for (v of l.valores; track $index) { <td class="num" [class.zero]="!v">{{ v ? (v | dinheiro) : '–' }}</td> }
-              @if (g().meses.length > 1) { <td class="num"><strong>{{ l.total | dinheiro }}</strong></td> }
+              @for (v of l.valores; track $index) { <td class="num" [attr.data-rotulo]="g().meses[$index] | mes" [class.zero]="!v">{{ v ? (v | dinheiro) : '–' }}</td> }
+              @if (g().meses.length > 1) { <td class="num total"><strong>{{ l.total | dinheiro }}</strong></td> }
             </tr>
           }
         </tbody>
         <tfoot>
           <tr>
             <th scope="row">Total</th>
-            @for (t of g().totais; track $index) { <td class="num">{{ t | dinheiro }}</td> }
-            @if (g().meses.length > 1) { <td class="num">{{ totalGeral() | dinheiro }}</td> }
+            @for (t of g().totais; track $index) { <td class="num" [attr.data-rotulo]="g().meses[$index] | mes">{{ t | dinheiro }}</td> }
+            @if (g().meses.length > 1) { <td class="num total">{{ totalGeral() | dinheiro }}</td> }
           </tr>
         </tfoot>
       </table>

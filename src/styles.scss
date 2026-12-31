@@ -122,3 +122,9 @@ main p a:not([class]) { color: var(--mat-sys-primary); }
 // Janelas: mesma folga em todas, com os botões separados do conteúdo.
 .mat-mdc-dialog-actions.mat-mdc-dialog-actions { gap: 8px; padding: 12px 24px 20px; }
 .mat-mdc-dialog-actions.mat-mdc-dialog-actions > * { margin-left: 0; }
+
+// Telas bem estreitas (ou com o zoom do Android alto): os botões de escolha encolhem para caber.
+@media (max-width: 359px) {
+  .mat-button-toggle { --mat-button-toggle-label-text-size: 13px; }
+  .mat-button-toggle-appearance-standard .mat-button-toggle-label-content { padding: 0 6px; }
+}

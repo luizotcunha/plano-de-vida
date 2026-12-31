@@ -1,6 +1,6 @@
 .formulario { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; padding-bottom: 72px; }
 .tipos { justify-self: center; border-radius: 999px; }
-@media (max-width: 599px) { .tipos { width: 100%; mat-button-toggle { flex: 1; } } }
+@media (max-width: 599px) { .tipos { width: 100%; mat-button-toggle { flex: 1 1 auto; } } }
 
 .valor-grande {
   display: flex; align-items: baseline; justify-content: center; gap: 6px;

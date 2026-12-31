@@ -36,7 +36,7 @@
       <!-- idade alvo -->
       @if (indiceDestaque() >= 0) {
         <line class="alvo" [attr.x1]="x(indiceDestaque())" [attr.x2]="x(indiceDestaque())" [attr.y1]="m.topo" [attr.y2]="altura - m.base" />
-        <text class="eixo forte" [attr.x]="x(indiceDestaque()) + 4" [attr.y]="m.topo + 10">{{ prefixoX() }}{{ destaqueX() }}</text>
+        <text class="eixo forte" [attr.x]="x(indiceDestaque()) + (x(indiceDestaque()) > largura() - 70 ? -4 : 4)" [attr.text-anchor]="x(indiceDestaque()) > largura() - 70 ? 'end' : 'start'" [attr.y]="m.topo + 10">{{ prefixoX() }}{{ destaqueX() }}</text>
       }
       <!-- referência -->
       @if (referencia(); as r) {
@@ -79,7 +79,7 @@
     {{ mostrarTabela() ? 'Esconder tabela' : 'Ver como tabela' }}
   </button>
   @if (mostrarTabela()) {
-    <div class="tabela-rolagem">
+    <div class="tabela-rolagem" [class.muitas]="series().length > 2">
       <table>
         <thead>
           <tr><th>{{ nomeX() }}</th>@for (s of series(); track s.nome) { <th class="num">{{ s.nome }}</th> }</tr>
@@ -87,8 +87,8 @@
         <tbody>
           @for (v of rotulosX(); track v; let i = $index) {
             <tr [class.destaque]="v === destaqueX()">
-              <td>{{ v }}</td>
-              @for (s of series(); track s.nome) { <td class="num">{{ dinheiro(s.valores[i]) }}</td> }
+              <td [attr.data-x]="nomeX()">{{ v }}</td>
+              @for (s of series(); track s.nome) { <td class="num" [attr.data-rotulo]="s.nome">{{ dinheiro(s.valores[i]) }}</td> }
             </tr>
           }
         </tbody>
