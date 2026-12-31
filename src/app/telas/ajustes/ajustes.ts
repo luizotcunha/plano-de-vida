@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatInputModule } from '@angular/material/input';
@@ -14,6 +14,7 @@ import { ContaAtiva } from '../../core/conta-ativa';
 import { ContadorLeituras, LIMITE_LEITURAS_DIA } from '../../core/leituras';
 import { Sincronizacao } from '../../core/sincronizacao';
 import { Dados } from '../../dados/dados';
+import { Notificacoes } from '../../dados/notificacoes';
 import { Exportacao } from '../../core/exportacao';
 import { Atualizacao } from '../../core/atualizacao';
 import { Lembretes } from '../../core/lembretes';
@@ -26,7 +27,7 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-ajustes',
-  imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatIconModule, DecimalPipe],
+  imports: [RouterLink, FormField, MatSlideToggleModule, MatInputModule, DataPipe, MatButtonModule, MatIconModule, DecimalPipe, DatePipe],
   templateUrl: './ajustes.html',
   styles: `
     .colunas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; max-width: 1000px; }
@@ -40,6 +41,8 @@ import { environment } from '../../../environments/environment';
     .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .sub-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0 8px 38px; }
     .sub-opcoes mat-form-field { width: 130px; }
+    .sub-opcoes.lista { display: grid; justify-items: start; gap: 12px; padding-bottom: 16px; }
+    .sub-opcoes p { margin: 0; }
     .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
     .legais { margin: 16px 0 0; }
     .legais a { color: var(--mat-sys-primary); }
@@ -63,6 +66,19 @@ export class Ajustes {
   protected readonly emulador = environment.usarEmulador;
   protected readonly lembretes = inject(Lembretes);
   protected readonly atualizacao = inject(Atualizacao);
+  protected readonly notificacoes = inject(Notificacoes);
+  protected readonly apagandoAvisos = signal(false);
+  protected async apagarAvisos(): Promise<void> {
+    this.apagandoAvisos.set(true);
+    try {
+      await this.notificacoes.apagarAntigas(0);
+      this.snack.open('Avisos apagados do servidor.', undefined, { duration: 3000 });
+    } catch (e) {
+      this.snack.open(`Não foi possível apagar: ${(e as Error).message}`, 'OK', { duration: 6000 });
+    } finally {
+      this.apagandoAvisos.set(false);
+    }
+  }
   private readonly exportacao = inject(Exportacao);
 
   protected alterarDiasAntes(valor: string): void {

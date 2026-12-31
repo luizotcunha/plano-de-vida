@@ -16,6 +16,7 @@ import { Info } from '../../ui/info';
 import { ListaAvisos } from '../../ui/lista-avisos';
 import { Valor } from '../../ui/valor';
 import { VERSAO_APP } from '../../versao';
+import { Sugestoes } from './sugestoes';
 import { ConferirSaldo, DadosConferencia } from './conferir-saldo';
 
 const MAX_PROXIMOS = 4;
@@ -24,7 +25,7 @@ const MAX_CATEGORIAS = 3;
 /** Início: só o essencial de hoje. Os detalhes ficam no Dashboard. */
 @Component({
   selector: 'app-painel',
-  imports: [RouterLink, MatButtonModule, MatIconModule, DataPipe, MesPipe, Valor, IconeCategoria, Info, ListaAvisos],
+  imports: [RouterLink, MatButtonModule, MatIconModule, DataPipe, MesPipe, Valor, IconeCategoria, Info, ListaAvisos, Sugestoes],
   templateUrl: './painel.html',
   styleUrls: ['./blocos.scss', './painel.scss'],
 })

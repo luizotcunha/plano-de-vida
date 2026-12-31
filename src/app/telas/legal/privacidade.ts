@@ -22,6 +22,8 @@ import { CONTATO, RESPONSAVEL, TEXTOS_LEGAIS_DESDE } from '../../legal';
       </ul>
       <p>Os extratos que você importa são lidos no seu aparelho. O arquivo não é enviado; só são guardados os lançamentos que você confirmar.</p>
 
+      <p><strong>Avisos do celular (só no Android, desligado de início):</strong> se você ligar "Sugerir lançamentos", o app lê neste aparelho os avisos do Mercado Pago. O Android libera o acesso aos avisos de todos os apps, mas o Plano de Vida descarta os outros na hora. O texto do aviso não é enviado; só é guardado o lançamento que você confirmar.</p>
+
       <h2>Quem pode ver</h2>
       <ul>
         <li><strong>Outras pessoas que usam o app:</strong> não veem nada seu.</li>

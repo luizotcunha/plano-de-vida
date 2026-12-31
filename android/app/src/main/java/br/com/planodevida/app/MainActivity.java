@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         }
         registerPlugin(AtualizadorPlugin.class);
         registerPlugin(RecebidosPlugin.class);
+        registerPlugin(NotificacoesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

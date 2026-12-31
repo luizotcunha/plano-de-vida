@@ -817,3 +817,16 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   limite de leituras do plano grátis.
 - Desligado onde há algo sendo preenchido: Lançar, primeiro uso, Configuração,
   Relatar problema e Importar.
+
+======================================================================
+35. VERSÃO 1.29: SUGESTÕES PELOS AVISOS DO BANCO
+======================================================================
+- Android, desligado de início. LeitorNotificacoes.java guarda no aparelho os
+  avisos do Mercado Pago; dominio/notificacoes.ts lê as frases; o Início mostra
+  "lançamentos sugeridos". Nada é lançado sem confirmar.
+- Frases aceitas: "Você pagou R$ X a Y" (com "fatura" no texto = cartão).
+  Pix enviado e recebido foram supostos, ainda sem exemplo real.
+- Só o dono: "Guardar todos os avisos" envia os de todos os apps para
+  usuarios/{uid}/notificacoes (50 por documento, apagados após 30 dias, códigos
+  de acesso escondidos). É enviado ao abrir o app ou com ele aberto. Fica fora
+  da sincronização e da cópia. Serve para melhorar a leitura; depois, desligar.

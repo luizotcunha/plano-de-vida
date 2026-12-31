@@ -5,6 +5,7 @@ import { Autenticacao } from '../core/autenticacao';
 import { FIREBASE } from '../core/firebase';
 import { COLECOES, MAXIMO_POR_LOTE } from './colecoes';
 import { Dados } from './dados';
+import { COLECAO_NOTIFICACOES } from './notificacoes';
 
 /** Apaga a conta e tudo o que é dela, no servidor e neste aparelho. Não tem volta. */
 @Injectable({ providedIn: 'root' })
@@ -25,6 +26,7 @@ export class ExclusaoConta {
     try {
       // O perfil sai por último: enquanto existe, a conta não parece nova.
       for (const nome of [...COLECOES].reverse()) await this.apagarTudo(collection(this.fb.db, 'usuarios', uid, nome));
+      await this.apagarTudo(collection(this.fb.db, 'usuarios', uid, COLECAO_NOTIFICACOES));
       await this.apagarTudo(query(collection(this.fb.db, 'relatos'), where('uid', '==', uid)));
       await deleteDoc(doc(this.fb.db, 'diretorio', uid));
       await this.auth.apagarLogin();

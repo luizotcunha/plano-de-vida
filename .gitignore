@@ -77,3 +77,10 @@ copias/
 *-copia*.json
 plano-de-vida-*.json
 firestore.dev.rules
+
+# Imagens pessoais na raiz (prints, fotos)
+/*.jpeg
+/*.jpg
+/*.png
+/*.webp
+/*.heic

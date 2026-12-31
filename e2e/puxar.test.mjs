@@ -53,7 +53,7 @@ describe('Puxar para atualizar', () => {
       window.CapacitorCustomPlatform = { name: 'android' };
       const metodos = ['addListener', 'removeListener', 'getInfo', 'getPending', 'cancel', 'schedule', 'createChannel', 'checkPermissions', 'minimizeApp'].map((name) => ({ name, rtype: name === 'addListener' ? 'callback' : 'promise' }));
       window.Capacitor = {
-        PluginHeaders: ['Atualizador', 'Recebidos', 'App', 'LocalNotifications'].map((name) => ({ name, methods: metodos })),
+        PluginHeaders: ['Atualizador', 'Recebidos', 'Notificacoes', 'App', 'LocalNotifications'].map((name) => ({ name, methods: metodos })),
         nativePromise: async (_, m) => (m === 'getInfo' ? { version: '0.0.0' } : { notifications: [] }),
         nativeCallback: async () => '1',
       };

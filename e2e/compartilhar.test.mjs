@@ -24,6 +24,7 @@ async function virarAndroid() {
     window.Capacitor = {
       PluginHeaders: [
         { name: 'Recebidos', methods: metodos(['addListener', 'removeListener']) },
+        { name: 'Notificacoes', methods: metodos(['addListener', 'removeListener', 'estado', 'configurar', 'pegar', 'confirmar']) },
         { name: 'Atualizador', methods: metodos(['addListener', 'removeListener']) },
         { name: 'App', methods: metodos(['addListener', 'removeListener', 'getInfo', 'minimizeApp']) },
         { name: 'LocalNotifications', methods: metodos(['addListener', 'removeListener', 'getPending', 'cancel', 'schedule', 'createChannel', 'checkPermissions']) },
@@ -95,6 +96,7 @@ describe('Compartilhar com o app', () => {
 
   it('sem login: espera entrar e então abre o arquivo', async () => {
     await p().goto(`${URL_APP}/ajustes`);
+    await p().locator('strong', { hasText: 'Sincronizado' }).waitFor(); // senão o app pergunta antes de sair
     await p().getByRole('button', { name: /^Sair/ }).first().click();
     await p().waitForURL('**/entrar');
     await compartilhar({ nome: 'extrato.pdf', tipo: 'application/pdf', dados: pdf() });

@@ -23,6 +23,7 @@ before(async () => {
       PluginHeaders: [
         { name: 'Atualizador', methods: metodos(['addListener', 'removeListener', 'baixar', 'instalar']) },
         { name: 'Recebidos', methods: metodos(['addListener', 'removeListener']) },
+        { name: 'Notificacoes', methods: metodos(['addListener', 'removeListener', 'estado', 'configurar', 'pegar', 'confirmar']) },
         { name: 'App', methods: metodos(['addListener', 'removeListener', 'getInfo', 'minimizeApp']) },
         { name: 'LocalNotifications', methods: metodos(['addListener', 'removeListener', 'getPending', 'cancel', 'schedule', 'createChannel', 'checkPermissions']) },
       ],

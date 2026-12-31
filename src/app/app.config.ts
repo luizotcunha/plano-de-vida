@@ -16,6 +16,7 @@ import { Atualizacao } from './core/atualizacao';
 import { RegistroErros } from './core/registro-erros';
 import { Lembretes } from './core/lembretes';
 import { Recebidos } from './core/recebidos';
+import { Notificacoes } from './dados/notificacoes';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
 
@@ -33,6 +34,7 @@ export const appConfig: ApplicationConfig = {
       inject(Android).iniciar();
       inject(Lembretes).iniciar();
       inject(Recebidos).iniciar();
+      inject(Notificacoes).iniciar();
       inject(Atualizacao).iniciar();
     }),
     // PWA: abre e lança sem internet. Registra logo, sem esperar o app
