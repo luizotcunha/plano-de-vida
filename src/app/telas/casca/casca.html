@@ -30,7 +30,7 @@
     <header class="barra">
       <h1 class="titulo">{{ titulo() }}</h1>
       @if (celular()) {
-        <app-semaforo-versao />
+        <app-semaforo-versao [compacto]="true" />
         <app-indicador-sincronizacao [compacto]="true" />
         <a mat-icon-button routerLink="/ajustes" aria-label="Ajustes"><mat-icon>settings</mat-icon></a>
       }

@@ -17,7 +17,7 @@ import { Atualizacao } from '../core/atualizacao';
     }
   `,
   styles: `
-    .faixa { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 8px 8px 16px; border-radius: var(--raio);
+    .faixa { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 12px 12px 16px; border-radius: var(--raio);
       background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); text-align: left; }
     mat-icon { flex: none; }
     span { flex: 1; }

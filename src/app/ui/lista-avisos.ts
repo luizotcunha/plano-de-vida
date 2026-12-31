@@ -38,12 +38,15 @@ const TITULOS: Record<NivelAviso, string> = { grave: 'Resolver agora', atencao: 
     }
   `,
   styles: `
-    .bloco { display: grid; gap: 4px; justify-items: start; padding: 16px 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    .bloco { display: grid; justify-items: start; padding: 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
     h2 { font: var(--mat-sys-title-medium); margin: 0 0 8px; }
-    h3 { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); margin: 8px 0 0; }
-    .aviso { box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; padding: 4px 0; }
+    h3 { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); margin: 16px 0 4px; }
+    h2 + h3 { margin-top: 0; }
+    .aviso + .aviso { border-top: 1px solid var(--mat-sys-outline-variant); }
+    .bloco > button { margin: 8px 0 -8px -12px; }
+    .aviso { box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 56px; padding: 10px 0; }
     .texto { flex: 1 1 200px; min-width: 0; }
-    .acoes { display: flex; align-items: center; margin-left: auto; }
+    .acoes { display: flex; align-items: center; gap: 4px; margin: 0 -12px 0 auto; }
     .aviso > mat-icon { color: var(--mat-sys-on-surface-variant); }
     .atencao > mat-icon { color: light-dark(#8a5a00, #f2b84b); }
     .grave > mat-icon { color: var(--mat-sys-error); }

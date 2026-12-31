@@ -41,11 +41,14 @@ export type AcaoLancamento = 'editar' | 'duplicar' | 'excluir';
     </mat-nav-list>
   `,
   styles: `
-    .cabecalho { display: flex; gap: 12px; align-items: center; padding: 8px 8px 12px; }
+    .cabecalho { display: flex; gap: 12px; align-items: center; padding: 16px 8px 16px; }
     .texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .suave { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .valor { font: var(--mat-sys-title-large); }
-    .aviso { margin: 0 8px 8px; padding: 8px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); font: var(--mat-sys-body-small); }
+    .aviso { margin: 0 8px 12px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); font: var(--mat-sys-body-small); }
+    mat-nav-list { display: grid; gap: 4px; }
+    /* O botão da lista vem com a borda e o fundo do navegador. */
+    button { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
   `,
 })
 export class AcoesLancamento {

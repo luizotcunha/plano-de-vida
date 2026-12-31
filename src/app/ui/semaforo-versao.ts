@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Atualizacao } from '../core/atualizacao';
 import { VERSAO_APP } from '../versao';
@@ -10,11 +10,11 @@ import { VERSAO_APP } from '../versao';
   template: `
     <button type="button" class="semaforo" [class]="info().cor" [matTooltip]="info().dica" [attr.aria-label]="'Versão ' + versao + ': ' + info().dica" (click)="tocar()">
       <span class="luzes" aria-hidden="true"><i class="vermelho"></i><i class="amarelo"></i><i class="verde"></i></span>
-      v{{ versao }}
+      @if (!compacto()) { v{{ versao }} }
     </button>
   `,
   styles: `
-    .semaforo { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+    .semaforo { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 999px; background: none; cursor: pointer;
       font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .semaforo:hover { background: var(--mat-sys-surface-container-high); }
     .luzes { display: inline-flex; gap: 3px; padding: 3px 4px; border-radius: 999px; background: #2b2d33; }
@@ -25,6 +25,8 @@ import { VERSAO_APP } from '../versao';
   `,
 })
 export class SemaforoVersao {
+  /** Só as luzes (barra do celular); a versão completa fica em Ajustes. */
+  readonly compacto = input(false);
   private readonly atualizacao = inject(Atualizacao);
   protected readonly versao = VERSAO_APP;
   protected readonly info = computed(() => {

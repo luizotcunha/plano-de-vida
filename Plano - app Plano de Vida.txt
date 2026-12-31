@@ -774,3 +774,14 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
 - A conta do topo é só demonstração: nada é guardado nem enviado.
 - Imagens em public/landing: telas com dados de exemplo (claro e escuro) e
   og.jpg, a prévia ao compartilhar o link.
+
+======================================================================
+31. VERSÃO 1.25: ESPAÇAMENTOS
+======================================================================
+- Escala: 16 a 20px dentro dos blocos, 12 a 16px entre eles, 24px ou mais entre
+  seções. No celular, título, faixas e conteúdo começam a 16px da borda.
+- Barra do celular: o semáforo mostra só as luzes; a versão fica em Ajustes.
+- Tudo que fica preso embaixo soma env(safe-area-inset-bottom) (menu, botão
+  Lançar, avisos rápidos).
+- e2e/espacamento: nenhuma tela passa de 360px e nada fica atrás das barras do
+  Android (simuladas no Chrome).

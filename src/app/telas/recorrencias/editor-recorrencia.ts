@@ -98,7 +98,7 @@ export type ResultadoEditor = 'salvo' | 'excluido' | null;
   `,
   styles: `
     form { display: flex; flex-direction: column; gap: 4px; padding-top: 8px !important; }
-    mat-button-toggle-group { margin-bottom: 12px; align-self: flex-start; }
+    mat-button-toggle-group { margin-bottom: 16px; align-self: flex-start; flex-shrink: 0; }
     .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
     @media (max-width: 480px) { .dupla { grid-template-columns: 1fr; } }
     mat-form-field { width: 100%; }

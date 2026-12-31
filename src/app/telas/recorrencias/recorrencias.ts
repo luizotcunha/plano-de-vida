@@ -90,24 +90,24 @@ const NOMES: Record<Aba, { singular: string; plural: string }> = {
   `,
   styles: `
     .ajuda { color: var(--mat-sys-on-surface-variant); margin-top: 0; }
-    .resumo { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
-    .numero { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    .resumo { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px; }
+    .numero { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
     .numero strong { font: var(--mat-sys-title-large); }
     .rotulo { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
     .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-    .barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     @media (max-width: 599px) { mat-button-toggle-group { width: 100%; } mat-button-toggle { flex: 1; } .barra > button { width: 100%; } }
-    .lista, .sugestoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .lista, .sugestoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
     .item { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-align: left;
-      padding: 12px 16px; border: 0; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; font: inherit; cursor: pointer; }
+      padding: 14px 16px; border: 0; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); color: inherit; font: inherit; cursor: pointer; }
     .item:hover { background: var(--mat-sys-surface-container); }
     .item.pausada { opacity: 0.6; }
     .texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .valor { font: var(--mat-sys-title-medium); white-space: nowrap; }
     .icone-aporte { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #185bbb; background: color-mix(in srgb, #185bbb 14%, transparent); }
     .vazio { color: var(--mat-sys-on-surface-variant); padding: 16px 0; }
-    h3 { font: var(--mat-sys-title-medium); margin: 24px 0 8px; }
-    .sugestoes li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    h3 { font: var(--mat-sys-title-medium); margin: 32px 0 12px; }
+    .sugestoes li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
   `,
 })
 export class Recorrencias {

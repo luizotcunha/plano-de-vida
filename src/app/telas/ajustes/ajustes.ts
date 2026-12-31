@@ -30,20 +30,21 @@ import { environment } from '../../../environments/environment';
   templateUrl: './ajustes.html',
   styles: `
     .colunas { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; max-width: 1000px; }
-    .bloco { padding: 12px 16px 16px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
-    h2 { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 4px 0 8px; }
-    .linha { display: flex; align-items: center; gap: 14px; min-height: 56px; color: inherit; text-decoration: none; border-radius: 12px; padding: 0 8px; margin: 0 -8px; }
+    .bloco { padding: 16px 20px 20px; border-radius: var(--raio); background: var(--mat-sys-surface-container-low); }
+    h2 { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: 0 0 8px; }
+    .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 64px; color: inherit; text-decoration: none; border-radius: 12px; padding: 0 8px; margin: 0 -8px; }
     .linha.clicavel:hover { background: var(--mat-sys-surface-container); }
     .linha > mat-icon:first-child { color: var(--mat-sys-on-surface-variant); }
-    .texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+    .texto { flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 0; }
+    .linha > button { margin-left: auto; }
     .sub { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .sub-opcoes { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 0 8px 38px; }
     .sub-opcoes mat-form-field { width: 130px; }
-    .botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .legais { margin: 12px 0 0; }
+    .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .legais { margin: 16px 0 0; }
     .legais a { color: var(--mat-sys-primary); }
     .erro { color: var(--mat-sys-error); }
-    .restaurar { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+    .restaurar { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .restaurar mat-form-field { width: 100%; }
     .perigo { --mat-button-filled-container-color: var(--mat-sys-error); --mat-button-filled-label-text-color: var(--mat-sys-on-error); }
   `,
