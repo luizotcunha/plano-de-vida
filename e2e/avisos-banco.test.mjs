@@ -33,7 +33,7 @@ async function virarAndroid() {
       abrirAcesso: () => gravar('abriuAcesso', true),
       configurar: (o) => gravar('modo', o.modo),
       pegar: (o) => ({ itens: ler('fila', []).slice(0, o.limite) }),
-      confirmar: (o) => gravar('fila', ler('fila', []).filter((i) => i.id > o.ate)),
+      confirmar: (o) => ler('presa', false) || gravar('fila', ler('fila', []).filter((i) => i.id > o.ate)),
     };
     window.CapacitorCustomPlatform = { name: 'android' };
     const metodos = (nomes) => ['addListener', 'removeListener', ...nomes].map((name) => ({ name, rtype: name === 'addListener' ? 'callback' : 'promise' }));
@@ -132,6 +132,22 @@ describe('Avisos do banco', () => {
     await p().getByRole('button', { name: 'Apagar avisos guardados' }).click();
     await p().getByText('Avisos apagados do servidor.').waitFor();
     assert.equal((await documentosNoEmulador('notificacoes')).length, 0);
+  });
+
+  it('se a fila do aparelho não anda, envia uma vez só e para', async () => {
+    let envios = 0;
+    const contar = (r) => { if (r.method() === 'POST' && (r.postData() ?? '').includes('com.exemplo.presa')) envios++; };
+    p().on('request', contar);
+    await p().evaluate(() => sessionStorage.setItem('presa', 'true'));
+    await avisar('Aviso preso', 'texto', 'com.exemplo.presa');
+    await p().getByText(/a fila do aparelho não avançou/).waitFor();
+    await avisar('Outro', 'texto', 'com.exemplo.presa');
+    await esperarValor(() => documentosNoEmulador('notificacoes'), (x) => x.length === 2);
+    await p().waitForTimeout(1500);
+    p().off('request', contar);
+    assert.equal(envios, 2);
+    await p().getByText(/2 aviso\(s\) enviados/).waitFor();
+    await p().evaluate(() => { sessionStorage.removeItem('presa'); sessionStorage.removeItem('fila'); });
   });
 
   it('quem não é o dono não vê a opção de guardar', async () => {

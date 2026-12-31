@@ -830,3 +830,6 @@ pagamento parcial de fatura e criptografia de ponta a ponta.
   usuarios/{uid}/notificacoes (50 por documento, apagados após 30 dias, códigos
   de acesso escondidos). É enviado ao abrir o app ou com ele aberto. Fica fora
   da sincronização e da cópia. Serve para melhorar a leitura; depois, desligar.
+- 1.29.1: a 1.29.0 reenviava os mesmos avisos sem parar. call.getLong do Capacitor
+  devolve o padrão quando o número chega como Integer, e a fila não esvaziava.
+  Agora usa getData().optLong, e a página para se a fila não andar.

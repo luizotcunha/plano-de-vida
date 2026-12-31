@@ -51,7 +51,7 @@ export class Notificacoes {
     return { ...p, guardarTodas: p.guardarTodas && this.diretorio.ehDono() };
   });
   private readonly fila = preferenciaPorConta<{ sugestoes: MovimentoLido[]; lidoAte: number }>('sugestoes', { sugestoes: [], lidoAte: 0 });
-  private readonly envio = preferenciaPorConta<{ quando: string; total: number } | null>('notificacoes-envio', null);
+  private readonly envio = preferenciaPorConta<{ quando: string; total: number; ate?: number } | null>('notificacoes-envio', null);
   readonly sugestoes = computed(() => (this.preferencias().sugerir ? this.fila.valor().sugestoes : []));
   readonly ultimoEnvio = this.envio.valor;
   /** null = ainda não se sabe. */
@@ -122,6 +122,7 @@ export class Notificacoes {
       return;
     }
     this.buscando = true;
+    let confirmado = 0;
     try {
       for (;;) {
         this.deNovo = false;
@@ -134,12 +135,17 @@ export class Notificacoes {
           if (this.deNovo) continue;
           return;
         }
+        // A fila não andou: para aqui, senão repetiria o mesmo envio sem fim.
+        if (itens[0].id <= confirmado) throw new Error('a fila do aparelho não avançou.');
         this.sugerirDe(itens);
         if (modo === 'todas') {
           if (!this.sinc.online()) return; // ficam no aparelho até a internet voltar
-          await this.enviar(uid, itens);
+          const enviadoAte = this.envio.valor()?.ate ?? 0;
+          const novos = itens.filter((i) => i.id > enviadoAte);
+          if (novos.length) await this.enviar(uid, novos);
         }
-        await Plugin.confirmar({ ate: itens[itens.length - 1].id });
+        confirmado = itens[itens.length - 1].id;
+        await Plugin.confirmar({ ate: confirmado });
       }
     } catch (e) {
       this.erro.set(`Não foi possível guardar os avisos: ${(e as Error).message}`);
@@ -167,7 +173,9 @@ export class Notificacoes {
       }),
     });
     this.erro.set(null);
-    this.envio.gravar({ quando: new Date().toISOString(), total: (this.envio.valor()?.total ?? 0) + itens.length });
+    // Sem "ate" é a contagem da 1.29.0, que repetia os envios: recomeça.
+    const antes = this.envio.valor();
+    this.envio.gravar({ quando: new Date().toISOString(), total: (antes?.ate ? antes.total : 0) + itens.length, ate: itens[itens.length - 1].id });
   }
 
   /** Apaga do servidor as guardadas há mais de N dias (0 = todas). */
@@ -184,6 +192,7 @@ export class Notificacoes {
       for (const d of r.docs) lote.delete(d.ref);
       await lote.commit();
     }
-    if (!dias) this.envio.gravar(null);
+    const antes = this.envio.valor();
+    if (!dias && antes) this.envio.gravar({ ...antes, total: 0 });
   }
 }
