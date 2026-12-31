@@ -3,6 +3,21 @@
 @if (!perfil()) {
   <p>Preencha o perfil na <a routerLink="/configuracao">configuração</a> para ver a projeção.</p>
 } @else {
+  @if (tipico(); as t) {
+    <mat-chip-listbox class="modo" aria-label="Base da projeção" [value]="modo()" (change)="escolher($event.value)" [hideSingleSelectionIndicator]="true">
+      <mat-chip-option value="gastos">Com meus gastos</mat-chip-option>
+      <mat-chip-option value="premissas">Com minhas premissas</mat-chip-option>
+    </mat-chip-listbox>
+    @if (modo() === 'gastos') {
+      <p class="base">
+        No seu mês típico entram {{ t.entradas | dinheiro }} e saem {{ t.gasto | dinheiro }}.
+        @if (t.sobra > 0) { A projeção investe a sobra de <strong>{{ t.sobra | dinheiro }}</strong> por mês e busca uma renda igual ao seu gasto. }
+        @else { <strong>Faltam {{ -t.sobra | dinheiro }} por mês</strong>, então não há o que investir e a projeção não cresce. }
+        @if (aporteParaChegar(); as a) { Para viver desse gasto aos {{ sim().idadeAlvo }} anos, seria preciso guardar cerca de {{ a | dinheiro }} por mês. }
+        <a routerLink="/meus-numeros">Ver e corrigir meus números</a>
+      </p>
+    }
+  }
   <mat-card appearance="outlined" class="simulacao">
     <mat-card-header>
       <mat-card-title>Simulação rápida</mat-card-title>
@@ -20,7 +35,7 @@
     </mat-card-content>
     @if (alterada()) {
       <mat-card-actions>
-        <button mat-button (click)="voltarPremissas()">Voltar às premissas salvas</button>
+        <button mat-button (click)="voltarPremissas()">{{ modo() === 'gastos' ? 'Voltar aos meus gastos' : 'Voltar às premissas salvas' }}</button>
         <button mat-flat-button (click)="salvarPremissas()" [disabled]="f().invalid()">Salvar como premissas</button>
       </mat-card-actions>
     }

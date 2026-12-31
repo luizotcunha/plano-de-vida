@@ -1,13 +1,15 @@
-import { Component, computed, inject, linkedSignal, untracked } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { form, FormField, max, min } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { Dados } from '../../dados/dados';
+import { MeusNumeros } from '../../dados/meus-numeros';
 import { Visao } from '../../dados/visao';
-import { NomeCenario, patrimonioNecessario, projetar } from '../../dominio';
+import { aporteNecessario, NomeCenario, patrimonioNecessario, projetar } from '../../dominio';
 import { CampoDinheiro, CampoPercentual } from '../../ui/campos';
 import { DinheiroPipe, PercentualPipe } from '../../ui/formatos';
 import { GraficoLinhas, SerieGrafico } from '../../ui/grafico-linhas';
@@ -26,7 +28,7 @@ const CORES: Record<NomeCenario, 1 | 2 | 3> = { base: 1, pessimista: 2, otimista
 
 @Component({
   selector: 'app-projecao',
-  imports: [FormField, RouterLink, MatButtonModule, MatCardModule, MatInputModule, CampoDinheiro, CampoPercentual, DinheiroPipe, PercentualPipe, GraficoLinhas],
+  imports: [FormField, RouterLink, MatButtonModule, MatCardModule, MatChipsModule, MatInputModule, CampoDinheiro, CampoPercentual, DinheiroPipe, PercentualPipe, GraficoLinhas],
   templateUrl: './projecao.html',
   styleUrl: './projecao.scss',
 })
@@ -37,10 +39,21 @@ export class Projecao {
 
   protected readonly perfil = this.dados.perfil;
 
-  /** Simulação rápida: começa com as premissas salvas; não grava até "Salvar". */
-  protected readonly sim = linkedSignal<boolean, Simulacao>({
-    source: this.dados.perfilPronto,
-    computation: () => untracked(() => this.premissasSalvas()),
+  protected readonly tipico = inject(MeusNumeros).tipico;
+  private readonly escolha = signal<'gastos' | 'premissas'>('gastos');
+  /** De onde vêm aporte e renda: dos gastos reais (se houver) ou das premissas salvas. */
+  protected readonly modo = computed(() => (this.tipico() ? this.escolha() : 'premissas'));
+
+  private readonly valoresDoModo = computed<Simulacao>(() => {
+    const p = this.premissasSalvas();
+    const t = this.tipico();
+    return this.modo() === 'gastos' && t ? { ...p, aporteMensal: Math.max(0, t.sobra), rendaDesejada: t.gasto } : p;
+  }, { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
+
+  /** Simulação rápida: não grava até "Salvar". */
+  protected readonly sim = linkedSignal<unknown, Simulacao>({
+    source: () => [this.dados.perfilPronto(), this.valoresDoModo()],
+    computation: () => untracked(() => ({ ...this.valoresDoModo() })),
   });
   protected readonly f = form(this.sim, (s) => {
     numeroValido(s.aporteMensal);
@@ -68,7 +81,7 @@ export class Projecao {
 
   protected readonly alterada = computed(() => {
     const a = this.sim();
-    const b = this.premissasSalvas();
+    const b = this.valoresDoModo();
     return (Object.keys(b) as (keyof Simulacao)[]).some((k) => a[k] !== b[k]);
   });
 
@@ -99,14 +112,28 @@ export class Projecao {
     };
   });
 
+  protected escolher(modo: 'gastos' | 'premissas' | undefined): void {
+    if (modo) this.escolha.set(modo);
+  }
+
+  /** Aporte por mês para chegar ao necessário na idade alvo, no cenário base. */
+  protected readonly aporteParaChegar = computed(() => {
+    const r = this.resultado();
+    const p = this.dados.perfil();
+    const meses = r && p ? (r.idadeAlvo - p.idade) * 12 : 0;
+    if (!r || meses <= 0) return null;
+    return aporteNecessario({ objetivo: Math.round(r.necessario), inicial: Math.round(r.saldoInicial), rendimentoAnual: Math.round(r.cenarios[1].real * 10000), meses });
+  });
+
   protected voltarPremissas(): void {
-    this.sim.set(this.premissasSalvas());
+    this.sim.set({ ...this.valoresDoModo() });
   }
 
   protected salvarPremissas(): void {
     if (this.f().invalid() || !this.dados.perfil()) return;
     const s = this.sim();
     this.dados.atualizar('config', 'perfil', { ...s, idadeAlvo: Math.trunc(s.idadeAlvo) });
+    this.escolha.set('premissas');
     this.snack.open('Premissas salvas.', undefined, { duration: 2500 });
   }
 

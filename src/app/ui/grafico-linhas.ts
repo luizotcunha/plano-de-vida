@@ -118,6 +118,9 @@ export class GraficoLinhas {
       .map((c) => ({ nome: c.nome, cor: c.cor, linhaY: c.fimY, y: c.fimY }))
       .sort((a, b) => a.y - b.y);
     for (let i = 1; i < itens.length; i++) itens[i].y = Math.max(itens[i].y, itens[i - 1].y + 16);
+    // Não deixa o último sair por baixo do gráfico.
+    const sobra = Math.max(0, (itens[itens.length - 1]?.y ?? 0) - (ALTURA - MARGEM.base));
+    if (sobra) for (const i of itens) i.y -= sobra;
     return itens;
   });
 

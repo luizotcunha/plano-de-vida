@@ -25,6 +25,7 @@ import {
   situacaoDasMetas,
 } from '../dominio';
 import { Dados } from './dados';
+import { MeusNumeros } from './meus-numeros';
 
 /**
  * Valores derivados dos dados (calculados, nunca gravados), usados pelo
@@ -34,6 +35,7 @@ import { Dados } from './dados';
 export class Visao {
   private readonly dados = inject(Dados);
   private readonly relogio = inject(Relogio);
+  private readonly numeros = inject(MeusNumeros);
 
   hoje(): string {
     return this.relogio.hoje();
@@ -45,12 +47,15 @@ export class Visao {
 
   readonly gastoMedio = computed(() => {
     const p = this.dados.perfil();
-    return gastoMedioMensal({
+    const g = gastoMedioMensal({
       hoje: this.hoje(),
       inicioUso: p?.inicioUso ?? this.hoje(),
       gastoMedioManual: p?.gastoMedioManual ?? 0,
       despesasPorMes: this.despesasPorMes(),
     });
+    // Com histórico, vale o mês típico: o mesmo número em todas as telas.
+    const t = this.numeros.tipico();
+    return g.origem === 'historico' && t ? { ...g, valor: t.gasto, meses: t.meses.length } : g;
   });
 
   readonly saldos = computed(() =>
